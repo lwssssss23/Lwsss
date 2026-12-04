@@ -286,6 +286,7 @@ async function showGroupDetail(ctx, chatId) {
      kbBtn('🛡 الحماية',        'gpx_home_' + chatId)],
     [kbBtn('🛡 مركز الأمان',    'gsc_home_' + chatId),
      kbBtn('🏛 المركز الاحترافي', 'gpc_home_' + chatId)],
+    [kbBtn('🕵️ الحارس والرادار', 'ggd_home_' + chatId)],
     [kbBtn('⚙️ إعدادات القروب', 'gp_settings_' + chatId)],
   ];
   rows.push([kbBtn('◀️ رجوع', 'gp_panel'), kbBtn('🗑 إغلاق', 'gp_close')]);
