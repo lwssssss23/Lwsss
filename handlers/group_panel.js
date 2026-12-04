@@ -90,6 +90,7 @@ async function showGroupPanel(ctx) {
   }
 
   rows.push([kbBtn('📢 رسالة للكل', 'gp_broadcast_0')]);
+  rows.push([kbBtn('🌐 لوحة الأمان العامة', 'gsc_global')]);
   rows.push([kbBtn('⚙️ الإعدادات الافتراضية للقروبات الجديدة', 'gp_defaults')]);
   rows.push([kbBtn('◀️ رجوع', 'grp_main')]);
 
@@ -274,6 +275,8 @@ async function showGroupDetail(ctx, chatId) {
     text += '🛡 الحماية الاحترافية: *' + protCount + '/' + antiKeys.length + '* مفعّلة\n';
   }
 
+  try { const qs = await require('./group_security_center').quickScore(chatId); if (qs) text += '🔐 درجة الأمان: *' + qs.score + '/100* ' + qs.grade.icon + '\n'; } catch (_) {}
+
   const rows = [
     [kbBtn('👥 الأعضاء',        'grp_main_' + chatId),
      kbBtn('👮 الإدارة',        'gp_roles_' + chatId)],
@@ -281,6 +284,8 @@ async function showGroupDetail(ctx, chatId) {
      kbBtn('📊 الإحصائيات',     'grp_stats_' + chatId)],
     [kbBtn('💬 الرسائل',        'gp_msgone_' + chatId),
      kbBtn('🛡 الحماية',        'gpx_home_' + chatId)],
+    [kbBtn('🛡 مركز الأمان',    'gsc_home_' + chatId),
+     kbBtn('🏛 المركز الاحترافي', 'gpc_home_' + chatId)],
     [kbBtn('⚙️ إعدادات القروب', 'gp_settings_' + chatId)],
   ];
   rows.push([kbBtn('◀️ رجوع', 'gp_panel'), kbBtn('🗑 إغلاق', 'gp_close')]);

@@ -299,4 +299,4 @@ async function handleText(ctx, txt, state) {
   return false;
 }
 
-module.exports = { middleware, init, handleCallback, handleText, tick, _cfg: getCfg };
+module.exports = { middleware, init, handleCallback, handleText, tick, _cfg: getCfg, _setCfg: setCfg };

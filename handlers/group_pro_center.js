@@ -301,4 +301,4 @@ async function handleText(ctx, txt, state) {
   return false;
 }
 
-module.exports = { showMain, middleware, init, handleCallback, handleText, digestTick, flushStats, buildDigest, _ctr: ctr };
+module.exports = { showMain, middleware, init, handleCallback, handleText, digestTick, flushStats, buildDigest, _ctr: ctr, _cfg: getCfg, _setCfg: setCfg };
