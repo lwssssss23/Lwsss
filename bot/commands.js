@@ -122,8 +122,10 @@ module.exports = function registerCommands(bot, { startHandler, manage, userH, m
     for (const g of groups) {
       try { await ctx.telegram.getChat(g.chat_id); ok++; }
       catch(e) {
-        await require('../database/db').run('UPDATE group_chats SET is_active=0 WHERE chat_id=$1', [g.chat_id]).catch(() => {});
-        fail++;
+        if (require('../utils/group_alive').isGone(e)) {
+          await require('../database/db').run('UPDATE group_chats SET is_active=0 WHERE chat_id=$1', [g.chat_id]).catch(() => {});
+          fail++;
+        } else { ok++; }
       }
       await new Promise(r => setTimeout(r, 300));
     }
@@ -284,7 +286,7 @@ module.exports = function registerCommands(bot, { startHandler, manage, userH, m
     let removed = 0;
     for (const g of groups) {
       try { await ctx.telegram.getChat(g.chat_id); }
-      catch(e) { await dbR('UPDATE group_chats SET is_active=0 WHERE chat_id=$1',[g.chat_id]).catch(()=>{}); removed++; }
+      catch(e) { if (require('../utils/group_alive').isGone(e)) { await dbR('UPDATE group_chats SET is_active=0 WHERE chat_id=$1',[g.chat_id]).catch(()=>{}); removed++; } }
       await new Promise(r => setTimeout(r, 300));
     }
     const txt = '✅ نشط: *'+(groups.length-removed)+'* | 🗑 مُسح: *'+removed+'*';

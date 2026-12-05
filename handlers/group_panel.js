@@ -55,15 +55,11 @@ async function showGroupPanel(ctx) {
   const allG = await all('SELECT chat_id, title FROM group_chats WHERE is_active!=0 ORDER BY title').catch(() => []);
   const botId = ctx.botInfo?.id || (await ctx.telegram.getMe().catch(() => ({}))).id;
   const { run: dbRun2 } = require('../database/db');
-  // parallel بدل sequential — أسرع بـ 10x
+  // فحص آمن: لا يُخفى القروب إلا إذا تأكدنا أن البوت خرج أو طُرد (الأخطاء المؤقتة لا تُخفي شيئاً)
+  const _ga = require('../utils/group_alive');
   await Promise.allSettled(allG.slice(0, 20).map(async g => {
-    try {
-      const bm = await ctx.telegram.getChatMember(g.chat_id, botId).catch(() => null);
-      if (!bm || ['left','kicked'].includes(bm.status)) {
-        await dbRun2('UPDATE group_chats SET is_active=0 WHERE chat_id=$1', [g.chat_id]).catch(() => {});
-        g._remove = true;
-      }
-    } catch(_) {
+    g._st = await _ga.botStatus(ctx.telegram, g.chat_id, botId, 30000);
+    if (g._st === 'left' || g._st === 'kicked') {
       await dbRun2('UPDATE group_chats SET is_active=0 WHERE chat_id=$1', [g.chat_id]).catch(() => {});
       g._remove = true;
     }
@@ -74,6 +70,7 @@ async function showGroupPanel(ctx) {
   let text = '📋 *لوحة إدارة القروبات*\n';
   text += '━━━━━━━━━━━━━━━━━━\n\n';
   text += '👥 *القروبات المسجلة:* ' + total + '\n';
+  if (groups.some(g => g._st && g._st !== 'administrator')) text += '⚠️ = البوت ليس مشرفاً (يظهر لك أنت فقط)\n';
 
   const rows = [];
 
@@ -84,13 +81,16 @@ async function showGroupPanel(ctx) {
     const _gbtns = groups.map(g => {
       const sp = g.specialty_id ? '🎓' : '📚';
       const w  = g.welcome_enabled ? '✅' : '❌';
-      return kbBtn(sp + ' ' + Array.from(cleanTitle(g.title, 'قروب ' + g.chat_id)).slice(0, 14).join('') + ' ' + w, 'gp_view_' + g.chat_id);
+      const warn = g._st && g._st !== 'administrator' ? ' ⚠️' : '';
+      return kbBtn(sp + ' ' + Array.from(cleanTitle(g.title, 'قروب ' + g.chat_id)).slice(0, 14).join('') + ' ' + w + warn, 'gp_view_' + g.chat_id);
     });
     for (let i = 0; i < _gbtns.length; i += 2) rows.push(_gbtns.slice(i, i + 2)); // 2×2
   }
 
   rows.push([kbBtn('📢 رسالة للكل', 'gp_broadcast_0')]);
   rows.push([kbBtn('🌐 لوحة الأمان العامة', 'gsc_global')]);
+  const _hid = await all('SELECT COUNT(*) AS n FROM group_chats WHERE is_active=0').then(r => Number(r[0]?.n || 0)).catch(() => 0);
+  if (_hid) rows.push([kbBtn('♻️ استرجاع القروبات المخفية (' + _hid + ')', 'gp_restore_hidden')]);
   rows.push([kbBtn('⚙️ الإعدادات الافتراضية للقروبات الجديدة', 'gp_defaults')]);
   rows.push([kbBtn('◀️ رجوع', 'grp_main')]);
 
@@ -241,6 +241,11 @@ async function showGroupDetail(ctx, chatId) {
     } catch(e) {
       return ctx.answerCbQuery('🚫 تعذر التحقق من صلاحياتك', { show_alert: true }).catch(() => {});
     }
+    // المشرف العادي يدخل فقط إذا كان البوت مشرفاً في القروب
+    const _ga = require('../utils/group_alive');
+    const _bid = ctx.botInfo?.id || (await ctx.telegram.getMe().catch(() => ({}))).id;
+    const _bs = await _ga.botStatus(ctx.telegram, chatId, _bid);
+    if (_bs && _bs !== 'administrator') return ctx.answerCbQuery('⚠️ البوت ليس مشرفاً في هذا القروب. اجعله مشرفاً أولاً.', { show_alert: true }).catch(() => {});
   }
 
   const [g, spec, mc, warns, bans, protSettings, tgCount] = await Promise.all([
@@ -358,6 +363,7 @@ async function handleCallback(ctx, data) {
   const uid = ctx.uid;
   if (data === 'gp_panel') { const uid = ctx.uid || ctx.from?.id; const isOwner = uid === parseInt(process.env.OWNER_ID); return isOwner ? showGroupPanel(ctx) : showMyGroups(ctx); }
   if (data === 'gp_defaults') return showDefaultSettings(ctx);
+  if (data === 'gp_restore_hidden') return restoreHiddenGroups(ctx);
   if (data === 'gp_botuser') return showBotUserPanel(ctx);
   if (data === 'gp_botuser_failed') return showBotUserFailed(ctx);
   if (data === 'gp_botuser_undo') return showBotUserUndo(ctx);
@@ -752,6 +758,25 @@ async function showMainMenu(ctx) {
 }
 
 
+// ♻️ استرجاع القروبات المخفية خطأً (يُعاد فقط ما يزال البوت عضواً فيه فعلاً)
+async function restoreHiddenGroups(ctx) {
+  if ((ctx.uid || ctx.from?.id) !== parseInt(process.env.OWNER_ID)) return ctx.answerCbQuery('🚫').catch(() => {});
+  await ctx.answerCbQuery('⏳ جارٍ الفحص…').catch(() => {});
+  const ga = require('../utils/group_alive');
+  const botId = ctx.botInfo?.id || (await ctx.telegram.getMe().catch(() => ({}))).id;
+  const hid = await all('SELECT chat_id, title FROM group_chats WHERE is_active=0 ORDER BY title LIMIT 60').catch(() => []);
+  let back = 0, gone = 0, unk = 0;
+  for (const g of hid) {
+    const st = await ga.botStatus(ctx.telegram, g.chat_id, botId, 0);
+    if (st === 'member' || st === 'administrator' || st === 'restricted') { await run('UPDATE group_chats SET is_active=1 WHERE chat_id=$1', [g.chat_id]).catch(() => {}); back++; }
+    else if (st === null) unk++;
+    else gone++;
+    await new Promise(r => setTimeout(r, 120));
+  }
+  const txt = '♻️ *استرجاع القروبات المخفية*\n━━━━━━━━━━━━\n✅ استُرجع: *' + back + '*\n🚪 البوت خارجها (أعد إضافته): *' + gone + '*\n❓ تعذّر الفحص مؤقتاً: *' + unk + '*';
+  return eos(ctx, txt, { parse_mode: 'Markdown', ...kbBuild([[kbBtn('📋 لوحة القروبات', 'gp_panel')]]) });
+}
+
 async function showMyGroups(ctx) {
   const uid = ctx.uid || ctx.from?.id;
   const isOwner = uid === parseInt(process.env.OWNER_ID);
@@ -780,9 +805,19 @@ async function showMyGroups(ctx) {
 
   }
 
+  // البوت يجب أن يكون مشرفاً: صاحب البوت يرى كل قروب فيه البوت، والمشرفون يرون القروبات التي البوت فيها مشرف فقط
+  {
+    const _ga = require('../utils/group_alive');
+    const _bid = ctx.botInfo?.id || (await ctx.telegram.getMe().catch(() => ({}))).id;
+    const _lim = isOwner ? 40 : myGroups.length;
+    const _sts = await Promise.all(myGroups.slice(0, _lim).map(g => _ga.botStatus(ctx.telegram, g.chat_id, _bid)));
+    if (isOwner) myGroups.slice(0, _lim).forEach((g, i) => { g._st = _sts[i]; });
+    else for (let i = _lim - 1; i >= 0; i--) if (_sts[i] !== 'administrator') myGroups.splice(i, 1);
+  }
+
   if (!myGroups.length) {
     return ctx.reply(
-      '📭 أنت لست ادمين في أي قروب يحتوي البوت.\n\nأضف البوت لقروبك:',
+      '📭 لا توجد قروبات تديرها والبوت مشرف فيها.\n\nأضف البوت لقروبك واجعله مشرفاً:',
       { reply_markup: { inline_keyboard: [[
         { text: '➕ أضف البوت لقروب', url: 'https://t.me/' + BOT_UN + '?startgroup=owner&admin=change_info+delete_messages+restrict_members+invite_users+pin_messages+manage_video_chats+manage_chat+manage_topics' }
       ]]}}
@@ -791,8 +826,8 @@ async function showMyGroups(ctx) {
   }
 
   const { build: kb, btn: b } = require('../utils/keyboard');
-  const text = '👥 *قروباتك (' + myGroups.length + ')*\n━━━━━━━━━━━━\n\nاختر قروب لإدارته:';
-  const rows = myGroups.map(g => [b('⚙️ ' + String(g.title || g.chat_id).substring(0,25), 'gp_view_' + g.chat_id)]);
+  const text = '👥 *قروباتك (' + myGroups.length + ')*\n━━━━━━━━━━━━\n\nاختر قروب لإدارته:' + (isOwner && myGroups.some(g => g._st && g._st !== 'administrator') ? '\n⚠️ = البوت ليس مشرفاً' : '');
+  const rows = myGroups.map(g => [b((g._st && g._st !== 'administrator' ? '⚠️ ' : '⚙️ ') + String(g.title || g.chat_id).substring(0,25), 'gp_view_' + g.chat_id)]);
   if (isOwner) {
     rows.push([b('📨 أضفني لقروب (رابط دعوة)', 'gp_invite_me_list')]);
   }

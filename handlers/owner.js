@@ -47,9 +47,11 @@ async function syncGroups(ctx) {
         await run('UPDATE group_chats SET is_active=0 WHERE chat_id=$1', [g.chat_id]).catch(() => {});
         bad++;
       } else { ok++; }
-    } catch(_) {
-      await run('UPDATE group_chats SET is_active=0 WHERE chat_id=$1', [g.chat_id]).catch(() => {});
-      bad++;
+    } catch(e) {
+      if (require('../utils/group_alive').isGone(e)) {
+        await run('UPDATE group_chats SET is_active=0 WHERE chat_id=$1', [g.chat_id]).catch(() => {});
+        bad++;
+      } else { ok++; }
     }
     await new Promise(r => setTimeout(r, 300));
   }

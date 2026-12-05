@@ -833,9 +833,22 @@ async function launch() {
           const member = update?.new_chat_member;
           if (!chat || !['group', 'supergroup'].includes(chat.type)) return;
           if (['member', 'administrator'].includes(member?.status)) {
-            // لو مش ادمين — اخرج فوراً
+            // لو مش ادمين: يبقى البوت إذا كان القروب مسجّلاً سابقاً (نُزع إشرافه) أو أضافه المالك، ويظهر للمالك فقط. غير ذلك يخرج كما كان.
             if (member?.status === 'member') {
-              _bacSet('botadm_' + chat.id, false, 300000); // ⚡ حدّث كاش فوراً (مو ضروري لأن البوت هيخرج، بس للسلامة)
+              _bacSet('botadm_' + chat.id, false, 300000);
+              const _byOwner = String(update?.from?.id) === String(process.env.OWNER_ID);
+              const _reg = await dbAll('SELECT chat_id FROM group_chats WHERE chat_id=$1', [chat.id]).catch(() => []);
+              const _keepNoAdmin = _byOwner || (_reg && _reg.length > 0);
+              if (_keepNoAdmin) {
+                await dbRun(
+                  `INSERT INTO group_chats(chat_id, title, specialty_id, welcome_enabled, goodbye_enabled, notify_new_files, added_by)
+                   VALUES($1,$2,0,1,0,1,$3)
+                   ON CONFLICT(chat_id) DO UPDATE SET title=$2, is_active=1`,
+                  [chat.id, chat.title || '', update?.from?.id || null]
+                ).catch(() => {});
+                logger.warn('[GroupReg] البوت بلا إشراف في: ' + (chat.title || chat.id) + ' — بقي مسجّلاً (يظهر للمالك فقط)');
+                return;
+              }
               logger.warn('[GroupReg] مش ادمين — خروج من: ' + (chat.title || chat.id));
               bot.telegram.leaveChat(chat.id).catch(() => {});
               return;
@@ -844,7 +857,7 @@ async function launch() {
             await dbRun(
               `INSERT INTO group_chats(chat_id, title, specialty_id, welcome_enabled, goodbye_enabled, notify_new_files, added_by)
                VALUES($1,$2,0,1,0,1,$3)
-               ON CONFLICT(chat_id) DO UPDATE SET title=$2, added_by=COALESCE(group_chats.added_by,$3)`,
+               ON CONFLICT(chat_id) DO UPDATE SET title=$2, is_active=1, added_by=COALESCE(group_chats.added_by,$3)`,
               [chat.id, chat.title || '', update?.from?.id || null]
             ).catch(() => {});
             logger.info('[GroupReg] ✅ أُضيف البوت لـ: ' + (chat.title || chat.id));
