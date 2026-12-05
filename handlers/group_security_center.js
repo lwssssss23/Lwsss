@@ -1,11 +1,14 @@
 'use strict';
 /**
- * 🛡 handlers/group_security_center.js — «مركز الأمان» (بادئة gsc_)
+ * 🛡 handlers/group_security_center.js — «مركز الأمان والحماية» (بادئة gsc_) — المدخل الموحّد
+ * يجمع في زر واحد: 🔐 الأمان (فحص/قوالب/نسخ) + 👁 الحارس والرادار (ggd_) + 🏛 الإدارة الاحترافية (gpc_)
+ * إضافات v2: تقرير موحّد، دليل مبسّط، شرح «لماذا؟» لكل فحص، اتجاه الدرجة، خطوة مقترحة.
  * 🔐 درجة أمان لكل قروب (0-100) + 🔍 تدقيق بإصلاح بنقرة + 🎛 قوالب أمان (متساهل/متوازن/صارم/حصار)
  * 💾 نسخ احتياطي واستعادة (تراجع فوري) + 📋 نسخ الإعدادات لقروب آخر + 🌐 لوحة أمان عامة للمالك + تعميم قالب.
  * لا يعدّل أي منطق حماية موجود؛ يقرأ ويكتب في نفس الإعدادات (group_protection / gax_cfg / gpc_cfg / gah_cfg).
  * كل الاعتمادات ثقيلة تُحمَّل كسولاً، والمنطق الصافي (_pure) قابل للاختبار بلا قاعدة بيانات ولا telegraf.
  */
+const fs = require('fs'), path = require('path');
 const H = { parse_mode: 'HTML', disable_web_page_preview: true };
 const esc = (t) => String(t == null ? '' : t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -190,6 +193,39 @@ function mergePlans(...ps) {
 }
 const dropPerms = (p) => { const o = { ...p }; delete o.perms; return o; };
 
+// ── v2: شروح مبسّطة، اتجاه الدرجة، خطوة مقترحة ──
+const WHY = {
+  bot: 'البوت يجب أن يكون مشرفاً بصلاحيتي الحذف والتقييد، وبدونهما لا تعمل أي حماية.',
+  verify: 'يطلب من العضو الجديد ضغط زر للتأكد أنه إنسان، فيمنع الحسابات الآلية.',
+  raid: 'ينبّهك (أو يقفل القروب) عندما يدخل عدد كبير من الأعضاء بسرعة، وهي علامة هجوم.',
+  links: 'يحذف روابط الدعوة والروابط المختصرة التي يستعملها المعلنون والمحتالون.',
+  flood: 'يمنع من يرسل رسائل كثيرة أو مكررة بسرعة.',
+  mention: 'يمنع الإشارة لعدد كبير من الأعضاء في رسالة واحدة.',
+  ladder: 'يحدد ما يحدث عند تكرار المخالفة: تحذير ثم كتم ثم حظر.',
+  warns: 'عدد التحذيرات قبل تطبيق العقوبة. الموصى به من 2 إلى 5.',
+  quar: 'العضو الجديد لا يكتب لدقائق، فلا يستطيع الإضرار قبل أن تراه.',
+  antibot: 'يمنع إضافة بوتات غريبة إلى القروب.',
+  svc: 'يحذف رسائل «فلان انضم/غادر» لتبقى المحادثة نظيفة.',
+  perms: 'يمنع الأعضاء العاديين من تعديل بيانات القروب وتثبيت الرسائل.',
+  admins: 'كثرة المشرفين القادرين على ترقية غيرهم تزيد خطر الاختراق. الأفضل اثنان أو أقل.',
+  log: 'يحفظ سجلاً بالإجراءات لتعرف من فعل ماذا.',
+  words: 'يحذف الرسائل التي تحوي كلمات تحددها أنت من قائمة الكلمات المحظورة.',
+};
+const SPARK = '▁▂▃▄▅▆▇█';
+const spark = (arr) => arr.map(v => SPARK[Math.min(7, Math.max(0, Math.floor(Number(v) / 12.5)))]).join('');
+const RADAR = { off: '⚪ متوقف', alert: '🟠 تنبيه فقط', strict: '🔴 طرد تلقائي' };
+function nextStep(ev, x) {
+  const id = x.chatId, bot = ev.items.find(i => i.key === 'bot');
+  if (x.emergency) return { text: '🚨 وضع الطوارئ مفعّل. أنهِه من الإدارة الاحترافية عند زوال الخطر.', btn: { t: '🏛 الإدارة الاحترافية', d: 'gpc_home_' + id } };
+  if (bot && bot.s === 'bad') return { text: 'اجعل البوت مشرفاً بصلاحيتي الحذف والتقييد، فبدونهما لا تعمل الحماية.', btn: null };
+  if (ev.score < 65) return { text: 'طبّق قالب «متوازن» للوصول إلى حماية جيدة بنقرتين.', btn: { t: '⚖️ معاينة قالب متوازن', d: 'gsc_pv_balanced_' + id } };
+  const g = x.ggd;
+  if (x.ggdAvail && g && !g.guard_on && !g.admin_watch && (g.radar_mode || 'off') === 'off') return { text: 'فعّل «الحارس والرادار» ليراقب تغيّر الإعدادات والمشرفين والحسابات المشبوهة.', btn: { t: '👁 افتح الحارس والرادار', d: 'ggd_home_' + id } };
+  const fx = ev.items.filter(i => i.fix && (i.s === 'bad' || i.s === 'warn')).length;
+  if (fx) return { text: 'أصلح ' + fx + ' ثغرة متبقية بنقرة واحدة.', btn: { t: '🔧 معاينة الإصلاح', d: 'gsc_fx_all_' + id } };
+  return { text: '✅ كل شيء على ما يرام. راجع التقرير الموحّد من وقت لآخر.', btn: null };
+}
+
 function extractSnap(st) {
   return { v: 1, prot: { ...st.prot }, gax: pick({ ...GAX_DEF, ...st.gax }, GAX_KEYS), gpc: pick({ ...GPC_DEF, ...st.gpc }, GPC_KEYS), maxWarns: Number(st.maxWarns) || 3, locks: { ...(st.locks || {}) },
     ...(st.tg && st.tg.perms ? { perms: pick(st.tg.perms, MANAGED_PERMS) } : {}) };
@@ -271,6 +307,37 @@ async function upsertCfg(table, chatId, f) {
 async function writeGax(chatId, f) { const g = lz.gax(); if (g._setCfg) return g._setCfg(chatId, f); await readGax(chatId, true); return upsertCfg('gax_cfg', chatId, f); }
 async function writeGpc(chatId, f) { const g = lz.gpc(); if (g._setCfg) return g._setCfg(chatId, f); await readGpc(chatId, true); return upsertCfg('gpc_cfg', chatId, f); }
 
+const hasMod = (n) => { try { return fs.existsSync(path.join(__dirname, n + '.js')); } catch (_) { return false; } };
+let _logReady = null;
+const logEnsure = () => _logReady || (_logReady = lz.db().run('CREATE TABLE IF NOT EXISTS gsc_score_log(id SERIAL PRIMARY KEY, chat_id BIGINT NOT NULL, score INT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW())').catch(e => { _logReady = null; throw e; }));
+async function trendOf(chatId, score) {
+  try {
+    await logEnsure(); const db = lz.db();
+    const last = await db.get('SELECT created_at FROM gsc_score_log WHERE chat_id=$1 ORDER BY id DESC LIMIT 1', [chatId]);
+    if (!last || Date.now() - new Date(last.created_at).getTime() > 6 * 3600e3) {
+      await db.run('INSERT INTO gsc_score_log(chat_id,score) VALUES($1,$2)', [chatId, score]);
+      await db.run('DELETE FROM gsc_score_log WHERE chat_id=$1 AND id NOT IN (SELECT id FROM gsc_score_log WHERE chat_id=$1 ORDER BY id DESC LIMIT 30)', [chatId]).catch(() => {});
+    }
+    const rows = await db.all('SELECT score FROM gsc_score_log WHERE chat_id=$1 ORDER BY id DESC LIMIT 7', [chatId]);
+    const h = (rows || []).map(r => Number(r.score)).reverse();
+    if (h.length) h[h.length - 1] = score;
+    return h;
+  } catch (_) { return []; }
+}
+async function readExtras(chatId) {
+  const o = { ggdAvail: hasMod('group_guardian'), gpcAvail: hasMod('group_pro_center'), ggd: null, n: {}, emergency: false };
+  const db = lz.db();
+  if (o.ggdAvail) {
+    o.ggd = (await db.get('SELECT * FROM ggd_cfg WHERE chat_id=$1', [chatId]).catch(() => null)) || { guard_on: false, admin_watch: false, radar_mode: 'off', radar_thr: 60 };
+    const rows = await db.all("SELECT kind, COUNT(*)::int AS n FROM ggd_events WHERE chat_id=$1 AND created_at > NOW() - INTERVAL '24 hours' GROUP BY kind", [chatId]).catch(() => []);
+    for (const r of rows || []) o.n[r.kind] = r.n;
+  }
+  try { const g = await lz.hub().cfgGet(chatId); o.emergency = !!(g && g.emergency); } catch (_) {}
+  return o;
+}
+const raidTxt = (st) => asBool(st.gpc.raid_on) ? `🟢 ${st.gpc.raid_action === 'lock' ? 'قفل' : 'تنبيه'} عند ${st.gpc.raid_limit} عضو/دقيقة` : (st.prot.anti_raid ? '🟢 مفعّلة' : '⚪ متوقفة');
+const deltaTxt = (h) => { if (h.length < 2) return ''; const d = h[h.length - 1] - h[h.length - 2]; return d > 0 ? ` ▲ +${d}` : d < 0 ? ` ▼ ${d}` : ' ثابتة'; };
+
 let _me = null;
 async function botIdOf(T) { if (!_me) _me = await T.getMe(); return _me.id; }
 async function readTg(T, chatId) {
@@ -344,20 +411,69 @@ const lines = (arr, max) => arr.slice(0, max).map(d => `• ${esc(d.label)}: ${e
 
 // ═══════════════ الشاشات ═══════════════
 async function showHome(ctx, chatId) {
-  const T = ctx.telegram, st = await readState(chatId, T, { fresh: true }), ev = evaluate(st);
-  const title = (st.tg && st.tg.title) || await titleOf(chatId);
-  let t = `🛡 <b>مركز الأمان</b> — ${esc(clip(title, 28))}\n━━━━━━━━━━━━━━━━━━\n`;
-  t += `🔐 درجة الأمان: <b>${ev.score}/100</b> ${ev.grade.icon} ${ev.grade.label}\n${bar(ev.score)}\n`;
-  const top = topIssues(ev);
-  t += top.length ? '\n⚠️ <b>أهم الثغرات:</b>\n' + top.map(i => `• ${ICON[i.s]} ${esc(i.label)}${i.note ? ' (' + esc(i.note) + ')' : ''}`).join('\n') + '\n' : '\n✅ لا ثغرات ظاهرة.\n';
-  const rows = [
-    [B('🔍 التدقيق والإصلاح', 'gsc_aud_' + chatId), B('🎛 قوالب الأمان', 'gsc_pst_' + chatId)],
-    [B('💾 النسخ الاحتياطي', 'gsc_snp_' + chatId), B('📋 نسخ لقروب آخر', 'gsc_cl_' + chatId)],
-    ...(isOwner(ctx) ? [[B('🌐 لوحة الأمان العامة', 'gsc_global')]] : []),
-    [B('🏛 المركز الاحترافي', 'gpc_home_' + chatId), B('🔄 تحديث', 'gsc_home_' + chatId)],
-    [B('◀️ رجوع', 'gp_view_' + chatId)],
-  ];
+  const st = await readState(chatId, ctx.telegram, { fresh: true }), ev = evaluate(st);
+  const [x, title0] = await Promise.all([readExtras(chatId), (st.tg && st.tg.title) ? Promise.resolve(st.tg.title) : titleOf(chatId)]);
+  const hist = await trendOf(chatId, ev.score), ns = nextStep(ev, { ...x, chatId });
+  const n24 = Object.values(x.n).reduce((a, b) => a + b, 0);
+  let t = `🛡 <b>مركز الأمان والحماية</b>\n${esc(clip(title0, 30))}\n━━━━━━━━━━━━━━━━━━\n`;
+  t += `🔐 درجة الأمان: <b>${ev.score}/100</b> ${ev.grade.icon} ${ev.grade.label}\n${bar(ev.score)}${hist.length >= 2 ? '  ' + spark(hist) + deltaTxt(hist) : ''}\n\n`;
+  t += '📍 <b>الحالة الآن</b>\n';
+  t += `• 🚨 مكافحة الاقتحام: ${raidTxt(st)}\n`;
+  if (x.ggd) t += `• 👁 الحارس: ${x.ggd.guard_on ? '🟢 يعمل' : '⚪ متوقف'} · 🕵️ الرادار: ${RADAR[x.ggd.radar_mode] || RADAR.off}\n`;
+  if (x.emergency) t += '• 🚨 <b>وضع الطوارئ مفعّل</b>\n';
+  if (n24) t += `• 🔔 آخر 24 ساعة: ${n24} تنبيه من الحارس\n`;
+  t += `\n💡 <b>الخطوة المقترحة:</b> ${esc(ns.text)}`;
+  const rows = [];
+  if (ns.btn) rows.push([B(ns.btn.t, ns.btn.d)]);
+  rows.push([B('🔍 فحص وإصلاح', 'gsc_aud_' + chatId), B('🎛 قوالب جاهزة', 'gsc_pst_' + chatId)]);
+  rows.push([B('💾 نسخ احتياطي', 'gsc_snp_' + chatId), B('📋 نسخ لقروب آخر', 'gsc_cl_' + chatId)]);
+  const mid = [];
+  if (x.ggdAvail) mid.push(B('👁 الحارس والرادار' + (n24 ? ` (${n24})` : ''), 'ggd_home_' + chatId));
+  if (x.gpcAvail) mid.push(B('🏛 الإدارة الاحترافية', 'gpc_home_' + chatId));
+  if (mid.length) rows.push(mid);
+  rows.push([B('📊 التقرير الموحّد', 'gsc_rep_' + chatId), B('📖 الدليل', 'gsc_gd_' + chatId)]);
+  if (isOwner(ctx)) rows.push([B('🌐 لوحة الأمان العامة', 'gsc_global')]);
+  rows.push([B('🔄 تحديث', 'gsc_home_' + chatId), B('◀️ رجوع', 'gp_view_' + chatId)]);
   return eos(ctx, t, { ...H, ...kbBuild(rows) });
+}
+
+async function showReport(ctx, chatId) {
+  const st = await readState(chatId, ctx.telegram, { fresh: true }), ev = evaluate(st), x = await readExtras(chatId);
+  const hist = await trendOf(chatId, ev.score), title = (st.tg && st.tg.title) || await titleOf(chatId);
+  const c = (k) => ev.items.filter(i => i.s === k).length;
+  let t = `📊 <b>التقرير الموحّد</b>\n${esc(clip(title, 30))}\n━━━━━━━━━━━━━━━━━━\n`;
+  t += `🔐 <b>الأمان:</b> ${ev.score}/100 ${ev.grade.icon}${hist.length >= 2 ? '  ' + spark(hist) + deltaTxt(hist) : ''}\n   ✅ ${c('ok')} سليم · ⚠️ ${c('warn')} جزئي · ❌ ${c('bad')} ناقص\n\n`;
+  if (x.ggd) {
+    t += '👁 <b>الحارس والرادار</b>\n';
+    t += `• حارس الإعدادات: ${x.ggd.guard_on ? '🟢 يعمل' : '⚪ متوقف'}${x.n.guard ? ' · ' + x.n.guard + ' انحراف' : ''}\n`;
+    t += `• مراقبة المشرفين والبوت: ${x.ggd.admin_watch ? '🟢 تعمل' : '⚪ متوقفة'}${(x.n.admin || x.n.bot) ? ' · ' + ((x.n.admin || 0) + (x.n.bot || 0)) + ' حدث' : ''}\n`;
+    t += `• رادار الأعضاء: ${RADAR[x.ggd.radar_mode] || RADAR.off}${x.n.radar ? ' · ' + x.n.radar + ' مرصود' : ''}\n\n`;
+  }
+  t += '🏛 <b>الإدارة</b>\n';
+  t += `• مكافحة الاقتحام: ${raidTxt(st)}\n`;
+  t += `• حجر الجدد: ${Number(st.gax.quar_min) > 0 ? st.gax.quar_min + ' دقيقة' : '⚪ متوقف'}\n`;
+  t += `• الوضع البطيء: ${Number(st.gax.slow_sec) > 0 ? st.gax.slow_sec + ' ثانية' : '⚪ متوقف'}\n`;
+  t += `• حد التحذيرات: ${st.maxWarns}\n`;
+  t += `• وضع الطوارئ: ${x.emergency ? '🔴 مفعّل' : '⚪ غير مفعّل'}\n`;
+  t += '\n<i>التقرير يجمع الحالة من الأقسام الثلاثة دون تغيير أي إعداد.</i>';
+  return eos(ctx, t, { ...H, ...kbBuild([[B('🔍 فحص وإصلاح', 'gsc_aud_' + chatId), B('🔄 تحديث', 'gsc_rep_' + chatId)], [B('◀️ مركز الأمان', 'gsc_home_' + chatId)]]) });
+}
+
+async function showGuide(ctx, chatId) {
+  const t = '📖 <b>دليل مركز الأمان والحماية</b>\n━━━━━━━━━━━━━━━━━━\n' +
+    '🔐 <b>الأمان</b>\n• <b>فحص وإصلاح:</b> يقيس أمان قروبك من 100 ويصلح الثغرات بنقرة.\n• <b>قوالب جاهزة:</b> إعداد كامل (متساهل · متوازن · صارم · حصار) مع معاينة قبل التطبيق.\n• <b>نسخ احتياطي:</b> يحفظ إعداداتك ويعيدها بنقرة، ويمكن نسخها إلى قروب آخر.\n\n' +
+    '👁 <b>الحارس والرادار</b>\nيراقب تلقائياً: تغيّر إعدادات الحماية، ترقية المشرفين أو إزالتهم، والحسابات المشبوهة عند الانضمام، ويرسل لك تنبيهاً.\n\n' +
+    '🏛 <b>الإدارة الاحترافية</b>\nأدوات الإدارة اليومية: الطوارئ، القفل والفتح، عقوبات الأعضاء، التواصل، التقارير والسجلات.\n\n' +
+    '🧭 <b>ترتيب مقترح للبداية</b>\n1) طبّق قالب «متوازن».\n2) فعّل «الحارس والرادار».\n3) راجع الدرجة من «فحص وإصلاح».\n\n' +
+    '↩️ كل تغيير تُحفظ قبله نسخة تلقائية، ويمكنك التراجع منها.';
+  return eos(ctx, t, { ...H, ...kbBuild([[B('🔍 ما معنى كل فحص؟', 'gsc_why_' + chatId)], [B('◀️ مركز الأمان', 'gsc_home_' + chatId)]]) });
+}
+
+async function showWhy(ctx, chatId) {
+  let t = '📖 <b>ما معنى كل فحص؟</b>\n━━━━━━━━━━━━━━━━━━\n';
+  t += CHECKS.map(c => `<b>${esc(c.label)}</b> (${c.weight})\n${esc(WHY[c.key] || '')}`).join('\n\n');
+  t += '\n\n<i>الرقم بين القوسين هو وزن الفحص من 100.</i>';
+  return eos(ctx, t, { ...H, ...kbBuild([[B('🔍 فحص وإصلاح', 'gsc_aud_' + chatId)], [B('◀️ مركز الأمان', 'gsc_home_' + chatId)]]) });
 }
 
 async function showAudit(ctx, chatId) {
@@ -369,6 +485,7 @@ async function showAudit(ctx, chatId) {
   for (let i = 0; i < fixable.length; i += 2) rows.push(fixable.slice(i, i + 2).map(f => B('🔧 ' + FIXES[f.fix].label, `gsc_fx_${f.fix}_${chatId}`)));
   if (fixable.length > 1) rows.push([B(`🔧 إصلاح الكل (${fixable.length})`, 'gsc_fx_all_' + chatId)]);
   if (!fixable.length) t += '\n\n✅ لا يوجد ما يمكن إصلاحه تلقائياً.';
+  rows.push([B('📖 ما معنى كل فحص؟', 'gsc_why_' + chatId)]);
   rows.push(nav(chatId));
   return eos(ctx, t, { ...H, ...kbBuild(rows) });
 }
@@ -388,6 +505,8 @@ async function previewFix(ctx, chatId, key) {
   const d = diffPlan(st, fp.plan);
   let t = `🔧 <b>معاينة الإصلاح</b>\n━━━━━━━━━━━━━━━━━━\n`;
   t += d.length ? lines(d, 14) : '✅ مطبّق مسبقاً، لا تغييرات.';
+  const whys = fp.keys.map(k => WHY[k]).filter(Boolean).slice(0, 4);
+  if (whys.length) t += '\n\n❓ <b>لماذا؟</b>\n' + whys.map(esc).join('\n');
   const notes = fp.keys.map(k => FIXES[k].note).filter(Boolean);
   if (notes.length) t += '\n\nℹ️ ' + notes.map(esc).join('\nℹ️ ');
   if (d.length) t += '\n\n💾 تُحفظ نسخة تلقائية قبل التطبيق ويمكنك التراجع.';
@@ -609,6 +728,9 @@ async function handleCallback(ctx, data) {
     switch (kind) {
       case 'home': return await showHome(ctx, chatId);
       case 'aud': return await showAudit(ctx, chatId);
+      case 'rep': return await showReport(ctx, chatId);
+      case 'gd': return await showGuide(ctx, chatId);
+      case 'why': return await showWhy(ctx, chatId);
       case 'fx': return await previewFix(ctx, chatId, parts[0]);
       case 'fa': return await applyFix(ctx, chatId, parts[0]);
       case 'pst': return await showPresets(ctx, chatId);
@@ -629,6 +751,6 @@ async function handleCallback(ctx, data) {
 
 module.exports = {
   handleCallback, showHome, quickScore,
-  _pure: { CHECKS, FIXES, PRESETS, evaluate, gradeOf, diffPlan, mergePlans, extractSnap, validSnap, planFromSnap, fixPlanFor, topIssues, dropPerms, bar },
+  _pure: { WHY, spark, nextStep, CHECKS, FIXES, PRESETS, evaluate, gradeOf, diffPlan, mergePlans, extractSnap, validSnap, planFromSnap, fixPlanFor, topIssues, dropPerms, bar },
   _io: { applyPlan, readState },
 };

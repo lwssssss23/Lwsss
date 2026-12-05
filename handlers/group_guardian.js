@@ -287,7 +287,7 @@ async function showHome(ctx, chatId) {
     [B('👁 حارس الإعدادات', 'ggd_grd_' + chatId), B('👑 المشرفون والبوت', 'ggd_adm_' + chatId)],
     [B('🕵️ رادار الأعضاء', 'ggd_rdr_' + chatId), B('📓 دفتر الأحداث', 'ggd_evt_all_0_' + chatId)],
     [B('⚡ تفعيل الوضع الموصى', 'ggd_all_' + chatId)],
-    [B('◀️ رجوع للوحة القروب', 'gp_view_' + chatId)],
+    [B('◀️ رجوع لمركز الأمان', 'gsc_home_' + chatId)],
   ]) });
 }
 

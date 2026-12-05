@@ -184,7 +184,7 @@ async function showMain(ctx, chatId) {
     [B('📣 التواصل', 'gpc_m_comm_' + chatId), B('📊 التقارير والسجلات', 'gpc_m_rep_' + chatId)],
     [B('⚙️ الإعدادات', 'gpc_m_set_' + chatId), B('🩺 فحص البوت', 'gah_health_' + chatId)],
     [B('🚀 مزايا خارقة', 'gsx_home_' + chatId)],
-    [B('◀️ رجوع', 'gp_view_' + chatId)]]) });
+    [B('◀️ رجوع لمركز الأمان', 'gsc_home_' + chatId)]]) });
 }
 const MENUS = {
   mem: ['👥 <b>الأعضاء والعقوبات</b>', [['⚡ إجراء على عضو', 'gah_target_'], ['👥 لوحة الأعضاء', 'grp_main_'], ['🚫 المحظورون', 'gah_bans_'], ['⚠️ المحذَّرون', 'gah_warns_'], ['🛡 المشرفون', 'gah_admins_'], ['🏷 صلاحيات المشرفين', 'gax_adm_'], ['🧰 أدوات جماعية', 'gah_tools_']]],
