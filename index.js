@@ -523,8 +523,14 @@ bot.hears(/^.{2,25}$/, async (ctx, next) => {
   } catch(_) {}
   try {
     const { get: _get } = require("./database/db");
-    const trigger = await _get("SELECT user_id FROM member_card_triggers WHERE chat_id=$1 AND trigger_word=$2", [ctx.chat.id, txt.toLowerCase()]).catch(() => null);
-    if (!trigger) return next();
+    const _mcKey = 'mct_' + ctx.chat.id + '_' + txt.toLowerCase();
+    let trigger = _cGet(_mcKey);
+    if (trigger === null) {
+      const _row = await _get("SELECT user_id FROM member_card_triggers WHERE chat_id=$1 AND trigger_word=$2", [ctx.chat.id, txt.toLowerCase()]).catch(() => null);
+      trigger = _row || '__none__';
+      _cSet(_mcKey, trigger, 300000);
+    }
+    if (trigger === '__none__' || !trigger?.user_id) return next();
     const card = await _get("SELECT * FROM member_cards WHERE chat_id=$1 AND user_id=$2", [ctx.chat.id, trigger.user_id]).catch(() => null);
     if (!card) return next();
     // جيب صورة البروفايل الحالية من تيليجرام مباشرة
@@ -725,15 +731,16 @@ async function launch() {
     setTimeout(async () => {
       try {
         const groups = await dbAll('SELECT chat_id FROM group_chats WHERE is_active != 0').catch(() => []);
-        for (const g of groups) {
-          try {
-            await bot.telegram.getChat(g.chat_id);
-          } catch(e) {
-            if (e.message?.includes('kicked') || e.message?.includes('Forbidden') || e.message?.includes('not found')) {
-              await dbRun('UPDATE group_chats SET is_active=0, notify_new_files=0 WHERE chat_id=$1', [g.chat_id]).catch(()=>{});
-              logger.info('[Cleanup] مطرود من: ' + g.chat_id);
+        for (let i = 0; i < groups.length; i += 10) {
+          await Promise.all(groups.slice(i, i + 10).map(async g => {
+            try { await bot.telegram.getChat(g.chat_id); }
+            catch(e) {
+              if (e.message?.includes('kicked') || e.message?.includes('Forbidden') || e.message?.includes('not found')) {
+                await dbRun('UPDATE group_chats SET is_active=0, notify_new_files=0 WHERE chat_id=$1', [g.chat_id]).catch(()=>{});
+                logger.info('[Cleanup] مطرود من: ' + g.chat_id);
+              }
             }
-          }
+          }));
         }
         logger.info('[Cleanup] ✅ تم تنظيف القروبات');
       } catch(e) { logger.error('[Cleanup]', e.message); }
@@ -952,7 +959,7 @@ async function launch() {
       await bot.telegram.setWebhook(WEBHOOK_URL + '/webhook/' + TOKEN, {
         allowed_updates: ['message', 'edited_message', 'callback_query', 'my_chat_member', 'chat_member', 'inline_query', 'chat_join_request'],
         drop_pending_updates: true,
-        max_connections: 40,
+        max_connections: 100,
         ...(WEBHOOK_SECRET && { secret_token: WEBHOOK_SECRET }),
       });
       logger.info('✅ Webhook: ' + WEBHOOK_URL);

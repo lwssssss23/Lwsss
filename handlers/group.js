@@ -5,7 +5,7 @@ const { parseQuery, scoreFile } = require('../utils/searchParser');
 const SEARCH_SVC = process.env.SEARCH_SERVICE_URL || 'http://localhost:3001';
 const USE_GO_SEARCH = process.env.DISABLE_GO_SEARCH !== "1";
 function _getCached(key){return cacheGet('gsrc_'+key);}
-function _setCached(key,data){cacheSet('gsrc_'+key,data,300000);}
+function _setCached(key,data,ttl){cacheSet('gsrc_'+key,data,ttl||300000);}
 async function _goSearch(q,limit){
   if(!USE_GO_SEARCH)return null;
   try{

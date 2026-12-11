@@ -3,7 +3,7 @@ builder = "nixpacks"
 
 [build.nixpacksPlan.phases.setup]
 # يجب أن تبقى هذه القائمة مطابقة لـ nixpacks.toml.
-nixPkgs = ["nodejs_20", "yt-dlp", "ffmpeg", "curl"]
+nixPkgs = ["nodejs_20", "yt-dlp", "ffmpeg", "curl", "python3", "python3Packages.pip"]
 
 [build.nixpacksPlan.phases.build]
 cmds = [

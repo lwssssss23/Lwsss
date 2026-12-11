@@ -176,7 +176,7 @@ const API = {
   get: p => API.call(p),
   post: (p, b) => API.call(p, 'POST', b),
 };
-function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&#39;'); }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 let _tT;
 function toast(m, t='') {
   clearTimeout(_tT);
@@ -365,8 +365,10 @@ async function sendBC(target) {
   resEl.innerHTML = '<div class="bc-result loading">⏳ جاري الإرسال...</div>';
   try {
     const r = await API.post('/admin/broadcast', { text: txt, target, specialtyId: sp });
-    resEl.innerHTML = `<div class="bc-result ok">✅ تم: ${r.sent} ناجح | ❌ ${r.failed} فاشل | المجموع: ${r.total}</div>`;
-    toast(`✅ تم الإرسال: ${r.sent}`, 'ok');
+    resEl.innerHTML = r.queued
+      ? `<div class="bc-result ok">🚀 تم جدولة الإرسال في الخلفية لـ ${r.total} مستهدف</div>`
+      : `<div class="bc-result ok">✅ تم: ${r.sent} ناجح | ❌ ${r.failed} فشل | المجموع: ${r.total}</div>`;
+    toast(r.queued ? `🚀 جاري الإرسال لـ ${r.total}` : `✅ تم الإرسال: ${r.sent}`, 'ok');
     tg.HapticFeedback.notificationOccurred('success');
   } catch(e) {
     resEl.innerHTML = `<div class="bc-result err">❌ فشل: ${e.message}</div>`;

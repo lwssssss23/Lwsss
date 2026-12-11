@@ -14,7 +14,7 @@ function getPg() {
     pgPool = new Pool({
       connectionString:            process.env.DATABASE_URL,
       ssl: process.env.DATABASE_URL?.includes('localhost') ? false : { rejectUnauthorized: false },
-      max:                         25,   // 25 اتصال متزامن (كافٍ ضمن سقف Railway الافتراضي 100 اتصال)
+      max:                         40,   // 25 اتصال متزامن (كافٍ ضمن سقف Railway الافتراضي 100 اتصال)
       min:                         2,    // دائماً connection جاهزة
       idleTimeoutMillis:           20000,
       connectionTimeoutMillis:     3000,

@@ -71,7 +71,7 @@ const { all, get, run } = require('../database/db');
 
 // ─── Auth middleware ────────────────────────────────
 function auth(req, res, next) {
-  const initData = req.headers['x-init-data'] || req.query.initData || '';
+  const initData = req.headers['x-init-data'] || '';
   const user = verifyWebApp(initData);
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
   req.tgUser = user;
@@ -342,19 +342,11 @@ router.post('/admin/broadcast', auth, requirePerm('broadcast'), async (req, res)
           ? (await all('SELECT chat_id as id FROM group_chats WHERE specialty_id=$1', [specialtyId])).map(r => r.id)
           : (await all('SELECT chat_id as id FROM group_chats')).map(r => r.id))
       : await usersDb.allIds();
-    const bot = global.__bot;
-    let sent = 0, failed = 0;
-    const chunks = [];
-    for (let i = 0; i < ids.length; i += 30) chunks.push(ids.slice(i, i + 30));
-    for (const chunk of chunks) {
-      await Promise.all(chunk.map(id =>
-        bot.telegram.sendMessage(id, text, { parse_mode: 'Markdown' })
-          .then(() => sent++)
-          .catch(() => failed++)
-      ));
-      await new Promise(r => setTimeout(r, 500));
-    }
-    res.json({ ok: true, sent, failed, total: ids.length });
+    const { broadcastQueue, safeAdd } = require('../utils/queues');
+    await safeAdd(broadcastQueue, 'admin-broadcast', {
+      userIds: ids, message: text, parseMode: 'Markdown', fromUid: parseInt(req.tgUser.id),
+    });
+    res.json({ ok: true, queued: true, total: ids.length });
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
