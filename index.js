@@ -571,6 +571,7 @@ bot.use(gameAndBankMiddleware);   // الألعاب والبنك قبل auth
 bot.use(authMiddleware);
 bot.use(botAdminCheck);           // FIX: مستوى أعلى — لا nested
 bot.use(require('./utils/message_batch').middleware()); // ✅ التقاط رسائل الأدمن لدفعة البث (جلسة نشطة فقط)
+require('./handlers/campaign_manager').register(bot); // ✅ Taline Campaign Manager: إدخال المحرر المعلّق + الأمر /campaigns (للمالك فقط)
 bot.use(require('./handlers/group_super2').middleware());     // ⚡ حضور/سمعة/صناديق/بطاقة غنية
 bot.use(require('./handlers/group_super').middleware());      // 🚀 مستويات/مراقبة/حذف تلقائي
 bot.use(require('./handlers/group_pro_center').middleware());  // 🏛 عدّادات النشاط + مكافحة الاقتحام
@@ -685,6 +686,7 @@ async function launch() {
     await migrateGroupTables().catch(() => {});
     await require('./database/group_pro_db').migrate().catch(() => {});
     await require('./database/ingest_db').migrate().catch((e) => logger.error('[IngestDB] migration failed — feature stays inactive:', e.message));
+    await require('./database/campaign_db').migrate().catch((e) => logger.error('[CampaignDB] migration failed — feature stays inactive:', e.message));
     require('./utils/cache').clearAllSubCache();
     await require('./handlers/group_panel').migrateGroupPanel().catch(() => {});
     await require('./database/db').initBankTables().catch(() => {});

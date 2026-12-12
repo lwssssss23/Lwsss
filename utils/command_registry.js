@@ -41,7 +41,7 @@ const CATEGORIES = Object.freeze({
   bank:       { label: 'البنك',              icon: '💰' },
 });
 
-const ROLES  = Object.freeze(['user', 'admin']);
+const ROLES  = Object.freeze(['user', 'admin', 'owner']); // owner = مالك البوت فقط (لا يظهر في المساعدة ولا قائمة "/")
 const SCOPES = Object.freeze(['private', 'group', 'both']);
 
 const COMMANDS = Object.freeze([
@@ -233,6 +233,9 @@ const COMMANDS = Object.freeze([
   // ── الدراسة ──
   { name: 'summarize', category: 'ai', role: 'user', scope: 'both', menu: false,
     aliases: ['لخص', 'sum'], desc: 'تلخيص ملف PDF (بالرد عليه)', usage: '/summarize' },
+  // ── Taline Campaign Manager (للمالك فقط؛ لا يظهر في المساعدة ولا قائمة "/") ──
+  { name: 'campaigns', category: 'tools', role: 'owner', scope: 'private', menu: false,
+    aliases: ['حملات'], desc: 'إدارة الحملات والمنشورات الإعلانية (للمالك فقط)', usage: '/campaigns' },
 ]);
 
 

@@ -14,6 +14,7 @@ async function startHandler(ctx) {
   // ── FIRST: deep link shortcuts ──
   const _sp = ctx.startPayload || ((ctx.message?.text || '').split(' ')[1]) || '';
   if (_sp === 'mygroups') return require('./group_panel').showMyGroups(ctx);
+  { const _cd = require('./campaign_delivery'); const _ct = _cd.tokenFromStart(ctx); if (_ct) return _cd.handleStart(ctx, _ct); } // ✅ روابط حملات Taline (Deep Link): قبل أي معالجة أخرى للحمولة
 
   const uid  = ctx.uid;
   const name = ctx.from?.first_name || 'طالب';

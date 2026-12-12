@@ -167,6 +167,7 @@ async function authMiddleware(ctx, next) {
           ctx.answerCbQuery('✅ مرحباً بك!').catch(() => {});
           ctx.deleteMessage().catch(() => {});
           const name = ctx.from?.first_name || 'Student';
+          if (await require('../handlers/campaign_delivery').deliverPending(ctx)) return; // ✅ سلّم الملف المنتظر بدل الترحيب
           return startHandler.showWelcome(ctx.telegram, ctx.chat.id, ctx.from, name);
         }
         // لم يشترك بعد
@@ -183,6 +184,7 @@ async function authMiddleware(ctx, next) {
           const res2 = await guard.checkAllChannels({ telegram: ctx.telegram }, uid);
           if (!res2.ok) {
             guard.clearSubCache(uid); // لا كاش للمحجوبين
+            require('../handlers/campaign_delivery').rememberPending(ctx); // ✅ يحفظ حمولة رابط حملة ليُسلَّم بعد الاشتراك (لا تُلقي استثناءً)
             const { text, buttons } = guard.buildSubscribeMessage(res2.missing, ctx.from?.first_name);
             if (cbData) {
               ctx.answerCbQuery('❌ يجب الاشتراك أولاً', { show_alert: true }).catch(()=>{});

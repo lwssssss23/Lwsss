@@ -265,6 +265,7 @@ function createButtonMode(deps = {}) {
     if (payload.inline_message_id || !isPrivateChatId(payload.chat_id)) return payload;
     const rm = parseMarkup(payload.reply_markup);
     if (!rm || !Array.isArray(rm.inline_keyboard)) return payload;
+    if (rm[Symbol.for('taline.raw')]) return payload;                // ✅ معاينة/منشور بترتيب حرفي (Campaign Manager): بلا شبكة 2×2
     const rows = layoutGrid(rm.inline_keyboard);
     return rows === rm.inline_keyboard ? payload : { ...payload, reply_markup: { ...rm, inline_keyboard: rows } };
   }
