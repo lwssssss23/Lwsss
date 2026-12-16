@@ -1,0 +1,119 @@
+'use strict';
+/**
+ * utils/campaign_publish_plan.js — خطة نشر الحملة (المرحلة 5). نقية: بلا قاعدة بيانات ولا تيليجرام.
+ *
+ * تبني من (حملة، أزرار، وسائط، وجهة) قائمة خطوات إرسال مرتبة. الخطة نفسها تُستعمل للمعاينة (في محادثة المالك)
+ * وللنشر الفعلي، فلا تختلف المعاينة عن المنشور إلا في روابط الأزرار (رمز الوجهة).
+ *
+ * قيود تيليجرام التي تقوم عليها الخطة (الرسمية: sendMediaGroup من 2 إلى 10 عناصر، والمستندات والصوت لا تُجمَّع إلا مع نوعها؛
+ * النص 1-4096 والتعليق 0-1024 حرفاً بعد تحليل الكيانات). غير موثّق رسمياً بوضوح في ما قرأته: لوحة الأزرار على ألبوم؛
+ * جدول معاملات sendMediaGroup الرسمي لا يتضمن reply_markup، لذا لا تُرفَق لوحة بألبوم أبداً:
+ *   - بلا وسائط:        رسالة نصية + لوحة.
+ *   - وسيط واحد:        الوسيط بتعليقه + اللوحة على الرسالة نفسها.
+ *   - وسائط متعددة:     ألبوم/ألبومات، ثم (إن وُجدت أزرار) رسالة نصية مستقلة تحمل نص المنشور واللوحة؛
+ *                       وبلا أزرار يحمل التعليق أول ألبوم.
+ *   - «نص بعد الأزرار»: رسالة مستقلة أخيرة (كما في معاينة المرحلة 2).
+ */
+const T = require('./campaign_text');
+const K = require('./campaign_kb');
+const D = require('./campaign_dest');
+
+// تصنيف الوسيط إلى (إعداد الوجهة، صلاحية البوت). animation يُعامَل فيديو (غير موثّق: صلاحية الإرسال المفصّلة للـGIF).
+const MEDIA_REQ = Object.freeze({
+  photo: { setting: 'allow_photo', perm: 'photo', label: 'الصور' },
+  video: { setting: 'allow_video', perm: 'video', label: 'الفيديو' },
+  animation: { setting: 'allow_video', perm: 'video', label: 'الفيديو' },
+  document: { setting: 'allow_file', perm: 'file', label: 'الملفات' },
+  audio: { setting: 'allow_file', perm: 'audio', label: 'الملفات الصوتية' },
+});
+const TEXT_REQ = Object.freeze({ setting: 'allow_text', perm: 'text', label: 'النص' });
+const ROW_CAP = Object.freeze({ MIN: D.KB_PER_ROW.MIN, MAX: D.KB_PER_ROW.MAX });
+
+const isPostMedia = (m) => m && (m.button_id === null || m.button_id === undefined);
+const postMedia = (media) => [...(media || [])].filter(isPostMedia).sort((a, b) => a.position - b.position || a.id - b.id);
+const visibleButtons = (buttons) => (buttons || []).filter((b) => Number(b.enabled) === 1 && K.VISIBLE_KINDS.includes(b.kind));
+
+/** شكل المنشور: text | single | album. */
+function layoutOf(media) { const n = postMedia(media).length; return n === 0 ? 'text' : n === 1 ? 'single' : 'album'; }
+
+/** ما تحتاجه الوجهة لقبول هذا المنشور: قائمة متطلبات فريدة {setting, perm, label}. */
+function requirements({ campaign, buttons, media }) {
+  const m = postMedia(media); const layout = layoutOf(media); const reqs = new Map();
+  const add = (r) => reqs.set(r.setting + ':' + r.perm, r);
+  for (const x of m) { const r = MEDIA_REQ[x.kind]; if (r) add(r); }
+  const hasKb = visibleButtons(buttons).length > 0; const after = T.composePost(campaign).afterText;
+  if (layout === 'text' || (layout === 'album' && hasKb) || after) add(TEXT_REQ);
+  return [...reqs.values()];
+}
+
+/** مشكلات خاصة بالنشر (إضافة إلى جاهزية الحملة): تُعاد قائمة عربية فارغة = لا مشكلات. */
+function planProblems({ campaign, buttons, media }) {
+  const problems = [];
+  const layout = layoutOf(media); const hasKb = visibleButtons(buttons).length > 0;
+  const { text } = T.composePost(campaign);
+  if (layout === 'album' && hasKb && !text) problems.push('منشور بوسائط متعددة وأزرار يحتاج نصاً؛ الأزرار تُرسل مع رسالة نصية مستقلة بعد الألبوم.');
+  if (layout === 'album' && hasKb && text && T.visibleLength(text) > T.TG_LIMITS.TEXT) problems.push('نص المنشور أطول من ' + T.TG_LIMITS.TEXT + ' حرفاً.');
+  if (layout !== 'text' && !(layout === 'album' && hasKb) && text && T.visibleLength(text) > T.TG_LIMITS.CAPTION) problems.push('نص المنشور أطول من حد تعليق الوسيط (' + T.TG_LIMITS.CAPTION + ' حرفاً).');
+  if (layout === 'text' && text && T.visibleLength(text) > T.TG_LIMITS.TEXT) problems.push('نص المنشور أطول من ' + T.TG_LIMITS.TEXT + ' حرفاً.');
+  return problems;
+}
+
+/** أسباب منع الوجهة (قائمة عربية). perms: صلاحيات البوت (مخزّنة أو حيّة). فارغة = تقبل المنشور. */
+function destBlockers(dest, reqs, perms) {
+  const out = [];
+  if (!dest) return ['الوجهة غير موجودة.'];
+  if (Number(dest.enabled) !== 1) out.push('الوجهة معطلة.');
+  if (!D.ACTIVE.includes(dest.bot_status)) out.push(dest.bot_status === 'kicked' ? 'البوت محظور من الوجهة.' : 'البوت غير متصل بالوجهة.');
+  else if (Number(dest.can_publish) !== 1 || !dest.checked_at) out.push(dest.checked_at ? 'لا توجد صلاحية نشر.' : 'لم يتم الإعداد: لم تُفحص الصلاحيات بعد.');
+  const p = perms && typeof perms === 'object' ? perms : D.parsePerms(dest.perms);
+  for (const r of reqs || []) {
+    if (Number(dest[r.setting]) !== 1) out.push('إعدادات الوجهة تمنع: ' + r.label + '.');
+    else if (p[r.perm] !== true) out.push('لا توجد صلاحية للبوت على: ' + r.label + '.');
+  }
+  return out;
+}
+
+/** تقسيم الصفوف بحيث لا يزيد عدد أزرار الصف على perRow مع حفظ الترتيب. */
+function splitRows(rows, perRow) {
+  const n = Number.isInteger(perRow) && perRow >= ROW_CAP.MIN && perRow <= ROW_CAP.MAX ? perRow : D.KB_PER_ROW.DEFAULT;
+  const out = [];
+  for (const row of rows) for (let i = 0; i < row.length; i += n) out.push(row.slice(i, i + n));
+  return out;
+}
+
+/** لوحة المنشور لوجهة: أزرار التسليم تصير روابط عميقة (tokenFor) والروابط كما هي؛ مقسومة بحسب أزرار الصف. */
+function buildKeyboard(buttons, opts = {}) {
+  const base = K.buildInlineKeyboard(buttons, { tokenFor: opts.tokenFor, deepLink: opts.deepLink });
+  return { inline_keyboard: splitRows(base.inline_keyboard, opts.perRow), skipped: base.skipped };
+}
+
+/**
+ * خطة الإرسال. tokenFor(button) → رمز، deepLink(token) → رابط. التسمية role لكل خطوة: album | main | keyboard | after
+ * والخطوة: { role, method, body: 'text'|'media', text|fileId|caption|media, markup }.
+ * تعيد { steps, skipped, problems, layout }. وجود problems أو skipped يعني أن النشر لا يجوز.
+ */
+function buildPlan({ campaign, buttons, media, tokenFor, deepLink, perRow, planDelivery }) {
+  const pd = planDelivery || require('../handlers/campaign_delivery').planDelivery;
+  const m = postMedia(media); const layout = layoutOf(media);
+  const { text, afterText } = T.composePost(campaign);
+  const problems = planProblems({ campaign, buttons, media });
+  const kbd = buildKeyboard(buttons, { tokenFor, deepLink, perRow });
+  const markup = kbd.inline_keyboard.length ? { inline_keyboard: kbd.inline_keyboard } : null;
+  const steps = [];
+  const withMarkup = markup ? { markup } : {};
+  if (layout === 'text') {
+    if (text) steps.push({ role: 'main', method: 'sendMessage', body: 'text', text, ...withMarkup });
+  } else if (layout === 'single') {
+    const f = pd({ contentText: text, media: m })[0];
+    if (f) steps.push({ role: 'main', body: 'media', ...f, ...withMarkup });
+  } else {
+    const album = pd({ contentText: markup ? '' : text, media: m });
+    for (const s of album) steps.push({ role: 'album', body: 'media', ...s });
+    if (markup && text) steps.push({ role: 'keyboard', method: 'sendMessage', body: 'text', text, markup });
+  }
+  if (afterText) steps.push({ role: 'after', method: 'sendMessage', body: 'text', text: afterText });
+  if (!steps.length) problems.push('لا يوجد ما يُنشر.');
+  return { steps, skipped: kbd.skipped, problems, layout };
+}
+
+module.exports = { MEDIA_REQ, TEXT_REQ, postMedia, visibleButtons, layoutOf, requirements, planProblems, destBlockers, splitRows, buildKeyboard, buildPlan };

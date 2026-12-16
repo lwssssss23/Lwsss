@@ -15,6 +15,7 @@ const T = require('../utils/campaign_text');
 const UI = require('../utils/campaign_ui');
 const K = require('../utils/campaign_kb');
 const { createDestinations, DEST_ACTS } = require('./campaign_destinations');
+const { createPublisher, PUB_ACTS } = require('./campaign_publish');
 
 const PENDING_TTL_MS = 30 * 60 * 1000;
 const SUMMARY_DELAY_MS = 900;
@@ -112,6 +113,9 @@ function createManager(deps = {}) {
   async function notFoundBack(ctx, r) { await toast(ctx, (r && r.message) || 'العنصر غير موجود.', true); return showHome(ctx, 0); }
 
   dest = createDestinations({ cdb, log, helpers: { show, toast, setPending, clearPending }, ...(deps.dest || {}) });
+  // النشر (المرحلة 5): يعيد فتح صفحة الحملة عند «رجوع للتعديل».
+  async function openCampaign(ctx, uid, cid) { const r = await campaignPageFor(uid, cid); return r.ok ? show(ctx, r.page) : notFoundBack(ctx, r); }
+  const pub = createPublisher({ cdb, log, helpers: { show, toast, authorize, botUsername, dest, openCampaign }, ...(deps.pub || {}) });
 
   // ── الأمر ──
   async function command(ctx, next) {
@@ -143,6 +147,7 @@ function createManager(deps = {}) {
       if (act === 'n') { await ctx.answerCbQuery().catch(() => {}); setPending(uid, { kind: 'name', id: null }); return await show(ctx, UI.promptNamePage({ campaign: null })); }
 
       if (DEST_ACTS.has(act)) { await ctx.answerCbQuery().catch(() => {}); return await dest.handleCallback(ctx, uid, act, parts.slice(2)); }
+      if (PUB_ACTS.has(act)) return await pub.handleCallback(ctx, uid, act, parts.slice(2));   // يجيب عن الـcallback بنفسه (رسائل الخطأ تظهر)
 
       // ما بعده يحتاج معرّف حملة صالحاً
       if (!id) { await toast(ctx, 'طلب غير صالح'); return; }
@@ -401,7 +406,7 @@ function createManager(deps = {}) {
     bot.use(middleware());
     bot.command(['campaigns', 'حملات'], command);
   }
-  return { authorize, command, handleCallback, middleware, register, pending, preview, botUsername, dest, _internals: { handleInput } };
+  return { authorize, command, handleCallback, middleware, register, pending, preview, botUsername, dest, pub, _internals: { handleInput } };
 }
 
 const defaultManager = createManager();
