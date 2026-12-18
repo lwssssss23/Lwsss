@@ -81,6 +81,7 @@ function campaignPage({ campaign: c, mediaCount, buttonCount = 0 }) {
       [[FIELDS.a.label, cb('e', id, 'a')], ['الوسائط (' + mediaCount + ')', cb('m', id)]],
       [['الأزرار (' + buttonCount + ')', cb('bl', id)], ['معاينة المنشور', cb('pv', id)]],
       [['تغيير الاسم', cb('rn', id)], ['نشر الحملة', cb('pu', id)]],
+      [['إدارة الحملة', cb('qg', id)]],
       ...nav(cb('l', 0), cb('o', id)),
     ]),
   };
@@ -220,6 +221,7 @@ function buttonContentPage({ campaign: c, button }) {
   const rows = [[['إدخال نص جديد', cb('bci', c.id, button.id)]]]; if (cur) rows[0].push(['مسح النص', cb('bcz', c.id, button.id)]);
   return { text: lines.join('\n'), reply_markup: kb([...rows, ...nav(cb('bo', c.id, button.id), cb('bc', c.id, button.id))]) };
 }
+const COLOR_LABELS = Object.freeze({ '': 'بدون', primary: 'أزرق', success: 'أخضر', danger: 'أحمر' });
 function buttonPage({ campaign: c, button: b, media, stats }) {
   const mine = media.filter((m) => Number(m.button_id) === Number(b.id));
   const lines = ['الزر: ' + b.label, 'الحملة: ' + c.name, 'النوع: ' + BKIND[b.kind], 'الحالة: ' + buttonState(b, hasContentOf(b, media)), 'الموضع: صف ' + (b.row_idx + 1) + '، عمود ' + (b.col_idx + 1)];
@@ -232,6 +234,7 @@ function buttonPage({ campaign: c, button: b, media, stats }) {
   const rows = [[['تغيير النص', cb('br', id, bid)], [Number(b.enabled) === 1 ? 'تعطيل الزر' : 'تفعيل الزر', cb('bt', id, bid)]]];
   if (b.kind === 'deliver') { rows.push([['نص المحتوى', cb('bc', id, bid)], ['ملفات المحتوى (' + mine.length + ')', cb('bm', id, bid)]]); rows.push([['رابط الاختبار', cb('bg', id, bid)]]); }
   if (b.kind === 'url') rows.push([['تغيير الرابط', cb('bu', id, bid)]]);
+  rows.push([['لون الزر: ' + (COLOR_LABELS[b.style] || COLOR_LABELS['']), cb('cs', id, bid)]]);
   rows.push([['تحريك يسار', cb('bv', id, bid, 'l')], ['تحريك يمين', cb('bv', id, bid, 'r')]], [['تحريك أعلى', cb('bv', id, bid, 'u')], ['تحريك أسفل', cb('bv', id, bid, 'd')]], [['صف مستقل', cb('bv', id, bid, 'n')], ['حذف الزر', cb('bx', id, bid)]]);
   return { text: lines.join('\n'), reply_markup: kb([...rows, ...nav(cb('bl', id), cb('bo', id, bid))]) };
 }
@@ -244,7 +247,7 @@ function buttonLinkPage({ campaign: c, button: b, link, status }) {
 const confirmButtonDeletePage = ({ campaign: c, button: b }) => confirmPage({ text: 'حذف الزر «' + trunc(b.label, 30) + '» مع محتواه وروابطه؟ لا يمكن التراجع. الرسائل المنشورة سابقاً لا تُمسّ لكن روابطه فيها تتوقف.', yes: cb('by', c.id, b.id), back: cb('bo', c.id, b.id), refresh: cb('bx', c.id, b.id) });
 
 module.exports = {
-  PREFIX, PAGE_SIZE, LIB_PAGE_SIZE, LABEL_MAX, FIELDS, KIND_LABELS, BKIND, ST, cb, kb, nav, trunc, fmtSize, fieldState, buttonState, hasContentOf,
+  COLOR_LABELS, PREFIX, PAGE_SIZE, LIB_PAGE_SIZE, LABEL_MAX, FIELDS, KIND_LABELS, BKIND, ST, cb, kb, nav, trunc, fmtSize, fieldState, buttonState, hasContentOf,
   homePage, campaignPage, fieldPage, promptFieldPage, promptNamePage, confirmClearPage, confirmMediaDeletePage, mediaPage, promptMediaPage, libraryPage, mediaLine,
   buttonsPage, buttonKindPage, promptLabelPage, promptUrlPage, promptContentPage, buttonContentPage, buttonPage, buttonLinkPage, confirmButtonDeletePage,
 };

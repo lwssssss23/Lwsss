@@ -688,6 +688,7 @@ async function launch() {
     await require('./database/ingest_db').migrate().catch((e) => logger.error('[IngestDB] migration failed — feature stays inactive:', e.message));
     await require('./database/campaign_db').migrate().catch((e) => logger.error('[CampaignDB] migration failed — feature stays inactive:', e.message));
     await require('./database/campaign_publish_db').migrate().catch((e) => logger.error('[CampaignPublishDB] migration failed — publishing stays inactive:', e.message));
+    await require('./database/campaign_manage_db').migrate().catch((e) => logger.error('[CampaignManageDB] migration failed — management stays inactive:', e.message));
     require('./utils/cache').clearAllSubCache();
     await require('./handlers/group_panel').migrateGroupPanel().catch(() => {});
     await require('./database/db').initBankTables().catch(() => {});

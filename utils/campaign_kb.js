@@ -67,17 +67,21 @@ function layoutMove(buttons, id, dir) {
  * لوحة المنشور: زر تسليم → رابط عميق (opts.deepLink(token)) | زر رابط → رابطه. المعطّل والأنواع غير المرسومة لا تظهر.
  * زر تسليم بلا رمز أو بلا رابط عميق يُتخطّى ويُذكر في skipped. الصفوف تُضغط (بلا صف فارغ) مع حفظ الترتيب.
  */
+// لون الزر (Bot API 9.4): primary أزرق | success أخضر | danger أحمر. قيمة أخرى تُهمَل فيظهر الزر بنمط التطبيق.
+const BUTTON_STYLES = Object.freeze(['primary', 'success', 'danger']);
+const styleOf = (b) => (BUTTON_STYLES.includes(b.style) ? { style: b.style } : {});
+
 function buildInlineKeyboard(buttons, opts = {}) {
   const skipped = []; const rows = [];
   for (const row of groupRows(buttons)) {
     const out = [];
     for (const b of row) {
       if (Number(b.enabled) !== 1 || !VISIBLE_KINDS.includes(b.kind)) continue;
-      if (b.kind === 'url') { out.push({ text: b.label, url: b.url }); continue; }
+      if (b.kind === 'url') { out.push({ text: b.label, url: b.url, ...styleOf(b) }); continue; }
       const token = opts.tokenFor ? opts.tokenFor(b) : null;
       const link = token && opts.deepLink ? opts.deepLink(token) : null;
       if (!link) { skipped.push({ id: b.id, reason: 'no_link' }); continue; }
-      out.push({ text: b.label, url: link });
+      out.push({ text: b.label, url: link, ...styleOf(b) });
     }
     if (out.length) rows.push(out);
   }
@@ -86,4 +90,4 @@ function buildInlineKeyboard(buttons, opts = {}) {
 
 function markRaw(markup) { Object.defineProperty(markup, RAW, { value: true, enumerable: false }); return markup; }
 
-module.exports = { KB_LIMITS, VISIBLE_KINDS, RAW, groupRows, checkKeyboardLimits, layoutMove, buildInlineKeyboard, markRaw };
+module.exports = { KB_LIMITS, BUTTON_STYLES, VISIBLE_KINDS, RAW, groupRows, checkKeyboardLimits, layoutMove, buildInlineKeyboard, markRaw };

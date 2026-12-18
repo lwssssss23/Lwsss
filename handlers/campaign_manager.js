@@ -16,6 +16,7 @@ const UI = require('../utils/campaign_ui');
 const K = require('../utils/campaign_kb');
 const { createDestinations, DEST_ACTS } = require('./campaign_destinations');
 const { createPublisher, PUB_ACTS } = require('./campaign_publish');
+const { createManage, MG_ACTS } = require('./campaign_manage');
 
 const PENDING_TTL_MS = 30 * 60 * 1000;
 const SUMMARY_DELAY_MS = 900;
@@ -116,6 +117,7 @@ function createManager(deps = {}) {
   // النشر (المرحلة 5): يعيد فتح صفحة الحملة عند «رجوع للتعديل».
   async function openCampaign(ctx, uid, cid) { const r = await campaignPageFor(uid, cid); return r.ok ? show(ctx, r.page) : notFoundBack(ctx, r); }
   const pub = createPublisher({ cdb, log, helpers: { show, toast, authorize, botUsername, dest, openCampaign }, ...(deps.pub || {}) });
+  const manage = createManage({ cdb, log, helpers: { show, toast, authorize, botUsername, openCampaign, openButton: (ctx, uid, cid, bid) => showButton(ctx, uid, cid, bid), pub }, ...(deps.manage || {}) });   // إدارة الحملات والمنشورات (المرحلة 6)
 
   // ── الأمر ──
   async function command(ctx, next) {
@@ -148,6 +150,7 @@ function createManager(deps = {}) {
 
       if (DEST_ACTS.has(act)) { await ctx.answerCbQuery().catch(() => {}); return await dest.handleCallback(ctx, uid, act, parts.slice(2)); }
       if (PUB_ACTS.has(act)) return await pub.handleCallback(ctx, uid, act, parts.slice(2));   // يجيب عن الـcallback بنفسه (رسائل الخطأ تظهر)
+      if (MG_ACTS.has(act)) return await manage.handleCallback(ctx, uid, act, parts.slice(2));
 
       // ما بعده يحتاج معرّف حملة صالحاً
       if (!id) { await toast(ctx, 'طلب غير صالح'); return; }
@@ -406,7 +409,7 @@ function createManager(deps = {}) {
     bot.use(middleware());
     bot.command(['campaigns', 'حملات'], command);
   }
-  return { authorize, command, handleCallback, middleware, register, pending, preview, botUsername, dest, pub, _internals: { handleInput } };
+  return { authorize, command, handleCallback, middleware, register, pending, preview, botUsername, dest, pub, manage, _internals: { handleInput } };
 }
 
 const defaultManager = createManager();
