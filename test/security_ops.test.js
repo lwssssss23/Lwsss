@@ -120,10 +120,11 @@ test('exportAll يُسقط الإشارات اليتيمة', async () => {
 
 // ───────── 3) مركز التحكم ─────────
 const C = require('../handlers/group_command_center');
+let SEQ = 0;
 function mkEnv(over) {
   const env = Object.assign({ admin: true, st: baseState(), cfg: { emergency: false }, snaps: [], order: [], snapFail: false, type: 'private' }, over || {});
   env.sent = []; env.alerts = [];
-  env.ctx = { chat: { type: env.type }, from: { id: 7 }, telegram: {}, answerCbQuery: async (t, o) => { env.alerts.push([t, o]); } };
+  env.ctx = { chat: { type: env.type }, from: { id: 1000 + (++SEQ) }, telegram: {}, answerCbQuery: async (t, o) => { env.alerts.push([t, o]); } };
   const gsc = { _pure: G._pure, _io: { readState: async () => env.st },
     _snap: { snapList: async () => env.snaps, snapGet: async (id) => env.snaps.find(s => s.id === id) || null,
       snapSave: async (c, l, d) => { env.order.push('snap'); if (env.snapFail) throw new Error('db'); } } };
@@ -166,17 +167,43 @@ test('بيانات فاسدة تُرفض', async () => {
   for (const d of ['gcc_home_abc', 'gcc_dfv_x_-100123456', 'gcc_rfh_zzz_-100123456', 'gcc_evil_-100123456', 'gcc_home_-1', 'x', '']) assert.equal(await C.handleCallback(env.ctx, d), false, d);
   assert.equal(env.sent.length, 0);
 });
-test('التوافق الخلفي: الصفحات القديمة تُحوَّل لتبويبها', async () => {
-  for (const [old, tab] of [['gp_roles_', 'الرتب والإنفاذ'], ['gpx_home_', 'جدار الحماية'], ['gsc_home_', 'التشخيص']]) {
-    const env = mkEnv(); assert.equal(await C.compat(env.ctx, old + CHAT), true, old); assert.ok(env.sent[0].text.includes(tab), old);
+test('التوافق الخلفي: كل صفحة رئيسية قديمة تُحوَّل لتبويبها الافتراضي', async () => {
+  const TXT = { enf: 'الرتب والإنفاذ', wall: 'جدار الحماية', diag: 'التشخيص', stats: 'الإحصائيات والسجل' };
+  assert.equal(Object.keys(C.COMPAT).length, 11);
+  for (const [old, [tab]] of Object.entries(C.COMPAT)) {
+    const env = mkEnv(); assert.equal(await C.compat(env.ctx, old + '_' + CHAT), true, old); assert.ok(env.sent[0].text.includes(TXT[tab]), old);
   }
+});
+test('الرجوع يعيدك للتبويب الذي جئتَ منه (لا لصفحة أخرى)', async () => {
+  for (const [from, old, txt] of [['ai', 'gpx_home_', 'التحليل الذكي'], ['stats', 'gpc_m_rep_', 'الإحصائيات والسجل'], ['snap', 'gsc_home_', 'اللقطات والنسخ'],
+    ['enf', 'gah_home_', 'الرتب والإنفاذ'], ['wall', 'gax_home_', 'جدار الحماية'], ['diag', 'gpc_home_', 'التشخيص']]) {
+    const env = mkEnv(); await C.handleCallback(env.ctx, 'gcc_' + from + '_' + CHAT); env.sent.length = 0;
+    assert.equal(await C.compat(env.ctx, old + CHAT), true); assert.ok(env.sent[0].text.includes(txt), from + ' ← ' + old);
+  }
+  const a = mkEnv(); await C.handleCallback(a.ctx, 'gcc_ai_' + CHAT); const b = mkEnv(); await C.compat(b.ctx, 'gpx_home_' + CHAT);
+  assert.ok(b.sent[0].text.includes('جدار الحماية'), 'مستخدم آخر لا يتأثر بمصدر غيره');
+});
+test('لا ميزة مكرَّرة بين التبويبات ولا روابط لقوائم القوائم', async () => {
+  const env = mkEnv({ snaps: [] }); const seen = new Map();
+  for (const t of ['diag', 'wall', 'enf', 'ai', 'snap', 'emg', 'stats']) {
+    env.sent.length = 0; await C.handleCallback(env.ctx, 'gcc_' + t + '_' + CHAT);
+    for (const d of cbs(env)) { if (/^(gcc_|gp_view_)/.test(d)) continue; assert.ok(!seen.has(d), d + ' مكرَّر في ' + t + ' و' + seen.get(d)); seen.set(d, t); }
+  }
+  for (const bad of ['gpc_home_', 'gax_home_', 'gah_home_', 'gpx_home_', 'gsc_home_', 'gp_roles_', 'gpc_m_']) assert.ok(![...seen.keys()].some(d => d.startsWith(bad)), bad);
+  assert.ok(seen.size >= 40, 'عدد الميزات القابلة للوصول: ' + seen.size);
+});
+test('route: التحويل أولاً ثم المعالج القديم عند التعذّر', async () => {
+  const calls = []; const env = mkEnv(); C._setDeps({ old: () => (m) => ({ handleCallback: async (c, d) => { calls.push([m, d]); } }) });
+  await C.route(env.ctx, 'gah_home_' + CHAT, 'group_admin_hub'); assert.equal(calls.length, 0);
+  const g = mkEnv({ type: 'supergroup' }); C._setDeps({ old: () => (m) => ({ handleCallback: async (c, d) => { calls.push([m, d]); } }) });
+  await C.route(g.ctx, 'gah_home_' + CHAT, 'group_admin_hub'); assert.deepEqual(calls, [['group_admin_hub', 'gah_home_' + CHAT]]);
 });
 test('التوافق الخلفي: القروب/غير المشرف/الفشل يمرّون للمعالج القديم', async () => {
   assert.equal(await C.compat(mkEnv({ type: 'supergroup' }).ctx, 'gpx_home_' + CHAT), false);
   assert.equal(await C.compat(mkEnv({ admin: false }).ctx, 'gsc_home_' + CHAT), false);
   const env = mkEnv(); C._setDeps({ db: { get: async () => { throw new Error('boom'); } }, st: { getUnifiedSecurityState: async () => { throw new Error('boom'); } } });
   assert.equal(await C.compat(env.ctx, 'gp_roles_' + CHAT), false);
-  assert.equal(await C.compat(mkEnv().ctx, 'gah_home_' + CHAT), false);
+  assert.equal(await C.compat(mkEnv().ctx, 'gah_admins_' + CHAT), false);
 });
 test('بطاقة القروب: دمج الأزرار القديمة وحفظ الباقي', () => {
   mkEnv(); const b = (t, d) => ({ text: t, callback_data: d });
@@ -217,7 +244,8 @@ test('callbacks.js: gcc_ مسجَّلة، والتحويلات قبل المعا
   assert.ok(at("{ p: 'gp_roles_',") > 0 && at("{ p: 'gp_roles_',") < at("{ p: 'gp_',"));
   assert.ok(at("{ p: 'gpx_home_',") > 0 && at("{ p: 'gpx_home_',") < at("{ p: 'gpx_',"));
   assert.ok(at("{ p: 'gsc_home_',") > 0 && at("{ p: 'gsc_home_',") < at("{ p: 'gsc_',"));
-  for (const p of ['gp_', 'gpx_', 'gah_', 'gsc_']) assert.ok(at("{ p: '" + p + "',") > 0, p);
+  for (const p of ['gah_home_', 'gax_home_', 'gpc_home_', 'gpc_m_']) assert.ok(at("{ p: '" + p + "',") > 0 && at("{ p: '" + p + "',") < at("{ p: 'gp_',"), p);
+  for (const p of ['gp_', 'gpx_', 'gah_', 'gsc_', 'gax_', 'gpc_']) assert.ok(at("{ p: '" + p + "',") > 0, p);
   assert.doesNotMatch(s.split('\n').find(l => l.includes('const _grpOk')), /gcc_/);
 });
 test('group_panel.js: العلامات موجودة والأسطر القديمة سليمة', () => {

@@ -85,7 +85,9 @@ async function showWall(ctx, chatId, fresh) {
   const rows = grid([B('🛡 مفاتيح الحماية', 'gpx_prot_' + chatId), B('🔒 أقفال الوسائط', 'gpx_locks_' + chatId),
     B('⚖️ سلّم العقوبات', 'gpx_punish_' + chatId), B('🚷 الكلمات المحظورة', 'gpx_words_' + chatId),
     B('✅ التحقق من الأعضاء', 'gpx_verifycfg_' + chatId), B('🔐 قفل الدردشة', 'gah_lock_' + chatId),
-    B('🚨 مكافحة الاقتحام', 'gpc_raid_' + chatId), B('🎚 التحكم المتقدم', 'gax_home_' + chatId),
+    B('🎚 صلاحيات الأعضاء', 'gax_perm_' + chatId), B('🌙 القفل الليلي', 'gax_night_' + chatId),
+    B('🐢 الوضع البطيء', 'gax_slow_' + chatId), B('🛡 حجر الجدد', 'gax_quar_' + chatId),
+    B('🤖 حمايات إضافية', 'gax_prot_' + chatId), B('🚨 مكافحة الاقتحام', 'gpc_raid_' + chatId),
     B('👁 الحارس والرادار', 'ggd_home_' + chatId)]);
   rows.push(nav(chatId, 'wall'));
   return send(ctx, t, rows);
@@ -94,19 +96,21 @@ async function showEnf(ctx, chatId, fresh) {
   const [s, title] = await Promise.all([getState(ctx, chatId, fresh), titleOf(chatId)]);
   const w = s.items.find(i => i.key === 'warns'), a = s.items.find(i => i.key === 'admins');
   let t = head(title, s, 'الرتب والإنفاذ') + '\n⚠️ حد التحذيرات: <b>' + esc((w && w.note) || '—') + '</b>' + (a && a.note ? '\n👮 نظافة المشرفين: ' + esc(a.note) : '');
-  const rows = grid([B('👮 المشرفون', 'gah_admins_' + chatId), B('🎭 الرتب المخصصة', 'gpx_roles_' + chatId),
-    B('🚫 المحظورون', 'gah_bans_' + chatId), B('⚠️ التحذيرات', 'gah_warns_' + chatId),
-    B('⚙️ حد التحذيرات', 'gah_wcfg_' + chatId), B('⚡ إجراء على عضو', 'gah_target_' + chatId),
-    B('📢 إعلان', 'gah_ann_' + chatId), B('🔗 روابط الدعوة', 'gah_inv_' + chatId),
-    B('🧰 الأدوات', 'gah_tools_' + chatId), B('ℹ️ بيانات القروب', 'gah_info_' + chatId),
-    B('🏛 الإدارة الاحترافية', 'gpc_home_' + chatId)]);
+  const rows = grid([B('⚡ إجراء على عضو', 'gah_target_' + chatId), B('👥 لوحة الأعضاء', 'grp_main_' + chatId),
+    B('🛡 المشرفون', 'gah_admins_' + chatId), B('🏷 صلاحيات المشرفين', 'gax_adm_' + chatId),
+    B('🎭 الرتب المخصصة', 'gpx_roles_' + chatId), B('🚫 المحظورون', 'gah_bans_' + chatId),
+    B('⚠️ المحذَّرون', 'gah_warns_' + chatId), B('⚙️ حد التحذيرات', 'gah_wcfg_' + chatId),
+    B('🧰 أدوات جماعية', 'gah_tools_' + chatId), B('📣 إعلان', 'gah_ann_' + chatId),
+    B('📊 استطلاع سريع', 'gpc_poll_' + chatId), B('🔗 روابط الدعوة', 'gah_inv_' + chatId),
+    B('🗒 ملاحظات الإدارة', 'gpc_notes_' + chatId), B('📌 المثبّتات', 'gax_pin_' + chatId),
+    B('✏️ بيانات القروب', 'gah_info_' + chatId), B('🚀 مزايا إضافية', 'gsx_home_' + chatId)]);
   rows.push(nav(chatId, 'enf'));
   return send(ctx, t, rows);
 }
 async function showAi(ctx, chatId, fresh) {
   const [s, title] = await Promise.all([getState(ctx, chatId, fresh), titleOf(chatId)]);
   const t = head(title, s, 'التحليل الذكي') + '\n🤖 ملخّص ذكي لنشاط الحماية والمخالفات الأخيرة بالذكاء الاصطناعي.';
-  return send(ctx, t, [[B('🤖 حلّل الآن', 'gpx_aisummary_' + chatId)], [B('📈 إحصائيات الحماية', 'gpx_stats_' + chatId)], nav(chatId, 'ai')]);
+  return send(ctx, t, [[B('🤖 حلّل الآن', 'gpx_aisummary_' + chatId)], nav(chatId, 'ai')]);
 }
 const fmtTime = (d) => { const t = new Date(d); return isNaN(t) ? '' : t.toISOString().slice(5, 16).replace('T', ' '); };
 async function snapsOf(chatId, n) { const S = D.gsc()._snap; return S ? S.snapList(chatId, n) : null; }
@@ -165,10 +169,18 @@ async function emgRun(ctx, chatId, on) {
 }
 async function showStats(ctx, chatId) {
   return send(ctx, '📊 <b>الإحصائيات والسجل</b>\n━━━━━━━━━━━━━━━━━━\nسجل النشاط وإحصائيات الأعضاء والحماية في مكان واحد.',
-    [[B('📋 السجل', 'gp_logs_' + chatId), B('📊 إحصائيات الأعضاء', 'grp_stats_' + chatId)], [B('📈 إحصائيات الحماية', 'gpx_stats_' + chatId)], [B('◀️ رجوع', 'gp_view_' + chatId)]]);
+    [[B('📋 السجل', 'gp_logs_' + chatId), B('📊 إحصائيات الأعضاء', 'grp_stats_' + chatId)],
+      [B('📈 إحصائيات الحماية', 'gpx_stats_' + chatId), B('📈 نشاط القروب', 'gpc_act_' + chatId)],
+      [B('📊 نشاط الإدارة', 'gah_stats_d7_' + chatId), B('📋 سجل الإدارة', 'gah_logs_a_0_' + chatId)],
+      [B('📅 التقرير الدوري', 'gpc_digest_' + chatId), B('📤 تصدير السجل', 'gax_exp_' + chatId)], [B('◀️ رجوع', 'gp_view_' + chatId)]]);
 }
 const SHOW = { home: showHome, diag: showDiag, wall: showWall, enf: showEnf, ai: showAi, snap: showSnap, emg: (c, i) => showEmg(c, i), stats: showStats };
-const showTab = (ctx, chatId, tab, fresh) => SHOW[tab](ctx, chatId, fresh);
+// ── «أين جئت؟»: زرّ الرجوع في أي شاشة قديمة يعيدك للتبويب الذي فتحتَها منه ──
+const ORIGIN = new Map(), ORIGIN_TTL = 2 * 3600 * 1000;
+const okey = (ctx, chatId) => uidOf(ctx) + '_' + chatId;
+function setOrigin(ctx, chatId, tab) { if (ORIGIN.size > 2000) ORIGIN.delete(ORIGIN.keys().next().value); ORIGIN.set(okey(ctx, chatId), { tab, at: Date.now() }); }
+function originOf(ctx, chatId, dflt) { const o = ORIGIN.get(okey(ctx, chatId)); return o && o.tab !== 'home' && Date.now() - o.at < ORIGIN_TTL ? o.tab : dflt; }
+const showTab = (ctx, chatId, tab, fresh) => { setOrigin(ctx, chatId, tab); return SHOW[tab](ctx, chatId, fresh); };
 
 async function handleCallback(ctx, data) {
   const m = RE.exec(data || ''); if (!m) return false;
@@ -190,20 +202,25 @@ async function handleCallback(ctx, data) {
   }
 }
 
-// ── توافق خلفي: الصفحات الرئيسية القديمة تُحوَّل لتبويبها (خاص + مشرف فقط، وإلا يعمل المعالج القديم) ──
-const COMPAT_TAB = { gp_roles: 'enf', gpx_home: 'wall', gsc_home: 'diag' };
+// ── توافق خلفي: كل «صفحة رئيسية/قائمة قوائم» قديمة تُحوَّل إلى التبويب الذي جئتَ منه (خاص + مشرف فقط، وإلا يعمل المعالج القديم) ──
+const COMPAT = { gp_roles: ['enf', false], gpx_home: ['wall', true], gsc_home: ['diag', true], gah_home: ['enf', true], gax_home: ['wall', true],
+  gpc_home: ['enf', true], gpc_m_mem: ['enf', true], gpc_m_prot: ['wall', true], gpc_m_comm: ['enf', true], gpc_m_rep: ['stats', true], gpc_m_set: ['enf', true] };
+const COMPAT_RE = /^(gp_roles|gpx_home|gsc_home|gah_home|gax_home|gpc_home|gpc_m_(?:mem|prot|comm|rep|set))_(-?\d{5,20})$/;
 async function compat(ctx, data) {
   try {
-    const m = /^(gp_roles|gpx_home|gsc_home)_(-?\d{5,20})$/.exec(data || '');
+    const m = COMPAT_RE.exec(data || '');
     if (!m || !ctx || !ctx.chat || ctx.chat.type !== 'private') return false;
     const a = D.auth();
     const ok = await a.isGroupAdmin(ctx, { chatId: m[2], userId: uidOf(ctx), bypass: a.BYPASS.OWNER }).catch(() => false);
     if (!ok) return false;
+    const [dflt, aware] = COMPAT[m[1]];
     ctx.answerCbQuery().catch(() => {});
-    await showTab(ctx, m[2], COMPAT_TAB[m[1]]);
+    await showTab(ctx, m[2], aware ? originOf(ctx, m[2], dflt) : dflt);
     return true;
   } catch (e) { logw('compat fallback: ' + (e && e.message)); return false; }
 }
+D.old = () => (m) => require('./' + m);
+async function route(ctx, data, mod) { if (await compat(ctx, data)) return; return D.old()(mod).handleCallback(ctx, data); }
 
 // ── بطاقة القروب: يستبدل أزرار الإدارة/الحماية/الأمان/السجل/الإحصائيات بزرّين ──
 const OLD_BTN = /^(gp_roles_|gpx_home_|gsc_home_|gp_logs_|grp_stats_)/;
@@ -222,4 +239,4 @@ function patchRows(rows, chatId) {
   return rows;
 }
 
-module.exports = { handleCallback, compat, patchRows, showTab, TABS, KINDS, COMPAT_TAB, _setDeps: (o) => { for (const k of Object.keys(o)) { const v = o[k]; D[k] = typeof v === 'function' ? v : () => v; } } };
+module.exports = { handleCallback, compat, route, patchRows, showTab, TABS, KINDS, COMPAT, _setDeps: (o) => { for (const k of Object.keys(o)) { const v = o[k]; D[k] = typeof v === 'function' ? v : () => v; } } };
