@@ -754,3 +754,5 @@ module.exports = {
   _pure: { WHY, spark, nextStep, CHECKS, FIXES, PRESETS, evaluate, gradeOf, diffPlan, mergePlans, extractSnap, validSnap, planFromSnap, fixPlanFor, topIssues, dropPerms, bar },
   _io: { applyPlan, readState },
 };
+module.exports._snap = { snapSave, snapList, snapGet }; // SECOPS-P1:exports
+module.exports._pure.LABELS = LABELS;

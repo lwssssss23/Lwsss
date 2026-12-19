@@ -274,6 +274,9 @@ async function showGroupDetail(ctx, chatId) {
   text += (g.welcome_enabled  ? on : off) + ' رسالة الترحيب\n';
   text += (g.goodbye_enabled  ? on : off) + ' رسالة الوداع\n';
   text += (g.notify_new_files ? on : off) + ' إشعار الملفات الجديدة\n';
+  let _uni = ''; // SECOPS-P1:header — مؤشر أمان موحّد؛ عند فشله تبقى الأسطر القديمة كما هي
+  try { _uni = await require('../utils/sec_state').headerText(chatId, ctx.telegram); } catch (_) {}
+  if (_uni) text += _uni; else {
   if (protSettings) {
     const antiKeys = Object.keys(protSettings).filter(k => k.startsWith('anti_'));
     const protCount = antiKeys.filter(k => protSettings[k]).length;
@@ -281,6 +284,7 @@ async function showGroupDetail(ctx, chatId) {
   }
 
   try { const qs = await require('./group_security_center').quickScore(chatId); if (qs) text += '🔐 درجة الأمان: *' + qs.score + '/100* ' + qs.grade.icon + '\n'; } catch (_) {}
+  } // SECOPS-P1:header-end
 
   const rows = [
     [kbBtn('👥 الأعضاء',        'grp_main_' + chatId),
@@ -292,6 +296,7 @@ async function showGroupDetail(ctx, chatId) {
     [kbBtn('🛡 مركز الأمان والحماية', 'gsc_home_' + chatId)],
     [kbBtn('⚙️ إعدادات القروب', 'gp_settings_' + chatId)],
   ];
+  try { require('./group_command_center').patchRows(rows, chatId); } catch (_) {} // SECOPS-P1:rows
   rows.push([kbBtn('◀️ رجوع', 'gp_panel'), kbBtn('🗑 إغلاق', 'gp_close')]);
   rows.push([kbBtn('🚪 خروج من القروب', 'gp_leave_' + chatId)]);
   return eos(ctx, text, { parse_mode: 'Markdown', ...kbBuild(rows) });

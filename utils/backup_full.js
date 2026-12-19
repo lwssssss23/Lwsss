@@ -51,6 +51,9 @@ const ALL_TABLES = [
   // ── استيراد الملفات (UserBot) — الآباء قبل الأبناء: الاستعادة تنفّذ TRUNCATE ... CASCADE ──
   // (يحرس الترتيب test/ingest_schema.test.js؛ المصدر: INGEST_TABLES في database/ingest_db.js)
   'ingest_sources','ingest_batches','ingest_rules','ingest_watermarks','ingest_items','ingest_events',
+  // ── مركز التحكم والأمان (SECOPS-P1:tables) — الآباء قبل الأبناء: sec_threat_entries قبل sec_threat_sightings ──
+  'gah_cfg','gax_cfg','gpc_cfg','ggd_cfg','ggd_events','gsc_snapshots','gsc_score_log',
+  'sec_audit_ledger','sec_shadow_rules','sec_threat_entries','sec_threat_sightings',
   // ── متفرقات ──
   'afk_users','ai_history','logs','settings','cache_store','global_help_file',
 ];
@@ -76,6 +79,8 @@ async function exportAll() {
     }
   }
 
+  // SECOPS-P1:orphans — إشارات يتيمة (أبوها لم يدخل النسخة) تُسقَط كي لا تفشل دفعة استعادة بمفتاح أجنبي
+  try { const T = backup.tables, ids = new Set((T.sec_threat_entries || []).map(r => String(r.id))); if (Array.isArray(T.sec_threat_sightings)) T.sec_threat_sightings = T.sec_threat_sightings.filter(r => ids.has(String(r.threat_id))); } catch (_) {}
   return backup;
 }
 
