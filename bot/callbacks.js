@@ -111,7 +111,7 @@ module.exports.registerCallbacks = function(bot, deps) {
       const url = process.env.WEBHOOK_URL + '/app/app_index.html?v=' + Date.now();
       return ctx.reply('📱 افتح الـ Mini App:', {
         reply_markup: { inline_keyboard: [[{ text: '📱 فتح EduMaster App', web_app: { url } }]] }
-      }).catch(err => { require('../utils/logger').debug("[silent]", err.message); });
+      }).catch(err => ctx.reply('❌ تعذّر فتح التطبيق\n' + err.message + '\nالرابط: ' + url).catch(() => {}));
     }],
     ['mg_toggle_app', async ctx => {
       global._appPublic = !global._appPublic;

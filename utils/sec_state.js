@@ -1,5 +1,5 @@
 'use strict';
-/* SECOPS-MANAGED:p1 */
+/* SECOPS-MANAGED:p3 */
 /**
  * utils/sec_state.js — المصدر الموحّد لحالة أمان القروب (يلغي تناقض «7/15» مقابل «100/100»).
  * القاعدة: غير المعروف = 0 نقطة (لا يُستثنى من المقام) + سقوف عند غياب صلاحيات البوت الأساسية.
@@ -104,6 +104,12 @@ async function getUnifiedSecurityState(chatId, telegram, opts) {
   try { return await p; } finally { _inflight.delete(key); }
 }
 
+// لقطة سريعة للوحة العمليات (عدة قروبات): الكاش إن وُجد، وإلا حساب بلا قراءة تيليجرام (غير متحقَّق ← مسقوف 70)
+async function overviewState(chatId, opts) {
+  const d = Object.assign({ now: Date.now, readState: (c, t, o) => gsc()._io.readState(c, t, o) }, (opts || {}).deps || {}), hit = _mem.get(String(chatId));
+  if (hit && d.now() - hit.at < CACHE_TTL_MS * 4) return hit.state;
+  return computeUnified(await d.readState(chatId, null, { tg: false }));
+}
 // رأس بطاقة القروب (Markdown) — يرجع '' عند أي فشل كي لا تنكسر البطاقة
 async function headerText(chatId, telegram, opts) {
   try {
@@ -128,4 +134,4 @@ function diffSnapshots(a, b) {
 }
 
 module.exports = { WEIGHTS, CAPS, CAP_REASON, PROTECTION_KEYS, CACHE_TTL_MS, FRESH_MIN_MS, computeUnified, fmt,
-  getUnifiedSecurityState, headerText, invalidate, diffSnapshots, _clear };
+  getUnifiedSecurityState, overviewState, headerText, invalidate, diffSnapshots, _clear };

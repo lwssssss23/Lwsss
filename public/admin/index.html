@@ -149,10 +149,12 @@ select.inp{cursor:pointer}
     <button class="nb" onclick="T('reports')">🚩 بلاغات</button>
     <button class="nb" onclick="T('admins')">🔑 أدمنز</button>
     <button class="nb" onclick="T('top')">🏆 الأعلى</button>
+    <button class="nb" data-tab="ops" onclick="T('ops')">🛡 Ops</button> <!-- SECOPS-P3:nav -->
   </div>
   <div id="pg"><div class="spin"></div></div>
 </div>
 <div id="toast"></div>
+<script src="ops.js"></script> <!-- SECOPS-P3:script -->
 
 <script>
 const tg = window.Telegram.WebApp;
@@ -190,6 +192,7 @@ function spin() { pg('<div class="spin"></div>'); }
 function T(tab) {
   _tab = tab;
   document.querySelectorAll('.nb').forEach((b,i) => b.classList.toggle('on', ['stats','users','groups','files','broadcast','reports','admins','top'][i] === tab));
+  document.querySelectorAll('.nb[data-tab="ops"]').forEach(b => b.classList.toggle('on', tab === 'ops')); // SECOPS-P3:tab
   if (tab==='stats') loadStats();
   else if (tab==='users') loadUsers(true);
   else if (tab==='groups') loadGroups();
@@ -198,6 +201,7 @@ function T(tab) {
   else if (tab==='reports') loadReports();
   else if (tab==='admins') loadAdmins();
   else if (tab==='top') loadTop();
+  else if (tab==='ops' && window.loadOps) window.loadOps(); // SECOPS-P3:load
 }
 
 async function init() {

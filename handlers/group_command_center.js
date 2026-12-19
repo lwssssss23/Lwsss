@@ -1,5 +1,5 @@
 'use strict';
-/* SECOPS-MANAGED:p2 */
+/* SECOPS-MANAGED:p3 */
 /**
  * handlers/group_command_center.js — «🛡 مركز التحكم والأمان» (بادئة gcc_)
  * واجهة واحدة بـ6 أقسام تعيد استخدام شاشات gah_/gpx_/gsc_/gpc_/gax_/ggd_ بدل تكرارها:
@@ -12,6 +12,7 @@ const D = {
   st: () => require('../utils/sec_state'), gsc: () => require('./group_security_center'), hub: () => require('./group_admin_hub'),
   db: () => require('../database/db'), log: () => require('../utils/logger'),
   sh: () => require('../utils/sec_shadow'), un: () => require('../utils/sec_undo'), led: () => require('../utils/sec_ledger'),
+  prot: () => require('./group_protection'), th: () => require('../utils/threat_graph'),
 };
 const B = (t, d) => D.kb().btn(t, d);
 const build = (rows) => D.kb().build(rows);
@@ -23,7 +24,7 @@ const uidOf = (ctx) => (ctx.from && ctx.from.id) || ctx.uid;
 const cb = (kind, chatId, arg) => 'gcc_' + kind + (arg ? '_' + arg : '') + '_' + chatId;
 const RE = /^gcc_([a-z]+)(?:_([a-z0-9]+))?_(-?\d{5,20})$/;
 const TABS = ['home', 'diag', 'wall', 'enf', 'ai', 'snap', 'emg', 'stats'];
-const KINDS = new Set([...TABS, 'rfh', 'dfl', 'dfv', 'emx', 'emo', 'shd', 'shn', 'shl', 'shs', 'shg', 'sha', 'shc', 'udl', 'udx', 'tl']);
+const KINDS = new Set([...TABS, 'rfh', 'dfl', 'dfv', 'emx', 'emo', 'shd', 'shn', 'shl', 'shs', 'shg', 'sha', 'shc', 'udl', 'udx', 'tl', 'thr', 'tho', 'thx']);
 const LBL = { anti_spam: 'السبام', anti_link: 'الروابط', anti_flood: 'الفلود', anti_duplicate: 'التكرار', anti_forward: 'التوجيه',
   anti_mention: 'المنشن', anti_words: 'الكلمات', anti_caps: 'الكابس', anti_edit: 'التعديل', anti_bot: 'البوتات',
   anti_short_link: 'المختصرة', anti_invite: 'الدعوات', anti_media: 'الوسائط', anti_file: 'الملفات', anti_raid: 'الاقتحام' };
@@ -89,7 +90,7 @@ async function showWall(ctx, chatId, fresh) {
     B('🎚 صلاحيات الأعضاء', 'gax_perm_' + chatId), B('🌙 القفل الليلي', 'gax_night_' + chatId),
     B('🐢 الوضع البطيء', 'gax_slow_' + chatId), B('🛡 حجر الجدد', 'gax_quar_' + chatId),
     B('🤖 حمايات إضافية', 'gax_prot_' + chatId), B('🚨 مكافحة الاقتحام', 'gpc_raid_' + chatId),
-    B('👁 الحارس والرادار', 'ggd_home_' + chatId), B('🕶 وضع الظل (تجربة بلا إنفاذ)', cb('shd', chatId))]);
+    B('👁 الحارس والرادار', 'ggd_home_' + chatId), B('🕶 وضع الظل (تجربة بلا إنفاذ)', cb('shd', chatId)), B('🌐 شبكة التهديدات', cb('thr', chatId))]);
   rows.push(nav(chatId, 'wall'));
   return send(ctx, t, rows);
 }
@@ -224,6 +225,19 @@ async function showTimeline(ctx, chatId) {
   const t = '📜 <b>سجل الإجراءات الأمنية (24س)</b>\n━━━━━━━━━━━━━━━━━━\n' + (rows.length ? rows.map(r => M[r.action_mode] + ' ' + fmtTime(r.created_at) + ' ' + esc(r.action_type) + (r.target_id ? ' #' + r.target_id : '') + (r.undone ? ' (مُتراجَع)' : '')).join('\n') : 'لا إجراءات مسجَّلة.');
   return send(ctx, t, [back('stats', chatId)]);
 }
+async function showThreat(ctx, chatId, note) {
+  const st = await D.prot().getSettings(chatId), on = !!(st && st.threat_feed_enabled);
+  const conf = await D.db().get("SELECT COUNT(*) AS c FROM sec_threat_entries WHERE status='confirmed'").catch(() => null);
+  let t = '🌐 <b>شبكة التهديدات</b>\n━━━━━━━━━━━━━━━━━━\nتهديدات (مستخدمون/روابط/رسائل مموّهة) رُصدت آلياً في عدة قروبات مستقلة.\n\n' +
+    'الحالة في قروبك: <b>' + (on ? '🟢 مفعّلة' : '⚪ مطفأة') + '</b>\nتهديدات مؤكَّدة في الشبكة: <b>' + ((conf && conf.c) || 0) + '</b>\n\n' +
+    '<i>عند التفعيل: يُحذف المحتوى المؤكَّد ويُقيَّد المستخدم المؤكَّد مؤقتاً (لا حظر دائم). المشرفون والمالك مستثنون. تُرسل قروبك إشارات آلية فقط، ولا تُخزَّن نصوص رسائل.</i>';
+  if (note) t += '\n\n' + esc(note);
+  return send(ctx, t, [[on ? B('⛔ إيقاف الخلاصة', cb('thx', chatId)) : B('✅ تفعيل الخلاصة', cb('tho', chatId))], back('wall', chatId)]);
+}
+async function toggleThreat(ctx, chatId, on) {
+  await D.prot().updateSettings(chatId, { threat_feed_enabled: on }); D.prot().clearSettingsCache(chatId);
+  return showThreat(ctx, chatId, on ? '✅ فُعِّلت خلاصة التهديدات.' : '⛔ أُوقفت الخلاصة.');
+}
 async function shadowAct(ctx, kind, chatId, arg) {
   const S = D.sh();
   if (kind === 'shg') { const m = /^([a-z]+)(24|48)$/.exec(arg); if (!m || !S.BY_CODE[m[1]]) return false; const r = await S.start(chatId, m[1], +m[2], uidOf(ctx)); return showShadow(ctx, chatId, '🕶 بدأ الظل: ' + r.label + ' (' + m[2] + ' ساعة)'); }
@@ -262,6 +276,8 @@ async function handleCallback(ctx, data) {
     if (kind === 'udl') return await showUndoPreview(ctx, chatId);
     if (kind === 'udx') return await runUndo(ctx, chatId);
     if (kind === 'tl') return await showTimeline(ctx, chatId);
+    if (kind === 'thr') return await showThreat(ctx, chatId);
+    if (kind === 'tho' || kind === 'thx') return await toggleThreat(ctx, chatId, kind === 'tho');
     return await emgRun(ctx, chatId, kind === 'emx');
   } catch (e) {
     logw(kind + ' failed: ' + (e && e.message));

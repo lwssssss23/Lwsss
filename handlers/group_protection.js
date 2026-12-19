@@ -436,6 +436,7 @@ async function handleViolation(ctx, chatId, uid, type, settings) {
   try { actionText = await executeAction(ctx, chatId, uid, action, ctx.botInfo?.id); }
   catch (_) { actionText = ''; }
   try { require('../utils/sec_ledger').recordViolation(chatId, uid, type, action, count); } catch (_) {} // SECOPS-P2:viol
+  try { require('../utils/threat_graph').fromViolation(ctx, chatId, uid, type); } catch (_) {} // SECOPS-P3:feed — إشارة آلية للشبكة (بصمة فقط)
 
   const name = ctx.from.first_name || 'عضو';
   const msg = await ctx.reply(
@@ -481,6 +482,7 @@ async function runProtection(ctx) {
 
   const [settings, locks] = await Promise.all([getSettings(chatId), getLocksCached(chatId)]);
   try { await require('../utils/sec_shadow').scan(ctx, chatId, uid, settings, locks, _secShadowKit(ctx, chatId, uid)); } catch (_) {} // SECOPS-P2:shadow — فحص بالظل: بلا إنفاذ
+  try { if (await require('../utils/threat_graph').check(ctx, chatId, uid, settings, { isAdmin: () => isTelegramAdmin(ctx, chatId, uid) })) return true; } catch (_) {} // SECOPS-P3:check — خلاصة التهديدات (اختيارية لكل قروب)
   const anyLock = Object.values(locks).some(Boolean);
   if (!anyLock && !anyProtectionEnabled(settings)) return false;
 

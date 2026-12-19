@@ -1,5 +1,5 @@
 'use strict';
-/* SECOPS-MANAGED:p2 */
+/* SECOPS-MANAGED:p3 */
 /**
  * utils/sec_ledger.js — سجل التدقيق (sec_audit_ledger): before_state/after_state لكل إجراء أمني/إداري.
  * أفضل جهد: لا يرمي أبداً ولا يعطّل المسار الأصلي. كتابة دفعات كل 3 ثوانٍ، ودمج الإجراءات المتكررة (60ث)، وسقف لكل قروب.
@@ -58,7 +58,7 @@ async function flush() {
 // ── التقاط الإجراءات (أفضل جهد) ──
 function recordSettings(chatId, table, cur, patch) {
   const before = {}, after = {};
-  for (const k of Object.keys(patch || {})) { if (cur && cur[k] !== undefined && !same(cur[k], patch[k])) { before[k] = cur[k]; after[k] = patch[k]; } }
+  for (const k of Object.keys(patch || {})) { const prev = cur && cur[k] === undefined && typeof patch[k] === 'boolean' ? false : cur && cur[k]; if (prev !== undefined && !same(prev, patch[k])) { before[k] = prev; after[k] = patch[k]; } }
   if (!Object.keys(after).length) return false;
   return record({ chat_id: chatId, rule_key: 'settings:' + table, action_type: 'settings_change', reason: Object.keys(after).join(','),
     before_state: { kind: 'settings', table, values: before }, after_state: { kind: 'settings', table, values: after } });
