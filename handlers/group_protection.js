@@ -435,6 +435,7 @@ async function handleViolation(ctx, chatId, uid, type, settings) {
   let actionText = '';
   try { actionText = await executeAction(ctx, chatId, uid, action, ctx.botInfo?.id); }
   catch (_) { actionText = ''; }
+  try { require('../utils/sec_ledger').recordViolation(chatId, uid, type, action, count); } catch (_) {} // SECOPS-P2:viol
 
   const name = ctx.from.first_name || 'عضو';
   const msg = await ctx.reply(
@@ -458,6 +459,7 @@ async function handleViolation(ctx, chatId, uid, type, settings) {
 // 🔒 محتوى مقفول — حذف فوري وصامت (بدون إنذار أو سلّم عقوبات)
 // ══════════════════════════════════════════════════════════
 async function handleLockDelete(ctx, chatId, uid, type) {
+  try { require('../utils/sec_ledger').recordLockDelete(chatId, uid, type); } catch (_) {} // SECOPS-P2:lockdel
   await ctx.deleteMessage().catch(() => {});
   try {
     await require('./group_logs').logAction({ telegram: ctx.telegram }, chatId, 'lock_delete', {
@@ -478,6 +480,7 @@ async function runProtection(ctx) {
   if (ctx.isOwner || ctx.isAdmin) return false;
 
   const [settings, locks] = await Promise.all([getSettings(chatId), getLocksCached(chatId)]);
+  try { await require('../utils/sec_shadow').scan(ctx, chatId, uid, settings, locks, _secShadowKit(ctx, chatId, uid)); } catch (_) {} // SECOPS-P2:shadow — فحص بالظل: بلا إنفاذ
   const anyLock = Object.values(locks).some(Boolean);
   if (!anyLock && !anyProtectionEnabled(settings)) return false;
 
@@ -627,3 +630,18 @@ module.exports = {
   VIOLATION_LABELS, SPAM_PATTERNS,
   PERMISSION_LOCK_MAP, applyLockPermissions, handleLockDelete,
 };
+function _secShadowKit(ctx, chatId, uid) { // SECOPS-P2:kit — أدوات قراءة فقط لوضع الظل (لا إنفاذ)
+  return {
+    isAdmin: () => isTelegramAdmin(ctx, chatId, uid),
+    locks: (l) => checkLocks(ctx.message, l),
+    wouldAction: async (s) => resolveAction(s.punish_ladder, (await db.getViolationCount(chatId, uid, s.violation_window_hours || 24)) + 1),
+    checks: {
+      flood: (k, t, n, s) => checkFlood(k, n, s), duplicate: (k, t, n, s) => checkDuplicate(k, t, n, s),
+      spam: (k, t, n, s) => checkCrossSpam(chatId, uid, t, n, s) || checkSpamPattern(t, s),
+      link: (k, t, n, s) => checkLink(t, s), words: (k, t, n, s) => checkWords(chatId, t, s),
+      mention: (k, t, n, s) => checkMention(ctx, s), caps: (k, t, n, s) => checkCaps(t, s), forward: (k, t, n, s) => checkForward(ctx, s),
+      short_link: (k, t, n, s) => checkShortLink(t, s), invite_link: (k, t, n, s) => checkInviteLink(t, s),
+      media: (k, t, n, s) => checkMedia(ctx, s), file: (k, t, n, s) => checkFile(ctx, s),
+    },
+  };
+}

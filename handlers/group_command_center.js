@@ -1,5 +1,5 @@
 'use strict';
-/* SECOPS-MANAGED:p1 */
+/* SECOPS-MANAGED:p2 */
 /**
  * handlers/group_command_center.js — «🛡 مركز التحكم والأمان» (بادئة gcc_)
  * واجهة واحدة بـ6 أقسام تعيد استخدام شاشات gah_/gpx_/gsc_/gpc_/gax_/ggd_ بدل تكرارها:
@@ -11,6 +11,7 @@ const D = {
   kb: () => require('../utils/keyboard'), helpers: () => require('../utils/helpers'), auth: () => require('../utils/group_auth'),
   st: () => require('../utils/sec_state'), gsc: () => require('./group_security_center'), hub: () => require('./group_admin_hub'),
   db: () => require('../database/db'), log: () => require('../utils/logger'),
+  sh: () => require('../utils/sec_shadow'), un: () => require('../utils/sec_undo'), led: () => require('../utils/sec_ledger'),
 };
 const B = (t, d) => D.kb().btn(t, d);
 const build = (rows) => D.kb().build(rows);
@@ -22,7 +23,7 @@ const uidOf = (ctx) => (ctx.from && ctx.from.id) || ctx.uid;
 const cb = (kind, chatId, arg) => 'gcc_' + kind + (arg ? '_' + arg : '') + '_' + chatId;
 const RE = /^gcc_([a-z]+)(?:_([a-z0-9]+))?_(-?\d{5,20})$/;
 const TABS = ['home', 'diag', 'wall', 'enf', 'ai', 'snap', 'emg', 'stats'];
-const KINDS = new Set([...TABS, 'rfh', 'dfl', 'dfv', 'emx', 'emo']);
+const KINDS = new Set([...TABS, 'rfh', 'dfl', 'dfv', 'emx', 'emo', 'shd', 'shn', 'shl', 'shs', 'shg', 'sha', 'shc', 'udl', 'udx', 'tl']);
 const LBL = { anti_spam: 'السبام', anti_link: 'الروابط', anti_flood: 'الفلود', anti_duplicate: 'التكرار', anti_forward: 'التوجيه',
   anti_mention: 'المنشن', anti_words: 'الكلمات', anti_caps: 'الكابس', anti_edit: 'التعديل', anti_bot: 'البوتات',
   anti_short_link: 'المختصرة', anti_invite: 'الدعوات', anti_media: 'الوسائط', anti_file: 'الملفات', anti_raid: 'الاقتحام' };
@@ -88,7 +89,7 @@ async function showWall(ctx, chatId, fresh) {
     B('🎚 صلاحيات الأعضاء', 'gax_perm_' + chatId), B('🌙 القفل الليلي', 'gax_night_' + chatId),
     B('🐢 الوضع البطيء', 'gax_slow_' + chatId), B('🛡 حجر الجدد', 'gax_quar_' + chatId),
     B('🤖 حمايات إضافية', 'gax_prot_' + chatId), B('🚨 مكافحة الاقتحام', 'gpc_raid_' + chatId),
-    B('👁 الحارس والرادار', 'ggd_home_' + chatId)]);
+    B('👁 الحارس والرادار', 'ggd_home_' + chatId), B('🕶 وضع الظل (تجربة بلا إنفاذ)', cb('shd', chatId))]);
   rows.push(nav(chatId, 'wall'));
   return send(ctx, t, rows);
 }
@@ -119,7 +120,7 @@ async function showSnap(ctx, chatId, fresh) {
   let t = head(title, s, 'اللقطات والنسخ') + '\n';
   t += list === null ? '⚠️ ميزة اللقطات غير متاحة حالياً.' : list.length ? '<b>آخر اللقطات:</b>\n' + list.map(r => '• ' + esc(clip(r.label, 24)) + ' (' + fmtTime(r.created_at) + ')').join('\n') : 'لا توجد لقطات بعد.';
   const rows = grid([B('💾 حفظ لقطة الآن', 'gsc_snm_' + chatId), B('📂 اللقطات والاستعادة', 'gsc_snp_' + chatId),
-    B('📋 نسخ لقروب آخر', 'gsc_cl_' + chatId), B('🔍 مقارنة قبل/بعد', cb('dfl', chatId))]);
+    B('📋 نسخ لقروب آخر', 'gsc_cl_' + chatId), B('🔍 مقارنة قبل/بعد', cb('dfl', chatId)), B('⏪ تراجع آخر 10 دقائق', cb('udl', chatId))]);
   rows.push(nav(chatId, 'snap'));
   return send(ctx, t, rows);
 }
@@ -172,8 +173,65 @@ async function showStats(ctx, chatId) {
     [[B('📋 السجل', 'gp_logs_' + chatId), B('📊 إحصائيات الأعضاء', 'grp_stats_' + chatId)],
       [B('📈 إحصائيات الحماية', 'gpx_stats_' + chatId), B('📈 نشاط القروب', 'gpc_act_' + chatId)],
       [B('📊 نشاط الإدارة', 'gah_stats_d7_' + chatId), B('📋 سجل الإدارة', 'gah_logs_a_0_' + chatId)],
-      [B('📅 التقرير الدوري', 'gpc_digest_' + chatId), B('📤 تصدير السجل', 'gax_exp_' + chatId)], [B('◀️ رجوع', 'gp_view_' + chatId)]]);
+      [B('📅 التقرير الدوري', 'gpc_digest_' + chatId), B('📤 تصدير السجل', 'gax_exp_' + chatId)], [B('📜 سجل الإجراءات الأمنية', cb('tl', chatId))], [B('◀️ رجوع', 'gp_view_' + chatId)]]);
 }
+// ═══════════════ المرحلة 2: وضع الظل + التراجع + السجل ═══════════════
+const left = (d) => { const m = Math.max(0, Math.round((new Date(d).getTime() - Date.now()) / 60000)); return Math.floor(m / 60) + 'س ' + (m % 60) + 'د'; };
+const back = (kind, chatId) => [B('◀️ رجوع', cb(kind, chatId))];
+async function showShadow(ctx, chatId, note) {
+  const list = await D.sh().list(chatId);
+  let t = '🕶 <b>وضع الظل</b>\n━━━━━━━━━━━━━━━━━━\nيجرّب قاعدة <b>بلا حذف ولا كتم ولا طرد</b>؛ يُسجَّل فقط ما كان سيحدث. تنتهي تلقائياً وتعود كما كانت.\n\n';
+  t += list.length ? list.slice(0, 6).map(x => '• <b>' + esc(x.rule.label) + '</b> — ' + x.hits + ' إجراء افتراضي — يتبقى ' + left(x.expires_at)).join('\n') : 'لا قواعد بالظل حالياً.';
+  if (note) t += '\n\n' + esc(note);
+  const rows = []; for (const x of list.slice(0, 6)) rows.push([B('✅ تفعيل فعلي: ' + clip(x.rule.label, 12), cb('sha', chatId, x.rule.code)), B('❌ إلغاء', cb('shc', chatId, x.rule.code))]);
+  rows.push([B('➕ قاعدة حماية', cb('shn', chatId)), B('➕ قفل', cb('shl', chatId))], back('wall', chatId));
+  return send(ctx, t, rows);
+}
+async function showShadowPick(ctx, chatId, kind) {
+  const [st, list] = await Promise.all([D.sh().realState(chatId), D.sh().list(chatId)]), busy = new Set(list.map(x => x.rule.code));
+  const opts = D.sh().RULES.filter(r => r.kind === kind && !busy.has(r.code) && !(kind === 'prot' ? st.settings[r.toggle] : st.locks[r.type]));
+  if (!opts.length) return send(ctx, '🕶 لا توجد قواعد متاحة (كلها مفعّلة فعلياً أو بالظل).', [back('shd', chatId)]);
+  const rows = grid(opts.map(r => B(r.label, cb('shs', chatId, r.code)))); rows.push(back('shd', chatId));
+  return send(ctx, '🕶 اختر ' + (kind === 'prot' ? 'القاعدة' : 'القفل') + ' لتجربته بالظل:', rows);
+}
+async function showShadowDur(ctx, chatId, code) {
+  const r = D.sh().BY_CODE[code]; if (!r) return false;
+  return send(ctx, '🕶 <b>' + esc(r.label) + '</b>\nمدة التجربة؟ لن يُحذف شيء ولن يُعاقَب أحد.', [[B('⏱ 24 ساعة', cb('shg', chatId, code + '24')), B('⏱ 48 ساعة', cb('shg', chatId, code + '48'))], back('shd', chatId)]);
+}
+async function showUndoPreview(ctx, chatId) {
+  const p = await D.un().plan(chatId, { minutes: 10, telegram: ctx.telegram });
+  const I = { revert: '↩️', conflict: '⚠️', irreversible: '🚫' };
+  let t = '⏪ <b>معاينة التراجع (آخر 10 دقائق)</b>\n━━━━━━━━━━━━━━━━━━\n';
+  if (!p.items.length) t += 'لا إجراءات مسجَّلة في هذه النافذة.';
+  else {
+    t += '↩️ قابل للتراجع: <b>' + p.counts.revert + '</b> · ⚠️ تعارض: <b>' + p.counts.conflict + '</b> · 🚫 غير قابل: <b>' + p.counts.irreversible + '</b>\n\n';
+    t += p.items.slice(0, 8).map(i => I[i.status] + ' ' + esc(i.type) + (i.target ? ' #' + i.target : '') + ' — ' + esc(i.status === 'revert' ? i.desc : i.reason)).join('\n') + (p.items.length > 8 ? '\n… و' + (p.items.length - 8) + ' أخرى' : '');
+    t += '\n\n<i>معاينة فقط: لم يتغيّر شيء. ما لا يُعكس (حذف رسالة/طرد) لن يُستعاد.</i>';
+  }
+  const rows = p.counts.revert ? [[B('✅ نفّذ التراجع (' + p.counts.revert + ')', cb('udx', chatId))]] : [];
+  rows.push(back('snap', chatId)); return send(ctx, t, rows);
+}
+async function runUndo(ctx, chatId) {
+  const r = await D.un().execute(chatId, uidOf(ctx), { minutes: 10, telegram: ctx.telegram });
+  D.st().invalidate(chatId);
+  let t = '⏪ <b>نتيجة التراجع</b>\n━━━━━━━━━━━━━━━━━━\n✅ نُفِّذ: <b>' + r.applied.length + '</b>';
+  if (r.failed.length) t += ' · ❌ فشل: <b>' + r.failed.length + '</b>'; if (r.raced.length) t += ' · ⏭ نُفِّذ سابقاً: <b>' + r.raced.length + '</b>';
+  t += '\n⚠️ تعارض (تُخطّي): <b>' + r.counts.conflict + '</b> · 🚫 غير قابل: <b>' + r.counts.irreversible + '</b>';
+  return send(ctx, t, [back('snap', chatId)]);
+}
+async function showTimeline(ctx, chatId) {
+  const rows = await D.led().timeline(chatId, { hours: 24, limit: 15 }), M = { enforce: '⚡', shadow: '🕶', undo: '⏪' };
+  const t = '📜 <b>سجل الإجراءات الأمنية (24س)</b>\n━━━━━━━━━━━━━━━━━━\n' + (rows.length ? rows.map(r => M[r.action_mode] + ' ' + fmtTime(r.created_at) + ' ' + esc(r.action_type) + (r.target_id ? ' #' + r.target_id : '') + (r.undone ? ' (مُتراجَع)' : '')).join('\n') : 'لا إجراءات مسجَّلة.');
+  return send(ctx, t, [back('stats', chatId)]);
+}
+async function shadowAct(ctx, kind, chatId, arg) {
+  const S = D.sh();
+  if (kind === 'shg') { const m = /^([a-z]+)(24|48)$/.exec(arg); if (!m || !S.BY_CODE[m[1]]) return false; const r = await S.start(chatId, m[1], +m[2], uidOf(ctx)); return showShadow(ctx, chatId, '🕶 بدأ الظل: ' + r.label + ' (' + m[2] + ' ساعة)'); }
+  if (!S.BY_CODE[arg]) return false;
+  if (kind === 'sha') { const r = await S.promote(chatId, arg); D.st().invalidate(chatId); return showShadow(ctx, chatId, '✅ فُعِّلت فعلياً: ' + r.label + ' (قابلة للتراجع من «تراجع آخر 10 دقائق»)'); }
+  const r = await S.cancel(chatId, arg); return showShadow(ctx, chatId, '❌ أُلغي الظل: ' + r.label);
+}
+
 const SHOW = { home: showHome, diag: showDiag, wall: showWall, enf: showEnf, ai: showAi, snap: showSnap, emg: (c, i) => showEmg(c, i), stats: showStats };
 // ── «أين جئت؟»: زرّ الرجوع في أي شاشة قديمة يعيدك للتبويب الذي فتحتَها منه ──
 const ORIGIN = new Map(), ORIGIN_TTL = 2 * 3600 * 1000;
@@ -188,6 +246,8 @@ async function handleCallback(ctx, data) {
   if (!KINDS.has(kind)) return false;
   if (kind === 'rfh' && !TABS.includes(arg)) return false;
   if (kind === 'dfv' && !/^\d{1,12}$/.test(arg)) return false;
+  if (['shs', 'sha', 'shc'].includes(kind) && !/^[a-z]{2,10}$/.test(arg)) return false;
+  if (kind === 'shg' && !/^[a-z]{2,10}(24|48)$/.test(arg)) return false;
   if (!(await guard(ctx, chatId))) return true;
   ctx.answerCbQuery().catch(() => {});
   try {
@@ -195,6 +255,13 @@ async function handleCallback(ctx, data) {
     if (kind === 'rfh') return await showTab(ctx, chatId, arg, true);
     if (kind === 'dfl') return await showDiffList(ctx, chatId);
     if (kind === 'dfv') return await showDiffView(ctx, chatId, arg);
+    if (kind === 'shd') return await showShadow(ctx, chatId);
+    if (kind === 'shn' || kind === 'shl') return await showShadowPick(ctx, chatId, kind === 'shn' ? 'prot' : 'lock');
+    if (kind === 'shs') return (await showShadowDur(ctx, chatId, arg)) !== false ? undefined : false;
+    if (kind === 'shg' || kind === 'sha' || kind === 'shc') return await shadowAct(ctx, kind, chatId, arg);
+    if (kind === 'udl') return await showUndoPreview(ctx, chatId);
+    if (kind === 'udx') return await runUndo(ctx, chatId);
+    if (kind === 'tl') return await showTimeline(ctx, chatId);
     return await emgRun(ctx, chatId, kind === 'emx');
   } catch (e) {
     logw(kind + ' failed: ' + (e && e.message));

@@ -435,6 +435,7 @@ bot.use(async (ctx, next) => {
     await next();
   }
 });
+bot.use((ctx, next) => require('./utils/sec_ctx').run(ctx, next)); // SECOPS-P2:ctx — من نفّذ الإجراء (للسجل)
 bot.use(require('./utils/button_mode').textMiddleware(bot)); // ✅ ضغطات لوحة الكتابة (Reply) → callback_query اصطناعي بنفس المعالج
 bot.use(rateLimit);
 
@@ -690,6 +691,7 @@ async function launch() {
     await require('./database/campaign_publish_db').migrate().catch((e) => logger.error('[CampaignPublishDB] migration failed — publishing stays inactive:', e.message));
     await require('./database/campaign_manage_db').migrate().catch((e) => logger.error('[CampaignManageDB] migration failed — management stays inactive:', e.message));
     await require('./database/security_ops_db').migrate().catch((e) => logger.error('[SecOpsDB] migration failed — feature stays inactive:', e.message)); // SECOPS-P1:boot
+    require('./utils/sec_ledger').start(); // SECOPS-P2:start
     require('./utils/cache').clearAllSubCache();
     await require('./handlers/group_panel').migrateGroupPanel().catch(() => {});
     await require('./database/db').initBankTables().catch(() => {});

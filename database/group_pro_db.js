@@ -214,6 +214,7 @@ async function saveSettings(chatId, settings) {
 async function updateSettings(chatId, patch) {
   const cur = await getRawSettings(chatId);
   const merged = { ...cur, ...patch };
+  try { require('../utils/sec_ledger').recordSettings(chatId, 'group_protection', cur, patch); } catch (_) {} // SECOPS-P2:settings
   await saveSettings(chatId, merged);
   return merged;
 }
@@ -272,6 +273,7 @@ async function getViolationStats(chatId, hours) {
 // 📋 السجلات الإدارية (Logs)
 // ══════════════════════════════════════════════════════════
 async function addLog(chatId, logType, actorId, actorName, targetId, targetName, details) {
+  try { require('../utils/sec_ledger').recordFromLog(chatId, logType, actorId, targetId, details); } catch (_) {} // SECOPS-P2:log
   return run(
     `INSERT INTO group_logs(chat_id,log_type,actor_id,actor_name,target_id,target_name,details,created_at)
      VALUES($1,$2,$3,$4,$5,$6,$7,NOW())`,
@@ -374,6 +376,7 @@ async function getLocks(chatId) {
 async function setLock(chatId, type, value) {
   if (!LOCK_TYPES.includes(type)) return null;
   const col = 'lock_' + type;
+  try { await require('../utils/sec_ledger').recordLock(chatId, type, value); } catch (_) {} // SECOPS-P2:lock
   await run(
     `INSERT INTO group_locks(chat_id, ${col}) VALUES($1,$2)
      ON CONFLICT(chat_id) DO UPDATE SET ${col}=$2`,

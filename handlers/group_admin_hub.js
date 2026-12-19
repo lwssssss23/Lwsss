@@ -31,6 +31,7 @@ async function cfgGet(chatId) { await ensure().catch(() => {}); return get('SELE
 async function cfgSet(chatId, f) {
   await ensure();
   const ks = Object.keys(f);
+  try { await require('../utils/sec_ledger').recordCfg('gah_cfg', chatId, f); } catch (_) {} // SECOPS-P2:cfg
   await run(`INSERT INTO gah_cfg(chat_id,${ks.join(',')}) VALUES($1,${ks.map((_, i) => '$' + (i + 2)).join(',')}) ON CONFLICT(chat_id) DO UPDATE SET ${ks.map((k, i) => k + '=$' + (i + 2)).join(',')}, updated_at=NOW()`, [chatId, ...ks.map(k => f[k])]);
   wcache.delete(String(chatId));
 }

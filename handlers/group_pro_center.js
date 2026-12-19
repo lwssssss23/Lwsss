@@ -49,6 +49,7 @@ async function getCfg(chatId, fresh) {
 async function setCfg(chatId, f) {
   await ensure();
   const ks = Object.keys(f);
+  try { await require('../utils/sec_ledger').recordCfg('gpc_cfg', chatId, f); } catch (_) {} // SECOPS-P2:cfg
   await run(`INSERT INTO gpc_cfg(chat_id,${ks.join(',')}) VALUES($1,${ks.map((_, i) => '$' + (i + 2)).join(',')}) ON CONFLICT(chat_id) DO UPDATE SET ${ks.map((k, i) => k + '=$' + (i + 2)).join(',')}, updated_at=NOW()`, [chatId, ...ks.map(k => f[k])]);
   cc.delete(String(chatId));
 }
