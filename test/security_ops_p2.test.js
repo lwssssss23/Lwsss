@@ -1,5 +1,5 @@
 'use strict';
-/* SECOPS-MANAGED:p2 */
+/* SECOPS-MANAGED:p4 */
 // المرحلة 2: السجل + Shadow + Undo — بوحدات مزيّفة (بلا telegraf/pg).
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -42,9 +42,9 @@ test('الالتقاط: الإعدادات/القفل/الإعداد/المخا�
   assert.equal(LED.recordSettings(CHAT, 'group_protection', { a: 1 }, { a: 1 }), false);
   assert.equal(await LED.recordLock(CHAT, 'photo', 1), true); assert.equal(await LED.recordLock(CHAT, 'photo', 0), false); assert.equal(await LED.recordLock(CHAT, 'evil', 1), false);
   assert.equal(await LED.recordCfg('gah_cfg', CHAT, { max_warns: 5 }), true); assert.equal(await LED.recordCfg('gah_cfg', CHAT, { emergency: true }), true);
-  LED.recordViolation(CHAT, 9, 'link', 'mute_60', 3); LED.recordViolation(CHAT, 9, 'link', 'ban', 4); LED.recordViolation(CHAT, 9, 'link', 'kick', 4); LED.recordViolation(CHAT, 9, 'link', 'warn', 1); LED.recordViolation(CHAT, 9, 'link', 'none', 1);
-  assert.equal(LED.recordFromLog(CHAT, 'mute', 1, 9, 'كتم 30 دقيقة'), true); assert.equal(LED.recordFromLog(CHAT, 'mute', 1, 9, 'فك الكتم'), false);
-  assert.equal(LED.recordFromLog(CHAT, 'settings', 1, 9, 'x'), false); assert.equal(LED.recordFromLog(CHAT, 'ban', 1, 9, 'حظر'), true);
+  LED.recordViolation(CHAT, 9, 'link', 'mute_60', 3); LED.recordViolation(CHAT, 9, 'link', 'ban', 4); LED.recordViolation(CHAT, 10, 'link', 'kick', 4); LED.recordViolation(CHAT, 9, 'link', 'warn', 1); LED.recordViolation(CHAT, 9, 'link', 'none', 1);
+  assert.equal(LED.recordFromLog(CHAT, 'mute', 1, 12, 'كتم 30 دقيقة'), true); assert.equal(LED.recordFromLog(CHAT, 'mute', 1, 9, 'فك الكتم'), false);
+  assert.equal(LED.recordFromLog(CHAT, 'settings', 1, 9, 'x'), false); assert.equal(LED.recordFromLog(CHAT, 'ban', 1, 13, 'حظر'), true);
   await LED.flush(); const types = []; const v = db.w.run[0][1]; for (let i = 0; i < v.length; i += 11) types.push(v[i + 5]);
   assert.deepEqual(types, ['settings_change', 'lock_change', 'cfg_change', 'cfg_change_unsafe', 'mute', 'ban', 'kick', 'warn', 'delete_message', 'mute', 'ban']);
 });

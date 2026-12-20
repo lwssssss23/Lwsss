@@ -1,5 +1,5 @@
 'use strict';
-/* SECOPS-MANAGED:p3 */
+/* SECOPS-MANAGED:p4 */
 /**
  * handlers/group_command_center.js — «🛡 مركز التحكم والأمان» (بادئة gcc_)
  * واجهة واحدة بـ6 أقسام تعيد استخدام شاشات gah_/gpx_/gsc_/gpc_/gax_/ggd_ بدل تكرارها:
@@ -13,6 +13,7 @@ const D = {
   db: () => require('../database/db'), log: () => require('../utils/logger'),
   sh: () => require('../utils/sec_shadow'), un: () => require('../utils/sec_undo'), led: () => require('../utils/sec_ledger'),
   prot: () => require('./group_protection'), th: () => require('../utils/threat_graph'),
+  rep: () => require('../utils/sec_reputation'), owner: () => String(process.env.OWNER_ID || '0'),
 };
 const B = (t, d) => D.kb().btn(t, d);
 const build = (rows) => D.kb().build(rows);
@@ -24,7 +25,7 @@ const uidOf = (ctx) => (ctx.from && ctx.from.id) || ctx.uid;
 const cb = (kind, chatId, arg) => 'gcc_' + kind + (arg ? '_' + arg : '') + '_' + chatId;
 const RE = /^gcc_([a-z]+)(?:_([a-z0-9]+))?_(-?\d{5,20})$/;
 const TABS = ['home', 'diag', 'wall', 'enf', 'ai', 'snap', 'emg', 'stats'];
-const KINDS = new Set([...TABS, 'rfh', 'dfl', 'dfv', 'emx', 'emo', 'shd', 'shn', 'shl', 'shs', 'shg', 'sha', 'shc', 'udl', 'udx', 'tl', 'thr', 'tho', 'thx']);
+const KINDS = new Set([...TABS, 'rfh', 'dfl', 'dfv', 'emx', 'emo', 'shd', 'shn', 'shl', 'shs', 'shg', 'sha', 'shc', 'udl', 'udx', 'tl', 'thr', 'tho', 'thx', 'rep', 'repu']);
 const LBL = { anti_spam: 'السبام', anti_link: 'الروابط', anti_flood: 'الفلود', anti_duplicate: 'التكرار', anti_forward: 'التوجيه',
   anti_mention: 'المنشن', anti_words: 'الكلمات', anti_caps: 'الكابس', anti_edit: 'التعديل', anti_bot: 'البوتات',
   anti_short_link: 'المختصرة', anti_invite: 'الدعوات', anti_media: 'الوسائط', anti_file: 'الملفات', anti_raid: 'الاقتحام' };
@@ -61,6 +62,7 @@ async function showHome(ctx, chatId, fresh) {
     B('👮 الرتب والإنفاذ', cb('enf', chatId)), B('🤖 التحليل الذكي', cb('ai', chatId)),
     B('💾 اللقطات والنسخ', cb('snap', chatId)), B('🚨 الطوارئ', cb('emg', chatId))]);
   rows.push([B('🔄 تحديث', cb('rfh', chatId, 'home')), B('◀️ رجوع', 'gp_view_' + chatId)]);
+  if (String(uidOf(ctx)) === D.owner()) rows.push([B('🌐 لوحة المالك', 'gcc_glob')]);
   return send(ctx, t, rows);
 }
 async function showDiag(ctx, chatId, fresh) {
@@ -105,7 +107,7 @@ async function showEnf(ctx, chatId, fresh) {
     B('🧰 أدوات جماعية', 'gah_tools_' + chatId), B('📣 إعلان', 'gah_ann_' + chatId),
     B('📊 استطلاع سريع', 'gpc_poll_' + chatId), B('🔗 روابط الدعوة', 'gah_inv_' + chatId),
     B('🗒 ملاحظات الإدارة', 'gpc_notes_' + chatId), B('📌 المثبّتات', 'gax_pin_' + chatId),
-    B('✏️ بيانات القروب', 'gah_info_' + chatId), B('🚀 مزايا إضافية', 'gsx_home_' + chatId)]);
+    B('✏️ بيانات القروب', 'gah_info_' + chatId), B('🚀 مزايا إضافية', 'gsx_home_' + chatId), B('🧾 سمعة الأعضاء', cb('rep', chatId))]);
   rows.push(nav(chatId, 'enf'));
   return send(ctx, t, rows);
 }
@@ -238,6 +240,35 @@ async function toggleThreat(ctx, chatId, on) {
   await D.prot().updateSettings(chatId, { threat_feed_enabled: on }); D.prot().clearSettingsCache(chatId);
   return showThreat(ctx, chatId, on ? '✅ فُعِّلت خلاصة التهديدات.' : '⛔ أُوقفت الخلاصة.');
 }
+async function showReputation(ctx, chatId) {
+  const list = await D.rep().riskiest(chatId, 8);
+  let t = '🧾 <b>سمعة الأعضاء</b>\n━━━━━━━━━━━━━━━━━━\nأكثر الأعضاء مخالفةً خلال 30 يوماً (الدرجة من 100؛ الأقل أخطر). للمشرف فقط ولا إنفاذ تلقائي.\n\n';
+  t += list.length ? list.map(m => m.level.icon + ' ' + esc(clip(m.name, 18)) + ' — <b>' + m.score + '</b> · 7 أيام: ' + m.facts.v7 + ' · تحذيرات: ' + m.facts.warns).join('\n') : '✅ لا مخالفات مسجَّلة خلال 30 يوماً.';
+  const rows = grid(list.map(m => B(m.level.icon + ' ' + clip(m.name, 14) + ' ' + m.score, cb('repu', chatId, m.user_id)))); rows.push(back('enf', chatId));
+  return send(ctx, t, rows);
+}
+async function showMemberRep(ctx, chatId, uid) {
+  const m = await D.rep().memberReport(chatId, uid);
+  let t = '🧾 <b>' + esc(clip(m.name, 24)) + '</b>' + (m.username ? ' @' + esc(m.username) : '') + '\n━━━━━━━━━━━━━━━━━━\nالسمعة: <b>' + m.score + '/100</b> ' + m.level.icon + ' ' + m.level.label + '\n\n';
+  t += m.reasons.length ? m.reasons.slice(0, 7).map(r => '• −' + r.penalty + ' ' + esc(r.text)).join('\n') : '✅ لا خصومات.';
+  return send(ctx, t, [[B('🪪 بطاقة العضو والإجراءات', 'gah_user_' + uid + '_' + chatId)], back('rep', chatId)]);
+}
+const isOwnerCtx = (ctx) => String(uidOf(ctx)) === D.owner();
+async function showGlobal(ctx) {
+  const chats = await D.db().all('SELECT chat_id, title FROM group_chats ORDER BY joined_at DESC LIMIT 200'), st = [];
+  for (let i = 0; i < chats.length; i += 6) await Promise.all(chats.slice(i, i + 6).map(async r => { try { st.push({ id: String(r.chat_id), title: r.title, s: await D.st().overviewState(String(r.chat_id)) }); } catch (_) {} }));
+  st.sort((a, b) => a.s.score - b.s.score);
+  const avg = st.length ? Math.round(st.reduce((x, y) => x + y.s.score, 0) / st.length) : 0, unv = st.filter(x => !x.s.verified).length;
+  let t = '🌐 <b>لوحة المالك — الأمان الموحّد</b>\n━━━━━━━━━━━━━━━━━━\nالقروبات: <b>' + st.length + '</b> · المتوسط: <b>' + avg + '/100</b>' + (unv ? '\n➖ <i>' + unv + ' قروب غير متحقَّق منه (مسقوف بـ70): افتحه لتُقرأ صلاحياته فتظهر درجته الفعلية</i>' : '') + '\n\n<b>الأضعف:</b>\n';
+  t += st.slice(0, 10).map(x => x.s.level.icon + ' ' + esc(clip(x.title || x.id, 22)) + ' — <b>' + x.s.score + '</b>' + (x.s.verified ? '' : ' ➖')).join('\n');
+  const rows = grid(st.slice(0, 8).map(x => B(clip(x.title || x.id, 18) + ' ' + x.s.score, cb('home', x.id)))); rows.push([B('🔄 تحديث', 'gcc_glob'), B('◀️ رجوع', 'gp_panel')]);
+  return send(ctx, t, rows);
+}
+async function openGlobal(ctx) {
+  if (!isOwnerCtx(ctx)) { await ctx.answerCbQuery('🚫 للمالك فقط', { show_alert: true }).catch(() => {}); return true; }
+  ctx.answerCbQuery().catch(() => {});
+  try { return await showGlobal(ctx); } catch (e) { logw('glob failed: ' + (e && e.message)); return send(ctx, '⚠️ تعذّر عرض اللوحة. حاول لاحقاً.', [[B('◀️ رجوع', 'gp_panel')]]).catch(() => {}); }
+}
 async function shadowAct(ctx, kind, chatId, arg) {
   const S = D.sh();
   if (kind === 'shg') { const m = /^([a-z]+)(24|48)$/.exec(arg); if (!m || !S.BY_CODE[m[1]]) return false; const r = await S.start(chatId, m[1], +m[2], uidOf(ctx)); return showShadow(ctx, chatId, '🕶 بدأ الظل: ' + r.label + ' (' + m[2] + ' ساعة)'); }
@@ -255,11 +286,13 @@ function originOf(ctx, chatId, dflt) { const o = ORIGIN.get(okey(ctx, chatId)); 
 const showTab = (ctx, chatId, tab, fresh) => { setOrigin(ctx, chatId, tab); return SHOW[tab](ctx, chatId, fresh); };
 
 async function handleCallback(ctx, data) {
+  if (data === 'gcc_glob') return openGlobal(ctx);
   const m = RE.exec(data || ''); if (!m) return false;
   const kind = m[1], arg = m[2] || '', chatId = m[3];
   if (!KINDS.has(kind)) return false;
   if (kind === 'rfh' && !TABS.includes(arg)) return false;
   if (kind === 'dfv' && !/^\d{1,12}$/.test(arg)) return false;
+  if (kind === 'repu' && !/^\d{1,16}$/.test(arg)) return false;
   if (['shs', 'sha', 'shc'].includes(kind) && !/^[a-z]{2,10}$/.test(arg)) return false;
   if (kind === 'shg' && !/^[a-z]{2,10}(24|48)$/.test(arg)) return false;
   if (!(await guard(ctx, chatId))) return true;
@@ -276,6 +309,8 @@ async function handleCallback(ctx, data) {
     if (kind === 'udl') return await showUndoPreview(ctx, chatId);
     if (kind === 'udx') return await runUndo(ctx, chatId);
     if (kind === 'tl') return await showTimeline(ctx, chatId);
+    if (kind === 'rep') return await showReputation(ctx, chatId);
+    if (kind === 'repu') return await showMemberRep(ctx, chatId, arg);
     if (kind === 'thr') return await showThreat(ctx, chatId);
     if (kind === 'tho' || kind === 'thx') return await toggleThreat(ctx, chatId, kind === 'tho');
     return await emgRun(ctx, chatId, kind === 'emx');
@@ -303,7 +338,9 @@ async function compat(ctx, data) {
   } catch (e) { logw('compat fallback: ' + (e && e.message)); return false; }
 }
 D.old = () => (m) => require('./' + m);
-async function route(ctx, data, mod) { if (await compat(ctx, data)) return; return D.old()(mod).handleCallback(ctx, data); }
+async function route(ctx, data, mod) {
+  if (data === 'gsc_global' && ctx && ctx.chat && ctx.chat.type === 'private' && isOwnerCtx(ctx)) return openGlobal(ctx);
+  if (await compat(ctx, data)) return; return D.old()(mod).handleCallback(ctx, data); }
 
 // ── بطاقة القروب: يستبدل أزرار الإدارة/الحماية/الأمان/السجل/الإحصائيات بزرّين ──
 const OLD_BTN = /^(gp_roles_|gpx_home_|gsc_home_|gp_logs_|grp_stats_)/;

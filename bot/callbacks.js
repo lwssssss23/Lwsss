@@ -265,6 +265,7 @@ module.exports.registerCallbacks = function(bot, deps) {
     { p: 'gax_home_',    fn: (ctx, d) => require('../handlers/group_command_center').route(ctx, d, 'group_control') },
     { p: 'gpc_home_',    fn: (ctx, d) => require('../handlers/group_command_center').route(ctx, d, 'group_pro_center') },
     { p: 'gpc_m_',       fn: (ctx, d) => require('../handlers/group_command_center').route(ctx, d, 'group_pro_center') },
+    { p: 'gsc_global',   fn: (ctx, d) => require('../handlers/group_command_center').route(ctx, d, 'group_security_center') }, // SECOPS-P4:cb-glob
     { p: 'gp_',         fn: (ctx, d) => groupPanel.handleCallback(ctx, d) },
     { p: 'help_',       fn: (ctx, d) => require('../handlers/group_pro_features').handleHelpCallback(ctx, d) },
     { p: 'phelp_',      fn: (ctx, d) => require('../handlers/group_pro_features').handleHelpCallback(ctx, d) },

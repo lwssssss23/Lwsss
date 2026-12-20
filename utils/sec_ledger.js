@@ -1,5 +1,5 @@
 'use strict';
-/* SECOPS-MANAGED:p3 */
+/* SECOPS-MANAGED:p4 */
 /**
  * utils/sec_ledger.js — سجل التدقيق (sec_audit_ledger): before_state/after_state لكل إجراء أمني/إداري.
  * أفضل جهد: لا يرمي أبداً ولا يعطّل المسار الأصلي. كتابة دفعات كل 3 ثوانٍ، ودمج الإجراءات المتكررة (60ث)، وسقف لكل قروب.
@@ -10,7 +10,7 @@ const MAX_STATE = 16384, COALESCE_MS = 60000, FLUSH_MS = 3000, BUF_MAX = 500, RA
 const REVERSIBLE = new Set(['settings_change', 'cfg_change', 'lock_change', 'warn', 'mute', 'ban']);
 const SAFE_CFG = Object.freeze({ gah_cfg: ['max_warns'], gax_cfg: ['slow_sec', 'quar_min', 'anti_bot', 'del_service'], gpc_cfg: ['raid_on', 'raid_limit'] });
 const LOCKS = Object.freeze(['sticker', 'gif', 'link', 'forward', 'photo', 'video', 'voice', 'poll', 'file', 'chat', 'invite', 'pin', 'info']);
-const _buf = [], _co = new Map(), _rate = new Map();
+const _buf = [], _co = new Map(), _rate = new Map(), _act = new Map();
 let _timers = null, dropped = 0;
 const warn = (m) => { try { const l = D.log(); (l.warn || l.info).call(l, '[SecLedger] ' + m); } catch (_) {} };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -20,6 +20,17 @@ function cleanState(o) {
   let s; try { s = JSON.stringify(o); } catch (_) { return { _truncated: true }; }
   return s.length > MAX_STATE ? { _truncated: true, keys: Object.keys(o).slice(0, 20) } : o;
 }
+// نفس الإجراء على نفس العضو خلال 5 ثوانٍ يُسجَّل مرة واحدة (التقاط الواجهة + السجل + مسار API)
+function dedupeMember(row) {
+  if (row.action_mode !== 'enforce' || row.target_id == null || !['mute', 'ban', 'kick'].includes(row.action_type)) return false;
+  const k = row.chat_id + '|' + row.target_id, h = _act.get(k);
+  if (h && row.created_at - h.at < 5000 && (h.row.action_type === row.action_type || (h.row.action_type === 'ban' && row.action_type === 'kick'))) return true;
+  _act.set(k, { row, at: row.created_at }); if (_act.size > 2000) _act.delete(_act.keys().next().value); return false;
+}
+function convertRecent(chatId, targetId, from, to) { // حظر يتبعه فك حظر فوراً = طرد (لا يُعاد ضمّه)
+  const h = _act.get(String(chatId) + '|' + targetId); if (!h || h.row.action_type !== from || D.now() - h.at > 5000 || h.row._f) return false;
+  h.row.action_type = to; h.row.after_state = { kind: 'member', status: 'left' }; return true;
+}
 function record(e) {
   try {
     const c = D.ctx().current(); if (c.suppress && !e.force) return false;
@@ -27,6 +38,7 @@ function record(e) {
       action_mode: e.action_mode || 'enforce', rule_key: e.rule_key || null, action_type: e.action_type, target_id: e.target_id != null ? e.target_id : null,
       reason: e.reason ? String(e.reason).slice(0, 300) : null, before_state: cleanState(e.before_state), after_state: cleanState(e.after_state), created_at: D.now() };
     if (!/^-?\d{1,20}$/.test(row.chat_id) || !row.action_type || !['enforce', 'shadow', 'undo'].includes(row.action_mode)) return false;
+    if (dedupeMember(row)) return false;
     if (e.coalesce) {
       const now = row.created_at, k = [row.chat_id, row.action_mode, row.rule_key, row.action_type, row.target_id].join('|'), hit = _co.get(k);
       if (hit && !hit.row._f && now - hit.at < COALESCE_MS) { hit.row.after_state = Object.assign({}, hit.row.after_state, { hits: ((hit.row.after_state || {}).hits || 1) + 1 }); return true; }
@@ -127,5 +139,5 @@ function start() {
   _timers.forEach(t => t.unref && t.unref()); return true;
 }
 const stop = () => { if (_timers) _timers.forEach(clearInterval); _timers = null; };
-module.exports = { REVERSIBLE, SAFE_CFG, LOCKS, record, flush, recordSettings, recordLock, recordCfg, recordViolation, recordLockDelete, recordFromLog,
-  recent, timeline, shadowCounts, cleanup, start, stop, _setDeps: (o) => Object.assign(D, o), _state: () => ({ buf: _buf.length, dropped }), _reset: () => { _buf.length = 0; _co.clear(); _rate.clear(); dropped = 0; } };
+module.exports = { convertRecent, REVERSIBLE, SAFE_CFG, LOCKS, record, flush, recordSettings, recordLock, recordCfg, recordViolation, recordLockDelete, recordFromLog,
+  recent, timeline, shadowCounts, cleanup, start, stop, _setDeps: (o) => Object.assign(D, o), _state: () => ({ buf: _buf.length, dropped }), _reset: () => { _buf.length = 0; _co.clear(); _rate.clear(); _act.clear(); dropped = 0; } };

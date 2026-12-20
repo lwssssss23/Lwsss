@@ -121,6 +121,7 @@ try {
       if (plan) _res = plan.result !== undefined ? plan.result : await _orig.call(this, plan.method, plan.payload, opts);
       else _res = await _orig.call(this, method, payload, opts);
       try { require('./utils/private_tools').record(method, plan ? plan.payload : payload, _res); } catch (_) {}
+      try { require('./utils/sec_tgwatch').observe(method, plan ? plan.payload : payload, _res); } catch (_) {} // SECOPS-P4:watch — يلتقط حظر/كتم الأوامر النصية للسجل
       return _res;
     }
     catch (e) {
