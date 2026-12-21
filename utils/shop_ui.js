@@ -129,7 +129,7 @@ function createShopUi(deps = {}) {
   }
   const prompt = (ctx, t) => ctx.reply(t + '\n(أو /cancel)').catch(() => {});
   async function wizardNext(ctx, st) {
-    const d = st.data || {}, set = s => state().setState(numUid(ctx), { type: 'shop_step_new', ...s });
+    const d = st.data || {}, set = s => state().setState(uidOf(ctx), { type: 'shop_step_new', ...s });
     if (!d.name) { await set({ step: 'name', data: d }); return prompt(ctx, '➕ <b>منتج جديد</b>\nاكتب اسم المنتج:'); }
     if (!d.emoji) { await set({ step: 'emoji', data: d }); return prompt(ctx, 'اكتب إيموجي المنتج (واحد):'); }
     if (d.price == null) { await set({ step: 'price', data: d }); return prompt(ctx, 'اكتب السعر (رقم صحيح):'); }
@@ -139,7 +139,7 @@ function createShopUi(deps = {}) {
     const k = EFFECTS[d.effect].kind;
     if (d.effect_value == null) { if (k === 'none') d.effect_value = 1; else if (k === 'instant') d.effect_value = 1; else { await set({ step: 'value', data: d }); return prompt(ctx, k === 'timed' ? 'كم ساعة يدوم التأثير لكل شراء؟ (مثلاً 24)' : 'كم وحدة تُمنح لكل شراء؟ (مثلاً 1)'); } }
     if (d.stock === undefined) { await set({ step: 'stock', data: d }); return prompt(ctx, 'اكتب المخزون (رقم، أو - لغير محدود):'); }
-    const r = await shop().createItem(d); await state().delState(numUid(ctx));
+    const r = await shop().createItem(d); await state().delState(uidOf(ctx));
     if (!r.ok) return ctx.reply('❌ ' + r.error).catch(() => {});
     return adminItem(ctx, r.id, '✅ أُضيف المنتج.');
   }
@@ -147,13 +147,13 @@ function createShopUi(deps = {}) {
     if (!st || !isStaff(ctx)) return false;
     const text = String(ctx.message && ctx.message.text != null ? ctx.message.text : '').trim();
     if (st.type === 'shop_step_edit') {
-      await state().delState(numUid(ctx)); const f = FIELDS[st.field]; if (!f || text.startsWith('/')) { await ctx.reply('❌ أُلغي التعديل.').catch(() => {}); return true; }
+      await state().delState(uidOf(ctx)); const f = FIELDS[st.field]; if (!f || text.startsWith('/')) { await ctx.reply('❌ أُلغي التعديل.').catch(() => {}); return true; }
       const patch = { [f[1]]: f[1] === 'description' && text === '-' ? '' : text };
       const r = await shop().updateItem(st.id, patch); if (!r.ok) { await ctx.reply('❌ ' + r.error).catch(() => {}); return true; }
       await adminItem(ctx, st.id, '✅ تم التحديث.'); return true;
     }
     if (st.type === 'shop_step_new') {
-      if (text.startsWith('/')) { await state().delState(numUid(ctx)); await ctx.reply('❌ أُلغيت إضافة المنتج.').catch(() => {}); return true; }
+      if (text.startsWith('/')) { await state().delState(uidOf(ctx)); await ctx.reply('❌ أُلغيت إضافة المنتج.').catch(() => {}); return true; }
       const d = { ...(st.data || {}) }, v = (f, val) => require('./shop').validateItem({ [f]: val }, true);
       const bad = e => ctx.reply('❌ ' + e).catch(() => {});
       if (st.step === 'name') { const x = v('name', text); if (!x.ok) { await bad(x.error); return true; } d.name = x.value.name; }
@@ -180,11 +180,11 @@ function createShopUi(deps = {}) {
         else if ((x = /^l_(\d{1,4})$/.exec(a))) await adminList(ctx, Number(x[1]));
         else if ((x = /^i_(\d{1,9})$/.exec(a))) await adminItem(ctx, Number(x[1]));
         else if ((x = /^t_(\d{1,9})$/.exec(a))) { const r = await shop().getItem(Number(x[1])); if (r) await shop().updateItem(r.item.id, { active: !r.item.active }); await adminItem(ctx, Number(x[1]), r ? (r.item.active ? '⚪ أُوقف المنتج.' : '🟢 فُعِّل المنتج.') : undefined); }
-        else if ((x = /^e_(\d{1,9})_(name|price|stock|disc|limit|desc)$/.exec(a))) { await state().setState(numUid(ctx), { type: 'shop_step_edit', id: Number(x[1]), field: x[2] }); await prompt(ctx, '✏️ اكتب ' + FIELDS[x[2]][0] + ':'); }
+        else if ((x = /^e_(\d{1,9})_(name|price|stock|disc|limit|desc)$/.exec(a))) { await state().setState(uidOf(ctx), { type: 'shop_step_edit', id: Number(x[1]), field: x[2] }); await prompt(ctx, '✏️ اكتب ' + FIELDS[x[2]][0] + ':'); }
         else if (a === 'n') await wizardNext(ctx, { data: {} });
-        else if ((x = /^nc_(\w+)$/.exec(a))) { const st = await state().getStateAsync(numUid(ctx)); if (st && st.type === 'shop_step_new' && CATEGORIES[x[1]]) await wizardNext(ctx, { data: { ...st.data, category: x[1] } }); else await ctx.reply(EXP_MSG).catch(() => {}); }
-        else if ((x = /^ne_(\w+)$/.exec(a))) { const st = await state().getStateAsync(numUid(ctx)); if (st && st.type === 'shop_step_new' && EFFECTS[x[1]]) await wizardNext(ctx, { data: { ...st.data, effect: x[1] } }); else await ctx.reply(EXP_MSG).catch(() => {}); }
-        else if (a === 'x') { await state().delState(numUid(ctx)); await adminHome(ctx); }
+        else if ((x = /^nc_(\w+)$/.exec(a))) { const st = await state().getStateAsync(uidOf(ctx)); if (st && st.type === 'shop_step_new' && CATEGORIES[x[1]]) await wizardNext(ctx, { data: { ...st.data, category: x[1] } }); else await ctx.reply(EXP_MSG).catch(() => {}); }
+        else if ((x = /^ne_(\w+)$/.exec(a))) { const st = await state().getStateAsync(uidOf(ctx)); if (st && st.type === 'shop_step_new' && EFFECTS[x[1]]) await wizardNext(ctx, { data: { ...st.data, effect: x[1] } }); else await ctx.reply(EXP_MSG).catch(() => {}); }
+        else if (a === 'x') { await state().delState(uidOf(ctx)); await adminHome(ctx); }
         else if ((x = /^r_(0|1|7|30)$/.exec(a))) await adminReport(ctx, Number(x[1]));
         return true;
       }

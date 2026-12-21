@@ -397,7 +397,7 @@ module.exports.registerMessages = function(bot, deps) {
       if (isDupMsg(_tid)) return;
       const uid = ctx.uid;
       const _sm = require('../utils/stateManager');
-      const s = await (_sm.getStateAsync || _sm.getState)(uid).catch(()=>null);
+      const s = await (_sm.getStateAsync || _sm.getState)(String(uid)).catch(()=>null);
       if (!s) return;
       const txt = ctx.message.text.trim();
 
