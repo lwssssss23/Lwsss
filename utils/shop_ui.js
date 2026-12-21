@@ -14,6 +14,7 @@ const ts = v => (v instanceof Date ? v.getTime() : typeof v === 'number' ? v : n
 const fmtAt = v => { const t = ts(v); return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '—'; };
 const ROWS_PER_PAGE = 5;
 const FIELDS = { name: ['الاسم', 'name'], price: ['السعر (رقم صحيح)', 'price'], stock: ['المخزون (رقم، أو - لغير محدود)', 'stock'], disc: ['الخصم % (0–90)', 'discount_pct'], limit: ['حدّ الشراء لكل مستخدم (رقم، أو - لإلغائه)', 'per_user_limit'], desc: ['الوصف (أو - لمسحه)', 'description'] };
+const EXP_MSG = '⌛ انتهت صلاحية هذه الخطوة (ربما أُعيد تشغيل البوت). ابدأ إضافة المنتج من جديد.';
 const REASONS = {
   not_found: '❌ المنتج غير موجود.', inactive: '❌ المنتج غير متاح الآن.', bad_qty: '❌ كمية غير صالحة.', no_account: '🏦 لا تملك حساباً بنكياً — افتح حساباً من البنك أولاً.',
   frozen: '🚫 حسابك البنكي مجمَّد.', error: '⚠️ حدث خطأ أثناء الشراء. لم يُخصم شيء — حاول بعد قليل.',
@@ -181,8 +182,8 @@ function createShopUi(deps = {}) {
         else if ((x = /^t_(\d{1,9})$/.exec(a))) { const r = await shop().getItem(Number(x[1])); if (r) await shop().updateItem(r.item.id, { active: !r.item.active }); await adminItem(ctx, Number(x[1]), r ? (r.item.active ? '⚪ أُوقف المنتج.' : '🟢 فُعِّل المنتج.') : undefined); }
         else if ((x = /^e_(\d{1,9})_(name|price|stock|disc|limit|desc)$/.exec(a))) { await state().setState(numUid(ctx), { type: 'shop_step_edit', id: Number(x[1]), field: x[2] }); await prompt(ctx, '✏️ اكتب ' + FIELDS[x[2]][0] + ':'); }
         else if (a === 'n') await wizardNext(ctx, { data: {} });
-        else if ((x = /^nc_(\w+)$/.exec(a))) { const st = await state().getStateAsync(numUid(ctx)); if (st && st.type === 'shop_step_new' && CATEGORIES[x[1]]) await wizardNext(ctx, { data: { ...st.data, category: x[1] } }); }
-        else if ((x = /^ne_(\w+)$/.exec(a))) { const st = await state().getStateAsync(numUid(ctx)); if (st && st.type === 'shop_step_new' && EFFECTS[x[1]]) await wizardNext(ctx, { data: { ...st.data, effect: x[1] } }); }
+        else if ((x = /^nc_(\w+)$/.exec(a))) { const st = await state().getStateAsync(numUid(ctx)); if (st && st.type === 'shop_step_new' && CATEGORIES[x[1]]) await wizardNext(ctx, { data: { ...st.data, category: x[1] } }); else await ctx.reply(EXP_MSG).catch(() => {}); }
+        else if ((x = /^ne_(\w+)$/.exec(a))) { const st = await state().getStateAsync(numUid(ctx)); if (st && st.type === 'shop_step_new' && EFFECTS[x[1]]) await wizardNext(ctx, { data: { ...st.data, effect: x[1] } }); else await ctx.reply(EXP_MSG).catch(() => {}); }
         else if (a === 'x') { await state().delState(numUid(ctx)); await adminHome(ctx); }
         else if ((x = /^r_(0|1|7|30)$/.exec(a))) await adminReport(ctx, Number(x[1]));
         return true;
