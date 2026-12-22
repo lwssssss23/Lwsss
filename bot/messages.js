@@ -402,6 +402,7 @@ module.exports.registerMessages = function(bot, deps) {
       const txt = ctx.message.text.trim();
 
       // ── المتجر (إدارة المنتجات): خطوات النص (utils/shop_ui.js) ──
+      if (s?.type === 'mb_add_question') { const h = await require('../handlers/million_battle').handleOwnerState(ctx, s).catch(() => false); if (h) return; } // SECOPS-BTN:mbstate
       if (s?.type?.startsWith('shop_step')) {
         const handled = await require('../utils/shop_ui').handleText(ctx, s).catch(() => false);
         if (handled) return;

@@ -194,7 +194,7 @@ async function showProfile(ctx) {
   text+='⬇️ التحميلات: *'+dlCount+'*\n⭐ المفضلة: *'+favCount+'*';
   if(lastFile)text+='\n📄 آخر ملف: *'+escMd(lastFile.title)+'*';
   text+='\n🌍 اللغة: *'+(lang==='ar'?'العربية 🇩🇿':'English 🇬🇧')+'*';
-  var rows=[[btn(lang==='ar'?'Switch to English 🇬🇧':'التبديل للعربية 🇩🇿','lang_'+(lang==='ar'?'en':'ar'))],[btn('📊 تقدمي في تخصصي','progress'),btn('🎯 موصى به','recommended')],back('main_menu')];
+  var rows=[[btn('📊 تقدمي في تخصصي','progress'),btn('🎯 موصى به','recommended')],back('main_menu')];
   return eos(ctx,text,{parse_mode:'Markdown',...build(rows)});
 }
 

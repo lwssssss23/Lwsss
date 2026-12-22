@@ -184,7 +184,8 @@ function buildBroadcastReport(stats, title = 'بث') {
 // ══════════════════════════════════════════════════════════
 // 📋 معاينة الرسالة قبل الإرسال
 // ══════════════════════════════════════════════════════════
-async function previewBroadcast(ctx, text, buttons = null) {
+async function previewBroadcast(ctx, text, buttons = null, broadcastOpts = {}) {
+  await require('./stateManager').setState(ctx.uid, { type: 'bcast_pending', text, buttons, opts: broadcastOpts }); // SECOPS-BTN:bcast-state
   const extra = {
     parse_mode:   'Markdown',
     reply_markup: buttons
@@ -223,7 +224,22 @@ async function getGroupsBroadcastStats() {
 // ══════════════════════════════════════════════════════════
 // Exports
 // ══════════════════════════════════════════════════════════
+async function handleBcastConfirm(ctx) { // SECOPS-BTN:bcast-confirm
+  const st = await require('./stateManager').getStateAsync(ctx.uid).catch(() => null);
+  if (!st || st.type !== 'bcast_pending') return ctx.answerCbQuery('⌛ انتهت صلاحية هذه المعاينة. أعد المحاولة.', { show_alert: true }).catch(() => {});
+  await require('./stateManager').delState(ctx.uid);
+  await ctx.editMessageText('⏳ جارٍ الإرسال...').catch(() => {});
+  try {
+    const r = await broadcastToGroups(global.__bot, Object.assign({ text: st.text, buttons: st.buttons }, st.opts || {}));
+    await ctx.reply('✅ أُرسلت إلى ' + (r.sent || 0) + ' قروب' + ((r.fail || r.fatal) ? ' (فشل: ' + ((r.fail||0)+(r.fatal||0)) + ')' : '') + '.').catch(() => {});
+  } catch (e) { await ctx.reply('❌ فشل الإرسال: ' + e.message).catch(() => {}); }
+}
+async function handleBcastCancel(ctx) { // SECOPS-BTN:bcast-cancel
+  await require('./stateManager').delState(ctx.uid);
+  await ctx.editMessageText('❌ أُلغي البث.').catch(() => {});
+}
 module.exports = {
+  handleBcastConfirm, handleBcastCancel,
   broadcastToGroups,
   buildBroadcastText,
   buildBroadcastReport,

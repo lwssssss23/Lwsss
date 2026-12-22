@@ -86,6 +86,15 @@ module.exports.registerCallbacks = function(bot, deps) {
 
   // ── Exact matches ──
   const exactR = new Map([
+    ['favs', ctx => userH.showFavorites(ctx)], // SECOPS-BTN:favs — كانت زراً بلا وجهة
+    ['leaderboard', ctx => require('../handlers/profile').showLeaderboard(ctx)], // SECOPS-BTN:leaderboard
+    ['bcast_confirm', ctx => require('../utils/groupBroadcast').handleBcastConfirm(ctx)], // SECOPS-BTN:bcast
+    ['bcast_cancel', ctx => require('../utils/groupBroadcast').handleBcastCancel(ctx)],
+    ['manage', ctx => manage.handleCallback(ctx, 'manage')], // SECOPS-BTN:adminmenu — أزرار /admin الأولى لم تكن موجَّهة
+    ['manage_analytics', ctx => manage.handleCallback(ctx, 'manage_analytics')],
+    ['manage_settings', ctx => manage.handleCallback(ctx, 'manage_settings')],
+    ['manage_users_0', ctx => manage.handleCallback(ctx, 'manage_users_0')],
+
     ['bundle_search_prompt', async ctx => {
       await require('../utils/stateManager').setState(ctx.uid, { type: 'bundle_search' });
       return ctx.reply('🔍 اكتب اسم الحزمة للبحث:').catch(err => { require('../utils/logger').debug("[silent]", err.message); });
@@ -540,6 +549,32 @@ module.exports.registerCallbacks = function(bot, deps) {
         return ctx.editMessageText('✅ خرجت من القروب ' + chatId).catch(() => ctx.reply('✅ تم الخروج.').catch(err => { require('../utils/logger').debug("[silent]", err.message); }));
       } catch(e) { ctx.answerCbQuery('❌ ' + e.message, { show_alert: true }).catch(err => { require('../utils/logger').debug("[silent]", err.message); }); }
     }},
+    { p: 'gpro_',       fn: async (ctx, d) => {
+      const m = /^gpro_(protect|punish|members|logs_clear|logs|bl_del|bl|stats|cfg|tog|main)_(.+)$/.exec(d);
+      if (!m) return; const [, action, rest] = m; ctx.answerCbQuery().catch(() => {});
+      const gp = require('../handlers/group_pro'), db = require('../database/db');
+      try {
+        let panel;
+        if (action === 'protect') panel = await gp.buildProtectPanel(rest);
+        else if (action === 'punish') panel = await gp.buildPunishPanel(rest);
+        else if (action === 'members') panel = await gp.buildMembersPanel(rest);
+        else if (action === 'bl') panel = await gp.buildBlacklistPanel(rest);
+        else if (action === 'stats') panel = await gp.buildStatsPanel(rest);
+        else if (action === 'cfg') panel = await gp.buildConfigPanel(rest);
+        else if (action === 'main') panel = await gp.showMainPanel(ctx, rest);
+        else if (action === 'logs') { const p2 = rest.split('_'); panel = await gp.buildLogsPanel(ctx, p2[0], parseInt(p2[1]) || 0); }
+        else if (action === 'logs_clear') { await db.run('DELETE FROM grp_logs WHERE chat_id=$1', [rest]); panel = await gp.showMainPanel(ctx, rest); }
+        else if (action === 'bl_del') { const p2 = rest.split('_'); await db.run('DELETE FROM grp_blacklist_words WHERE id=$1 AND chat_id=$2', [p2[0], p2[1]]); panel = await gp.buildBlacklistPanel(p2[1]); }
+        else if (action === 'tog') { const us = rest.lastIndexOf('_'), key = rest.slice(0, us), chatId = rest.slice(us + 1); await gp.toggleSetting(chatId, key); panel = await gp.buildProtectPanel(chatId); }
+        if (panel) await ctx.editMessageText(panel.txt, { parse_mode: 'Markdown', reply_markup: { inline_keyboard: panel.kb } }).catch(() => ctx.reply(panel.txt, { parse_mode: 'Markdown', reply_markup: { inline_keyboard: panel.kb } }).catch(() => {}));
+      } catch (e) { require('../utils/logger').error('[gpro]', e.message); ctx.answerCbQuery('⚠️ خطأ مؤقت').catch(() => {}); }
+    } }, // SECOPS-BTN:gpro — لوحة الحماية القديمة (group_pro.js) لم تكن موجَّهة إطلاقاً
+    { p: 'sch_',        fn: (ctx, d) => require('../handlers/group_schedule').handleQuickCallback(ctx, d) }, // SECOPS-BTN:sch
+    { p: 'gf_setaction_', fn: (ctx, d) => require('../handlers/group_filters').handleFilterCallback(ctx, d) }, // SECOPS-BTN:gf
+    { p: 'mb_add_q',    fn: (ctx, d) => require('../handlers/million_battle').handleOwnerCallback(ctx, d) }, // SECOPS-BTN:mb
+    { p: 'mb_del_q',    fn: (ctx, d) => require('../handlers/million_battle').handleOwnerCallback(ctx, d) },
+    { p: 'smart_fix_',  fn: (ctx, d) => require('../handlers/owner_tools').fixSmartPath(ctx, d) }, // SECOPS-BTN:smartfix
+    { p: 'dl_bundle_',  fn: (ctx, d) => { const p = d.replace('dl_bundle_', '').split('_'); return require('../handlers/browse').sendBundle(ctx, p[0], p[1], p[2], p[3], p[4], p[5]); } }, // SECOPS-BTN:dlbundle
     { p: 'mg_',         fn: async (ctx, d) => { if (!ctx.isAdmin && !ctx.isOwner) return ctx.answerCbQuery('🚫', { show_alert: true }).catch(err => { require('../utils/logger').debug("[silent]", err.message); }); return manage.handleCallback(ctx, d); }},
   ];
 
@@ -1432,6 +1467,7 @@ module.exports.registerCallbacks = function(bot, deps) {
         }
       }
         const _grpOk = data.startsWith('grp_') || data.startsWith('del_channel_')
+          || data.startsWith('sch_') || data.startsWith('gf_setaction_') // SECOPS-BTN:grpOk
           || data.startsWith('poll_') // [تعديل] تفعيل أزرار التصويت (poll_system.js) داخل القروب
           || data.startsWith('gs_') || data.startsWith('grp_unban_')
           || data.startsWith('grp_unmute_') || data === 'check_subscription'
