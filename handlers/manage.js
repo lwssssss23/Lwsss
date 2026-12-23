@@ -998,6 +998,14 @@ async function handleCallback(ctx,data){
   }
 if(data==='mg_auto_replies') return showAutoReplies(ctx);
   if(data==='mg_games_settings') return showGamesSettings(ctx);
+  if(data==='mg_million_q') return showMillionQPanel(ctx); // MQFIX: لم تكن موجَّهة إطلاقاً
+  if(data.startsWith('mg_mq_list_')) return showMillionQList(ctx, parseInt(data.slice(11))||1);
+  if(data==='mg_mq_add') return startMillionQAdd(ctx);
+  if(data.startsWith('mg_mq_delid_')) { // MQFIX: حذف بلمسة واحدة من نفس القائمة، بدل كتابة رقم السؤال يدوياً
+    const p = data.slice(12).split('_'); const id = p[0], page = parseInt(p[1])||1;
+    await require('../database/db').run('UPDATE million_questions SET is_active=0 WHERE id=$1', [id]).catch(()=>{});
+    return showMillionQList(ctx, page);
+  }
   if(data.startsWith('mg_gs_')) {
     const key = data.replace('mg_gs_','');
     const val = await require('../database/db').get('SELECT value FROM settings WHERE key=$1',[key]).catch(()=>null);
@@ -1655,8 +1663,7 @@ async function showMillionQPanel(ctx) {
   const txt = `🎯 *إدارة أسئلة المليون*\n\n📊 إجمالي نشط: ${total}${stats}\n\n💡 اختر:`;
   const kb = [
     [{ text: '📋 قائمة الأسئلة', callback_data: 'mg_mq_list_1' }],
-    [{ text: '➕ إضافة سؤال',    callback_data: 'mg_mq_add'    },
-     { text: '🗑 حذف سؤال',      callback_data: 'mg_mq_del'    }],
+    [{ text: '➕ إضافة سؤال',    callback_data: 'mg_mq_add'    }],
     [{ text: '◀️ رجوع',           callback_data: 'mg_settings'  }],
   ];
   await ctx.editMessageText(txt, { parse_mode:'Markdown', reply_markup:{ inline_keyboard: kb }}).catch(()=>
@@ -1669,23 +1676,24 @@ async function showMillionQList(ctx, page) {
   const { all: dbAll } = require('../database/db');
   const PER = 8, offset = (page-1)*PER;
   const rows = await dbAll(
-    "SELECT id,question,correct,difficulty,is_active FROM million_questions ORDER BY id DESC LIMIT $1 OFFSET $2",
+    "SELECT id,text,correct,difficulty,is_active FROM million_questions ORDER BY id DESC LIMIT $1 OFFSET $2",
     [PER+1, offset]
   ).catch(()=>[]);
   const hasNext = rows.length > PER;
   const items = rows.slice(0, PER);
   if (!items.length) return ctx.answerCbQuery('لا توجد أسئلة.', { show_alert:true }).catch(()=>{});
   const de = { easy:'🟢', medium:'🟡', hard:'🔴' };
-  let txt = `📋 *أسئلة المليون* — صفحة ${page}\n\n`;
+  let txt = `📋 *أسئلة المليون* — صفحة ${page}\nاضغط 🗑 بجانب أي سؤال لحذفه مباشرة.\n\n`;
+  const kb = [];
   for (const q of items) {
     const st = q.is_active ? '✅' : '❌';
-    const qt = q.question.length > 45 ? q.question.slice(0,42)+'...' : q.question;
+    const qt = q.text.length > 32 ? q.text.slice(0,29)+'...' : q.text;
     txt += `${st}${de[q.difficulty]||'⚪'} \[${q.id}\] ${qt}\n`;
+    kb.push([{ text: '🗑 حذف #' + q.id + '  ' + qt, callback_data: 'mg_mq_delid_' + q.id + '_' + page }]);
   }
   const nav = [];
   if (page > 1)  nav.push({ text:'◀️', callback_data:'mg_mq_list_'+(page-1) });
   if (hasNext)   nav.push({ text:'▶️', callback_data:'mg_mq_list_'+(page+1) });
-  const kb = [];
   if (nav.length) kb.push(nav);
   kb.push([{ text:'◀️ رجوع', callback_data:'mg_million_q' }]);
   await ctx.editMessageText(txt, { parse_mode:'Markdown', reply_markup:{ inline_keyboard: kb }}).catch(()=>
@@ -1695,7 +1703,7 @@ async function showMillionQList(ctx, page) {
 
 async function startMillionQAdd(ctx) {
   const { setState } = require('../utils/stateManager');
-  await setState(String(ctx.uid || ctx.from?.id), { type:'mq_wizard_q' });
+  await setState(ctx.uid || ctx.from?.id, { type:'mq_wizard_q' });
   await ctx.reply(
     '➕ *إضافة سؤال — الخطوة 1/6*\n\n❓ أرسل نص السؤال:',
     { parse_mode:'Markdown', reply_markup:{ inline_keyboard:[[{ text:'❌ إلغاء', callback_data:'mg_million_q' }]] }}
