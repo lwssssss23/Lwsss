@@ -20,6 +20,7 @@ const P = require('../utils/campaign_publish_plan');
 const PUI = require('../utils/campaign_publish_ui');
 const { toInfo } = require('./campaign_destinations');
 const { MAX_TARGETS } = require('../database/campaign_publish_db');
+const IX = require('../utils/campaign_interact_cfg');
 
 const PUB_ACTS = new Set(['pu', 'pl', 'pt', 'pa', 'pn', 'pg', 'pp', 'pc', 'pb', 'ph', 'pr']);
 const PACE_MS = 1100;                  // بين وجهة وأخرى
@@ -30,7 +31,7 @@ const PROGRESS_EVERY_MS = 3000;
 const PREPARE_COOLDOWN_MS = 3000;
 const SELECTION_TTL_MS = 30 * 60 * 1000;
 const MAX_PREVIEWS = 3;
-const SEND_METHODS = new Set(['sendMessage', 'sendMediaGroup', 'sendPhoto', 'sendVideo', 'sendDocument', 'sendAnimation', 'sendAudio']);
+const SEND_METHODS = new Set(['sendMessage', 'sendPoll', 'sendMediaGroup', 'sendPhoto', 'sendVideo', 'sendDocument', 'sendAnimation', 'sendAudio']);
 const GENERIC_ERROR = 'حدث خطأ غير متوقع. حاول مرة أخرى.';
 
 const errCode = (e) => {
@@ -65,6 +66,7 @@ async function sendStep(tg, chatId, step, { raw = false } = {}) {
   if (!SEND_METHODS.has(step.method)) throw new Error('campaign_publish: طريقة إرسال غير مسموحة: ' + step.method);
   let markup;
   if (step.markup) { markup = { inline_keyboard: step.markup.inline_keyboard }; if (raw) K.markRaw(markup); }
+  if (step.method === 'sendPoll') return [await tg.callApi('sendPoll', { chat_id: chatId, question: step.poll.question, options: step.poll.options.map((t) => ({ text: t })), is_anonymous: step.poll.is_anonymous, allows_multiple_answers: step.poll.allows_multiple_answers })];
   if (step.method === 'sendMessage') return [await tg.sendMessage(chatId, step.text, { parse_mode: 'HTML', ...(markup ? { reply_markup: markup } : {}) })];
   if (step.method === 'sendMediaGroup') { const r = await tg.sendMediaGroup(chatId, step.media); return Array.isArray(r) ? r : [r]; }
   return [await tg[step.method](chatId, step.fileId, { ...(step.caption ? { caption: step.caption, parse_mode: 'HTML' } : {}), ...(markup ? { reply_markup: markup } : {}) })];
@@ -73,6 +75,7 @@ async function sendStep(tg, chatId, step, { raw = false } = {}) {
 function createPublisher(deps = {}) {
   const cdb = deps.cdb || require('../database/campaign_db');
   const pdb = deps.pdb || require('../database/campaign_publish_db');
+  const ixdb = deps.ixdb || require('../database/campaign_interact_db');
   const log = deps.log || logger;
   const h = deps.helpers || {};                                   // { show, toast, authorize, botUsername, dest, openCampaign }
   const now = deps.now || Date.now;
@@ -112,6 +115,7 @@ function createPublisher(deps = {}) {
   async function loadCampaign(uid, cid) {
     const f = await cdb.getFull(uid, cid); if (!f.ok) return f;
     const { campaign, buttons, media } = f.data;
+    if (buttons.some((b) => IX.isInteractive(b.kind))) { const cfgs = await ixdb.configsFor(uid, cid, buttons); if (cfgs.ok) for (const b of buttons) if (cfgs.data.has(b.id)) b.cfg = cfgs.data.get(b.id); }
     const problems = [...new Set([...cdb.validateReadiness(f.data), ...K.checkKeyboardLimits(buttons), ...P.planProblems({ campaign, buttons, media })])];
     return { ok: true, full: f.data, problems, reqs: P.requirements({ campaign, buttons, media }) };
   }
@@ -312,7 +316,7 @@ function createPublisher(deps = {}) {
         for (const m of msgs) {
           const mid = m && m.message_id;
           if (Number.isSafeInteger(mid) && mid > 0) {
-            const r = await pdb.addMessage(uid, target.id, { messageId: mid, role: step.role, bodyKind: step.body }).catch((e) => ({ ok: false, message: e && e.message }));
+            const r = await (step.role === 'poll' ? ixdb.addPollMessage(uid, target.id, { buttonId: step.buttonId, messageId: mid }) : pdb.addMessage(uid, target.id, { messageId: mid, role: step.role, bodyKind: step.body })).catch((e) => ({ ok: false, message: e && e.message }));
             if (!r.ok) log.error('[CampaignPublish] تعذّر تسجيل معرّف رسالة منشورة: ' + (r.message || r.code));
           }
         }

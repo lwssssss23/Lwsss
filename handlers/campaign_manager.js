@@ -17,6 +17,7 @@ const K = require('../utils/campaign_kb');
 const { createDestinations, DEST_ACTS } = require('./campaign_destinations');
 const { createPublisher, PUB_ACTS } = require('./campaign_publish');
 const { createManage, MG_ACTS } = require('./campaign_manage');
+const { createInteract, IX_ACTS } = require('./campaign_interact');
 
 const PENDING_TTL_MS = 30 * 60 * 1000;
 const SUMMARY_DELAY_MS = 900;
@@ -92,6 +93,7 @@ function createManager(deps = {}) {
   }
   async function buttonPageFor(uid, cid, bid) {
     const f = await cdb.getFull(uid, cid); if (!f.ok) return f;
+    await interact.annotate(uid, cid, f.data.buttons);
     const button = f.data.buttons.find((x) => x.id === bid);
     if (!button) return { ok: false, code: 'not_found', message: 'الزر غير موجود.' };
     let stats = null;
@@ -117,7 +119,8 @@ function createManager(deps = {}) {
   // النشر (المرحلة 5): يعيد فتح صفحة الحملة عند «رجوع للتعديل».
   async function openCampaign(ctx, uid, cid) { const r = await campaignPageFor(uid, cid); return r.ok ? show(ctx, r.page) : notFoundBack(ctx, r); }
   const pub = createPublisher({ cdb, log, helpers: { show, toast, authorize, botUsername, dest, openCampaign }, ...(deps.pub || {}) });
-  const manage = createManage({ cdb, log, helpers: { show, toast, authorize, botUsername, openCampaign, openButton: (ctx, uid, cid, bid) => showButton(ctx, uid, cid, bid), pub }, ...(deps.manage || {}) });   // إدارة الحملات والمنشورات (المرحلة 6)
+  const interact = createInteract({ cdb, log, helpers: { show, toast, authorize, setPending, clearPending }, ...(deps.interact || {}) });   // التفاعلات (المرحلة 7)
+  const manage = createManage({ cdb, log, helpers: { show, toast, authorize, botUsername, openCampaign, openButton: (ctx, uid, cid, bid) => showButton(ctx, uid, cid, bid), pub, deletePolls: (ctx, uid, tid, chatId) => interact.deletePolls(ctx, uid, tid, chatId) }, ...(deps.manage || {}) });   // إدارة الحملات والمنشورات (المرحلة 6)
 
   // ── الأمر ──
   async function command(ctx, next) {
@@ -151,6 +154,7 @@ function createManager(deps = {}) {
       if (DEST_ACTS.has(act)) { await ctx.answerCbQuery().catch(() => {}); return await dest.handleCallback(ctx, uid, act, parts.slice(2)); }
       if (PUB_ACTS.has(act)) return await pub.handleCallback(ctx, uid, act, parts.slice(2));   // يجيب عن الـcallback بنفسه (رسائل الخطأ تظهر)
       if (MG_ACTS.has(act)) return await manage.handleCallback(ctx, uid, act, parts.slice(2));
+      if (IX_ACTS.has(act)) return await interact.handleCallback(ctx, uid, act, parts.slice(2));
 
       // ما بعده يحتاج معرّف حملة صالحاً
       if (!id) { await toast(ctx, 'طلب غير صالح'); return; }
@@ -219,6 +223,7 @@ function createManager(deps = {}) {
   // ── الأزرار ──
   async function showButtonsList(ctx, uid, cid, note) {
     const f = await cdb.getFull(uid, cid); if (!f.ok) return notFoundBack(ctx, f);
+    await interact.annotate(uid, cid, f.data.buttons);
     if (note) await toast(ctx, note, true);
     return show(ctx, UI.buttonsPage({ campaign: f.data.campaign, buttons: f.data.buttons, media: f.data.media, max: cdb.LIMITS.BUTTONS }));
   }
@@ -330,6 +335,7 @@ function createManager(deps = {}) {
   async function handleInput(ctx, p) {
     const uid = ctx.from.id, m = ctx.message;
     if (p.kind === 'dadd') return dest.handleInput(ctx, p);
+    if (p.kind === 'ixq' || p.kind === 'ixa') return interact.handleInput(ctx, p);
     if (p.kind === 'name') {
       if (typeof m.text !== 'string' || !m.text.trim()) { await ctx.reply('أرسل الاسم نصاً.'); return; }
       const r = p.id ? await cdb.updateCampaign(uid, p.id, { name: m.text }) : await cdb.createCampaign(uid, { name: m.text });
@@ -409,7 +415,7 @@ function createManager(deps = {}) {
     bot.use(middleware());
     bot.command(['campaigns', 'حملات'], command);
   }
-  return { authorize, command, handleCallback, middleware, register, pending, preview, botUsername, dest, pub, manage, _internals: { handleInput } };
+  return { authorize, command, handleCallback, middleware, register, pending, preview, botUsername, dest, pub, manage, interact, _internals: { handleInput } };
 }
 
 const defaultManager = createManager();

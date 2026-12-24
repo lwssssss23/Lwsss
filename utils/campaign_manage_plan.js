@@ -16,6 +16,7 @@ const DELETE_WINDOW_MS = 48 * 3600 * 1000 - 5 * 60 * 1000;
 function expectedMessages(steps) {
   const out = [];
   for (const s of steps || []) {
+    if (s.role === 'poll') continue;                    // الاستطلاعات رسائل مستقلة لها جدولها (campaign_poll_messages) ولا تُعدَّل
     if (s.method === 'sendMediaGroup') s.media.forEach((m, i) => out.push({ role: 'album', body: 'media', step: s, index: i }));
     else out.push({ role: s.role, body: s.body, step: s, index: 0 });
   }

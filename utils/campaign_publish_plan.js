@@ -17,6 +17,7 @@
 const T = require('./campaign_text');
 const K = require('./campaign_kb');
 const D = require('./campaign_dest');
+const IX = require('./campaign_interact_cfg');
 
 // تصنيف الوسيط إلى (إعداد الوجهة، صلاحية البوت). animation يُعامَل فيديو (غير موثّق: صلاحية الإرسال المفصّلة للـGIF).
 const MEDIA_REQ = Object.freeze({
@@ -27,11 +28,14 @@ const MEDIA_REQ = Object.freeze({
   audio: { setting: 'allow_file', perm: 'audio', label: 'الملفات الصوتية' },
 });
 const TEXT_REQ = Object.freeze({ setting: 'allow_text', perm: 'text', label: 'النص' });
+const IX_CB_REQ = Object.freeze({ setting: 'allow_interactive', perm: 'text', label: 'التفاعلي' });
+const IX_POLL_REQ = Object.freeze({ setting: 'allow_interactive', perm: 'poll', label: 'الاستطلاعات' });
 const ROW_CAP = Object.freeze({ MIN: D.KB_PER_ROW.MIN, MAX: D.KB_PER_ROW.MAX });
 
 const isPostMedia = (m) => m && (m.button_id === null || m.button_id === undefined);
 const postMedia = (media) => [...(media || [])].filter(isPostMedia).sort((a, b) => a.position - b.position || a.id - b.id);
-const visibleButtons = (buttons) => (buttons || []).filter((b) => Number(b.enabled) === 1 && K.VISIBLE_KINDS.includes(b.kind));
+const visibleButtons = (buttons) => (buttons || []).filter((b) => Number(b.enabled) === 1 && (K.VISIBLE_KINDS.includes(b.kind) || IX.isCallbackKind(b.kind)));
+const interactiveButtons = (buttons) => (buttons || []).filter((b) => Number(b.enabled) === 1 && IX.isInteractive(b.kind));
 
 /** شكل المنشور: text | single | album. */
 function layoutOf(media) { const n = postMedia(media).length; return n === 0 ? 'text' : n === 1 ? 'single' : 'album'; }
@@ -43,6 +47,9 @@ function requirements({ campaign, buttons, media }) {
   for (const x of m) { const r = MEDIA_REQ[x.kind]; if (r) add(r); }
   const hasKb = visibleButtons(buttons).length > 0; const after = T.composePost(campaign).afterText;
   if (layout === 'text' || (layout === 'album' && hasKb) || after) add(TEXT_REQ);
+  const ixb = interactiveButtons(buttons);
+  if (ixb.some((b) => IX.isCallbackKind(b.kind))) add(IX_CB_REQ);
+  if (ixb.some((b) => b.kind === 'poll')) add(IX_POLL_REQ);
   return [...reqs.values()];
 }
 
@@ -55,6 +62,9 @@ function planProblems({ campaign, buttons, media }) {
   if (layout === 'album' && hasKb && text && T.visibleLength(text) > T.TG_LIMITS.TEXT) problems.push('نص المنشور أطول من ' + T.TG_LIMITS.TEXT + ' حرفاً.');
   if (layout !== 'text' && !(layout === 'album' && hasKb) && text && T.visibleLength(text) > T.TG_LIMITS.CAPTION) problems.push('نص المنشور أطول من حد تعليق الوسيط (' + T.TG_LIMITS.CAPTION + ' حرفاً).');
   if (layout === 'text' && text && T.visibleLength(text) > T.TG_LIMITS.TEXT) problems.push('نص المنشور أطول من ' + T.TG_LIMITS.TEXT + ' حرفاً.');
+  for (const b of interactiveButtons(buttons)) problems.push(...IX.problems(b.kind, b.cfg, b.label));
+  const cbTotal = visibleButtons(buttons).reduce((n, b) => n + (IX.isCallbackKind(b.kind) && b.cfg && b.cfg.o ? b.cfg.o.length : 1), 0);
+  if (cbTotal > K.KB_LIMITS.TOTAL) problems.push('عدد أزرار المنشور (' + cbTotal + ') أكبر من الحد ' + K.KB_LIMITS.TOTAL + '.');
   return problems;
 }
 
@@ -83,8 +93,25 @@ function splitRows(rows, perRow) {
 
 /** لوحة المنشور لوجهة: أزرار التسليم تصير روابط عميقة (tokenFor) والروابط كما هي؛ مقسومة بحسب أزرار الصف. */
 function buildKeyboard(buttons, opts = {}) {
-  const base = K.buildInlineKeyboard(buttons, { tokenFor: opts.tokenFor, deepLink: opts.deepLink });
-  return { inline_keyboard: splitRows(base.inline_keyboard, opts.perRow), skipped: base.skipped };
+  const hasIx = (buttons || []).some((b) => Number(b.enabled) === 1 && IX.isCallbackKind(b.kind));
+  if (!hasIx) {
+    const base = K.buildInlineKeyboard(buttons, { tokenFor: opts.tokenFor, deepLink: opts.deepLink });
+    return { inline_keyboard: splitRows(base.inline_keyboard, opts.perRow), skipped: base.skipped };
+  }
+  // مع أزرار تفاعل (تصويت/مسابقة/سحب): تُبنى الصفوف بحسب row_idx، وأزرار الروابط والتسليم كما هي، وكل خيار تفاعل صف مستقل.
+  const skipped = []; const groups = new Map();
+  for (const b of buttons || []) { if (!groups.has(b.row_idx)) groups.set(b.row_idx, { plain: [], ix: [] }); groups.get(b.row_idx)[IX.isCallbackKind(b.kind) ? 'ix' : 'plain'].push(b); }
+  const rows = [];
+  for (const r of [...groups.keys()].sort((a, b) => a - b)) {
+    const g = groups.get(r); const base = K.buildInlineKeyboard(g.plain, { tokenFor: opts.tokenFor, deepLink: opts.deepLink });
+    rows.push(...base.inline_keyboard); skipped.push(...base.skipped);
+    for (const b of g.ix.sort((x, y) => x.col_idx - y.col_idx)) {
+      if (Number(b.enabled) !== 1) continue;
+      if (!b.cfg || IX.problems(b.kind, b.cfg, b.label).length) { skipped.push({ id: b.id, reason: 'bad_cfg' }); continue; }
+      rows.push(...IX.keyboardRows(b, b.cfg, opts.counts && opts.counts.get(b.id)));
+    }
+  }
+  return { inline_keyboard: splitRows(rows, opts.perRow), skipped };
 }
 
 /**
@@ -92,12 +119,12 @@ function buildKeyboard(buttons, opts = {}) {
  * والخطوة: { role, method, body: 'text'|'media', text|fileId|caption|media, markup }.
  * تعيد { steps, skipped, problems, layout }. وجود problems أو skipped يعني أن النشر لا يجوز.
  */
-function buildPlan({ campaign, buttons, media, tokenFor, deepLink, perRow, planDelivery }) {
+function buildPlan({ campaign, buttons, media, tokenFor, deepLink, perRow, planDelivery, counts }) {
   const pd = planDelivery || require('../handlers/campaign_delivery').planDelivery;
   const m = postMedia(media); const layout = layoutOf(media);
   const { text, afterText } = T.composePost(campaign);
   const problems = planProblems({ campaign, buttons, media });
-  const kbd = buildKeyboard(buttons, { tokenFor, deepLink, perRow });
+  const kbd = buildKeyboard(buttons, { tokenFor, deepLink, perRow, counts });
   const markup = kbd.inline_keyboard.length ? { inline_keyboard: kbd.inline_keyboard } : null;
   const steps = [];
   const withMarkup = markup ? { markup } : {};
@@ -111,9 +138,10 @@ function buildPlan({ campaign, buttons, media, tokenFor, deepLink, perRow, planD
     for (const s of album) steps.push({ role: 'album', body: 'media', ...s });
     if (markup && text) steps.push({ role: 'keyboard', method: 'sendMessage', body: 'text', text, markup });
   }
+  for (const b of interactiveButtons(buttons)) if (b.kind === 'poll' && b.cfg && !IX.problems('poll', b.cfg, b.label).length) steps.push(IX.pollStep(b, b.cfg));
   if (afterText) steps.push({ role: 'after', method: 'sendMessage', body: 'text', text: afterText });
   if (!steps.length) problems.push('لا يوجد ما يُنشر.');
   return { steps, skipped: kbd.skipped, problems, layout };
 }
 
-module.exports = { MEDIA_REQ, TEXT_REQ, postMedia, visibleButtons, layoutOf, requirements, planProblems, destBlockers, splitRows, buildKeyboard, buildPlan };
+module.exports = { MEDIA_REQ, TEXT_REQ, postMedia, visibleButtons, interactiveButtons, layoutOf, requirements, planProblems, destBlockers, splitRows, buildKeyboard, buildPlan };

@@ -15,6 +15,7 @@ const MP = require('../utils/campaign_manage_plan');
 const MUI = require('../utils/campaign_manage_ui');
 const PP = require('../utils/campaign_publish_plan');
 const UI = require('../utils/campaign_ui');
+const IX = require('../utils/campaign_interact_cfg');
 const { reasonOf, errCode, retryAfterOf } = require('./campaign_publish');
 
 const MG_ACTS = new Set(['qg', 'qc', 'qt', 'qp', 'qa', 'qo', 'qv', 'qe', 'qb', 'qx', 'qy', 'qd', 'qz', 'qq', 'cs']);
@@ -28,6 +29,7 @@ const errDesc = (e) => String((e && ((e.response && e.response.description) || e
 function createManage(deps = {}) {
   const cdb = deps.cdb || require('../database/campaign_db');
   const mdb = deps.mdb || require('../database/campaign_manage_db');
+  const ixdb = deps.ixdb || require('../database/campaign_interact_db');
   const log = deps.log || logger;
   const h = deps.helpers || {};                       // { show, toast, authorize, botUsername, openCampaign, pub }
   const now = deps.now || Date.now;
@@ -99,7 +101,13 @@ function createManage(deps = {}) {
   /** خطة المنشور الحالية لوجهته (نفس رموز الروابط المصدرة سابقاً، فتبقى الأزرار المنشورة صالحة). */
   async function currentPlan(ctx, uid, target) {
     const f = await cdb.getFull(uid, target.campaign_id); if (!f.ok) return { ok: false, reason: 'الحملة غير متاحة.' };
-    const probs = cdb.validateReadiness(f.data);
+    let counts;
+    if (f.data.buttons.some((b) => IX.isInteractive(b.kind))) {
+      const cfgs = await ixdb.configsFor(uid, target.campaign_id, f.data.buttons);
+      if (cfgs.ok) for (const b of f.data.buttons) if (cfgs.data.has(b.id)) b.cfg = cfgs.data.get(b.id);
+      counts = await ixdb.countsForTarget(target.id, f.data.buttons.filter((b) => b.cfg));      // الأعداد الحالية: لا تُصفَّر عند تحديث المنشور
+    }
+    const probs = [...cdb.validateReadiness(f.data), ...PP.planProblems({ campaign: f.data.campaign, buttons: f.data.buttons, media: f.data.media })];
     if (probs.length) return { ok: false, reason: 'الحملة غير مكتملة الآن: ' + probs[0] };
     const dr = target.dest_id ? await cdb.getDestination(uid, target.dest_id) : { ok: false };
     const perRow = dr.ok ? dr.data.kb_per_row : undefined;
@@ -110,7 +118,7 @@ function createManage(deps = {}) {
       tokens.set(b.id, t.data.token);
     }
     const name = await h.botUsername(ctx);
-    const plan = PP.buildPlan({ campaign: f.data.campaign, buttons: f.data.buttons, media: f.data.media, perRow, planDelivery, tokenFor: (b) => tokens.get(b.id), deepLink: (tk) => (name ? cdb.buildDeepLink(name, tk) : null) });
+    const plan = PP.buildPlan({ campaign: f.data.campaign, buttons: f.data.buttons, media: f.data.media, perRow, planDelivery, counts, tokenFor: (b) => tokens.get(b.id), deepLink: (tk) => (name ? cdb.buildDeepLink(name, tk) : null) });
     if (plan.problems.length || plan.skipped.length) return { ok: false, reason: plan.problems[0] || 'تعذّر رسم أحد أزرار التسليم.' };
     return { ok: true, plan };
   }
@@ -176,6 +184,7 @@ function createManage(deps = {}) {
     if (deleted.length) await mdb.markMessagesDeleted(uid, tid, deleted);
     const lines = ['حذف المنشور من: ' + (target.title || target.chat_id), 'حُذفت: ' + deleted.length + ' - فشلت: ' + failed.length + (elig.tooOld.length ? ' - لم تُحاوَل (أقدم من 48 ساعة): ' + elig.tooOld.length : ''),
       ...failed.slice(0, 8).map((f) => '- رسالة ' + f.id + ': ' + f.reason)];
+    if (h.deletePolls) { const pr = await h.deletePolls(ctx, uid, tid, target.chat_id); if (pr.deleted || pr.failed || pr.tooOld) lines.push('الاستطلاعات: حُذف ' + pr.deleted + ' - فشل ' + pr.failed + (pr.tooOld ? ' - أقدم من 48 ساعة: ' + pr.tooOld : '')); }
     if (failed.length) lines.push('', 'تحقق من أن للبوت صلاحية حذف الرسائل في الوجهة.');
     return show(ctx, MUI.resultPage(lines, back));
   }

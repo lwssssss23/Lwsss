@@ -581,6 +581,7 @@ module.exports.registerCallbacks = function(bot, deps) {
     if (_raw.startsWith('btnmode_')) return require('../utils/button_mode').handleAdminCallback(ctx, _raw); // ✅ طريقة عرض الأزرار
     if (_raw.startsWith('msgb_')) return require('../utils/message_batch').handleCallback(ctx, _raw); // ✅ بث دفعة متعددة الوسائط
     if (_raw.startsWith('cmp:')) return require('../handlers/campaign_manager').handleCallback(ctx, _raw); // ✅ Taline Campaign Manager (للمالك فقط)
+    if (_raw.startsWith('ci:')) return require('../handlers/campaign_interact').handlePublicCallback(ctx); // ✅ تفاعلات الحملات للجمهور (تصويت/مسابقة/سحب)
 
     // 🛡️ شبكة أمان: امسح أي state عالقة عند أي ضغطة زر (تنقل/رجوع/إلغاء)،
     // إلا الأزرار اللي هي خطوة داخل ويزارد وتحتاج تقرا الحالة القديمة باش تكمل

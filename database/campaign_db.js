@@ -146,7 +146,7 @@ function validateReadiness({ campaign, buttons, media }) {
       if (ct && !T.validateHtml(ct).ok) problems.push('الزر ' + nm + ': تنسيق نص المحتوى غير صالح.');
       if (ct && T.visibleLength(ct) > T.TG_LIMITS.TEXT) problems.push('الزر ' + nm + ': نص المحتوى أطول من ' + T.TG_LIMITS.TEXT + ' حرفاً.');
     }
-    else problems.push('الزر ' + nm + ': لم يتم الإعداد (' + b.kind + ').');
+    else if (!['poll', 'vote', 'quiz', 'draw'].includes(b.kind)) problems.push('الزر ' + nm + ': لم يتم الإعداد (' + b.kind + ').');   // التفاعلات: إعدادها يُفحص عند النشر (campaign_interact_cfg)
   }
   problems.push(...K.checkKeyboardLimits(btns));
   return problems;

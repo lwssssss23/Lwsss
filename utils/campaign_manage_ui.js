@@ -53,6 +53,7 @@ function postPage({ campaign: c, post }) {
   if (!gone) {
     rows.push([['تحديث المنشور من الحملة', cb('qe', t.id)]]);
     rows.push([[Number(t.buttons_disabled) === 1 ? 'تفعيل الأزرار' : 'تعطيل الأزرار', cb('qb', t.id)]]);
+    rows.push([['التفاعلات والنتائج', cb('xp', t.id)]]);
     rows.push([['حذف الرسائل من الوجهة', cb('qx', t.id)]]);
   }
   return { text: lines.join('\n'), reply_markup: kb([...rows, ...nav(cb('qo', c.id, 0), cb('qv', t.id))]) };

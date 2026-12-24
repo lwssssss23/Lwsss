@@ -99,6 +99,8 @@ function createManageDb(deps = {}) {
           [copy.id, b.label, b.kind, b.url, b.row_idx, b.col_idx, b.enabled, b.content_text, STYLES.includes(b.style) ? b.style : '']))[0];
         map.set(b.id, nb.id);
       }
+      const ix = buttons.length ? await q('SELECT button_id, config FROM campaign_interactions WHERE button_id = ANY($1::int[])', [buttons.map((b) => b.id)]) : [];
+      for (const r of ix) { const nid = map.get(r.button_id); if (nid) await q('INSERT INTO campaign_interactions (button_id, config) VALUES ($1,$2)', [nid, r.config]); }
       for (const m of media) {
         const bid = m.button_id === null || m.button_id === undefined ? null : map.get(m.button_id);
         if (bid === undefined) continue;

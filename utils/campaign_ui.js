@@ -166,7 +166,8 @@ function buttonState(b, hasContent) {
   if (Number(b.enabled) !== 1) return ST.DISABLED;
   if (b.kind === 'deliver') return hasContent ? ST.ON : ST.OFF;
   if (b.kind === 'url') return ST.ON;
-  return ST.OFF;                                                  // استطلاع/تصويت/مسابقة/سحب: لم يتم الإعداد بعد
+  if (['poll', 'vote', 'quiz', 'draw'].includes(b.kind)) return b.ix_ready === true ? ST.ON : ST.OFF;   // التفاعل: مفعل إذا اكتمل إعداده
+  return ST.OFF;
 }
 const hasContentOf = (b, media) => !!String(b.content_text || '').trim() || media.some((m) => Number(m.button_id) === Number(b.id));
 function buttonsPage({ campaign: c, buttons, media, max }) {
@@ -234,6 +235,7 @@ function buttonPage({ campaign: c, button: b, media, stats }) {
   const rows = [[['تغيير النص', cb('br', id, bid)], [Number(b.enabled) === 1 ? 'تعطيل الزر' : 'تفعيل الزر', cb('bt', id, bid)]]];
   if (b.kind === 'deliver') { rows.push([['نص المحتوى', cb('bc', id, bid)], ['ملفات المحتوى (' + mine.length + ')', cb('bm', id, bid)]]); rows.push([['رابط الاختبار', cb('bg', id, bid)]]); }
   if (b.kind === 'url') rows.push([['تغيير الرابط', cb('bu', id, bid)]]);
+  if (['poll', 'vote', 'quiz', 'draw'].includes(b.kind)) rows.push([['إعداد التفاعل', cb('xi', id, bid)]]);
   rows.push([['لون الزر: ' + (COLOR_LABELS[b.style] || COLOR_LABELS['']), cb('cs', id, bid)]]);
   rows.push([['تحريك يسار', cb('bv', id, bid, 'l')], ['تحريك يمين', cb('bv', id, bid, 'r')]], [['تحريك أعلى', cb('bv', id, bid, 'u')], ['تحريك أسفل', cb('bv', id, bid, 'd')]], [['صف مستقل', cb('bv', id, bid, 'n')], ['حذف الزر', cb('bx', id, bid)]]);
   return { text: lines.join('\n'), reply_markup: kb([...rows, ...nav(cb('bl', id), cb('bo', id, bid))]) };
