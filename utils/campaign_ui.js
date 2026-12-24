@@ -188,14 +188,14 @@ function buttonKindPage({ campaign: c }) {
   return {
     text: ['إضافة زر - ' + c.name, '', 'اختر نوع الزر:',
       'تسليم محتوى: يفتح محادثة البوت ويرسل ملفاً أو نصاً مرتبطاً بالزر.', 'رابط: يفتح قناة أو قروباً أو مستخدماً أو موقعاً أو رابط تيليجرام.', '',
-      'استطلاع، تصويت، مسابقة، سحب: لم يتم الإعداد (غير متاحة بعد).'].join('\n'),
-    reply_markup: kb([[['زر تسليم محتوى', cb('bk', c.id, 'd')], ['زر رابط', cb('bk', c.id, 'u')]], ...nav(cb('bl', c.id), cb('ba', c.id))]),
+      'استطلاع، تصويت، مسابقة، سحب: أنشئ الزر ثم افتح «إعداد التفاعل».'].join('\n'),
+    reply_markup: kb([[['زر تسليم محتوى', cb('bk', c.id, 'd')], ['زر رابط', cb('bk', c.id, 'u')]], [['زر تصويت', cb('bk', c.id, 'v')], ['زر استطلاع', cb('bk', c.id, 'p')]], [['زر مسابقة', cb('bk', c.id, 'q')], ['زر سحب', cb('bk', c.id, 'w')]], ...nav(cb('bl', c.id), cb('ba', c.id))]),
   };
 }
 function promptLabelPage({ campaign: c, button, kind }) {
   const back = button ? cb('bo', c.id, button.id) : cb('ba', c.id);
   return {
-    text: [button ? 'تغيير نص الزر «' + trunc(button.label, 24) + '»' : 'زر ' + (kind === 'u' ? 'رابط' : 'تسليم محتوى') + ' جديد', '',
+    text: [button ? 'تغيير نص الزر «' + trunc(button.label, 24) + '»' : 'زر ' + ({ u: 'رابط', v: 'تصويت', p: 'استطلاع', q: 'مسابقة', w: 'سحب' }[kind] || 'تسليم محتوى') + ' جديد', '',
       'أرسل نص الزر الآن (سطر واحد، حتى 64 حرفاً). لا يمكن وضع نص متعدد الأسطر داخل الزر.'].join('\n'),
     reply_markup: kb(nav(back, button ? cb('br', c.id, button.id) : cb('bk', c.id, kind))),
   };

@@ -239,7 +239,7 @@ function createManager(deps = {}) {
       return show(ctx, UI.buttonKindPage({ campaign }));
     }
     if (act === 'bk') {
-      const k = rest[0]; if (k !== 'd' && k !== 'u') { await toast(ctx, 'طلب غير صالح'); return undefined; }
+      const k = rest[0]; if (!['d', 'u', 'v', 'p', 'q', 'w'].includes(k)) { await toast(ctx, 'طلب غير صالح'); return undefined; }
       setPending(uid, { kind: 'blabel', id: cid, bid: null, bkind: k }); return show(ctx, UI.promptLabelPage({ campaign, button: null, kind: k }));
     }
     const bid = cdb.toId(rest[0]); if (!bid) { await toast(ctx, 'طلب غير صالح'); return undefined; }
@@ -363,7 +363,7 @@ function createManager(deps = {}) {
         return show(ctx, UI.promptUrlPage({ campaign: c.data, button: null, label: lb.value }));
       }
       let r;
-      if (p.kind === 'blabel') r = p.bid ? await cdb.updateButton(uid, p.bid, { label: m.text }) : await cdb.addButton(uid, p.id, { label: m.text, kind: 'deliver' });
+      if (p.kind === 'blabel') r = p.bid ? await cdb.updateButton(uid, p.bid, { label: m.text }) : await cdb.addButton(uid, p.id, { label: m.text, kind: { v: 'vote', p: 'poll', q: 'quiz', w: 'draw' }[p.bkind] || 'deliver' });
       else r = p.bid ? await cdb.updateButton(uid, p.bid, { url: m.text }) : await cdb.addButton(uid, p.id, { label: p.label, kind: 'url', url: m.text });
       if (!r.ok) { await ctx.reply(r.message); return undefined; }                  // يبقى الإدخال معلّقاً ليعيد المحاولة
       clearPending(uid);
