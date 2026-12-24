@@ -54,10 +54,16 @@ function requirements({ campaign, buttons, media }) {
 }
 
 /** مشكلات خاصة بالنشر (إضافة إلى جاهزية الحملة): تُعاد قائمة عربية فارغة = لا مشكلات. */
+function compose(campaign, buttons) {
+  const c = T.composePost(campaign);
+  const qs = interactiveButtons(buttons).filter((b) => b.kind !== 'poll' && b.cfg && b.cfg.q).map((b) => String(b.cfg.q).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+  return { text: [c.text, ...qs].filter(Boolean).join('\n\n'), afterText: c.afterText };
+}
 function planProblems({ campaign, buttons, media }) {
   const problems = [];
   const layout = layoutOf(media); const hasKb = visibleButtons(buttons).length > 0;
-  const { text } = T.composePost(campaign);
+  const { text } = compose(campaign, buttons);
+  if (!text && layout === 'text' && hasKb) problems.push('اكتب سؤال الزر أو نص المنشور.');
   if (layout === 'album' && hasKb && !text) problems.push('منشور بوسائط متعددة وأزرار يحتاج نصاً؛ الأزرار تُرسل مع رسالة نصية مستقلة بعد الألبوم.');
   if (layout === 'album' && hasKb && text && T.visibleLength(text) > T.TG_LIMITS.TEXT) problems.push('نص المنشور أطول من ' + T.TG_LIMITS.TEXT + ' حرفاً.');
   if (layout !== 'text' && !(layout === 'album' && hasKb) && text && T.visibleLength(text) > T.TG_LIMITS.CAPTION) problems.push('نص المنشور أطول من حد تعليق الوسيط (' + T.TG_LIMITS.CAPTION + ' حرفاً).');
@@ -122,7 +128,7 @@ function buildKeyboard(buttons, opts = {}) {
 function buildPlan({ campaign, buttons, media, tokenFor, deepLink, perRow, planDelivery, counts }) {
   const pd = planDelivery || require('../handlers/campaign_delivery').planDelivery;
   const m = postMedia(media); const layout = layoutOf(media);
-  const { text, afterText } = T.composePost(campaign);
+  const { text, afterText } = compose(campaign, buttons);
   const problems = planProblems({ campaign, buttons, media });
   const kbd = buildKeyboard(buttons, { tokenFor, deepLink, perRow, counts });
   const markup = kbd.inline_keyboard.length ? { inline_keyboard: kbd.inline_keyboard } : null;

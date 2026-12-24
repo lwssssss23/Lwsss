@@ -149,6 +149,12 @@ function createInteract(deps = {}) {
         const text = 'نتيجة السحب - ' + esc(L.item.button.label) + '\n' + winners.map((w, i) => (i + 1) + '. <a href="tg://user?id=' + w.user_id + '">' + esc(w.display_name || 'مشارك') + '</a>').join('\n');
         try { await ctx.telegram.sendMessage(L.target.chat_id, text, { parse_mode: 'HTML' }); lines.push('', 'أُعلن الفائزون في الوجهة.'); }
         catch (e) { log.error('[CampaignInteract] announce: ' + errDesc(e)); lines.push('', 'تم السحب لكن تعذّر الإعلان في الوجهة: ' + reasonOf(e)); }
+        const missed = []; // p7dm
+        for (const w of winners) {
+          try { await ctx.telegram.sendMessage(w.user_id, 'مبروك، أنت من الفائزين في: ' + L.item.button.label + (L.target.title ? '\n' + L.target.title : '')); }
+          catch (e) { missed.push(w.display_name || 'مشارك'); }
+        }
+        lines.push(missed.length ? 'لم تصلهم رسالة خاصة (لم يبدؤوا البوت أو حظروه): ' + missed.join('، ') : 'أُرسلت رسالة خاصة لكل فائز.');
       }
       return show(ctx, MUI.resultPage(lines, 'cmp:xs:' + tid + ':' + bid));
     } finally { busyDraw.delete(key); }

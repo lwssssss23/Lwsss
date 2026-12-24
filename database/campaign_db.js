@@ -130,7 +130,7 @@ function validateReadiness({ campaign, buttons, media }) {
   if (!String(c.name || '').trim()) problems.push('اسم الحملة فارغ.');
   const hasText = [c.title, c.body, c.description].some((t) => String(t || '').trim());
   const hasPostMedia = med.some((m) => m.button_id === null || m.button_id === undefined);
-  if (!hasText && !hasPostMedia) problems.push('لا يوجد محتوى للمنشور (نص أو وسائط).');
+  if (!hasText && !hasPostMedia && !btns.some((b) => Number(b.enabled) === 1 && ['vote', 'quiz', 'draw'].includes(b.kind))) problems.push('لا يوجد محتوى للمنشور (نص أو وسائط).');
   for (const [k, label] of [['title', 'العنوان'], ['body', 'النص الرئيسي'], ['description', 'الوصف'], ['text_before_buttons', 'نص قبل الأزرار'], ['text_after_buttons', 'نص بعد الأزرار']]) {
     if (String(c[k] || '').trim() && !T.validateHtml(String(c[k])).ok) problems.push(label + ': تنسيق غير صالح. أعد إدخاله.');
   }
