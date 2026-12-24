@@ -549,26 +549,16 @@ module.exports.registerCallbacks = function(bot, deps) {
         return ctx.editMessageText('✅ خرجت من القروب ' + chatId).catch(() => ctx.reply('✅ تم الخروج.').catch(err => { require('../utils/logger').debug("[silent]", err.message); }));
       } catch(e) { ctx.answerCbQuery('❌ ' + e.message, { show_alert: true }).catch(err => { require('../utils/logger').debug("[silent]", err.message); }); }
     }},
-    { p: 'gpro_',       fn: async (ctx, d) => {
-      const m = /^gpro_(protect|punish|members|logs_clear|logs|bl_del|bl|stats|cfg|tog|main)_(.+)$/.exec(d);
-      if (!m) return; const [, action, rest] = m; ctx.answerCbQuery().catch(() => {});
-      const gp = require('../handlers/group_pro'), db = require('../database/db');
-      try {
-        let panel;
-        if (action === 'protect') panel = await gp.buildProtectPanel(rest);
-        else if (action === 'punish') panel = await gp.buildPunishPanel(rest);
-        else if (action === 'members') panel = await gp.buildMembersPanel(rest);
-        else if (action === 'bl') panel = await gp.buildBlacklistPanel(rest);
-        else if (action === 'stats') panel = await gp.buildStatsPanel(rest);
-        else if (action === 'cfg') panel = await gp.buildConfigPanel(rest);
-        else if (action === 'main') panel = await gp.showMainPanel(ctx, rest);
-        else if (action === 'logs') { const p2 = rest.split('_'); panel = await gp.buildLogsPanel(ctx, p2[0], parseInt(p2[1]) || 0); }
-        else if (action === 'logs_clear') { await db.run('DELETE FROM grp_logs WHERE chat_id=$1', [rest]); panel = await gp.showMainPanel(ctx, rest); }
-        else if (action === 'bl_del') { const p2 = rest.split('_'); await db.run('DELETE FROM grp_blacklist_words WHERE id=$1 AND chat_id=$2', [p2[0], p2[1]]); panel = await gp.buildBlacklistPanel(p2[1]); }
-        else if (action === 'tog') { const us = rest.lastIndexOf('_'), key = rest.slice(0, us), chatId = rest.slice(us + 1); await gp.toggleSetting(chatId, key); panel = await gp.buildProtectPanel(chatId); }
-        if (panel) await ctx.editMessageText(panel.txt, { parse_mode: 'Markdown', reply_markup: { inline_keyboard: panel.kb } }).catch(() => ctx.reply(panel.txt, { parse_mode: 'Markdown', reply_markup: { inline_keyboard: panel.kb } }).catch(() => {}));
-      } catch (e) { require('../utils/logger').error('[gpro]', e.message); ctx.answerCbQuery('⚠️ خطأ مؤقت').catch(() => {}); }
-    } }, // SECOPS-BTN:gpro — لوحة الحماية القديمة (group_pro.js) لم تكن موجَّهة إطلاقاً
+    { p: 'gpro_main_', fn: (ctx, d) => { // SECOPS-BTN:gpro-v2
+      const m = /(-\d{5,20})/.exec(d); if (!m) return; ctx.answerCbQuery().catch(() => {});
+      return require('../handlers/group_command_center').showTab(ctx, m[1], 'home').catch(() => {});
+    } },
+    { p: 'gpro_',       fn: (ctx, d) => { // بدل 7 شاشات مكرَّرة: توجيه مباشر لتبويب مركز التحكم الموحَّد المطابق
+      const m = /(-\d{5,20})/.exec(d); if (!m) return; const chatId = m[1];
+      const tab = /^gpro_(protect|bl)/.test(d) ? 'wall' : /^gpro_(logs|stats)/.test(d) ? 'stats' : 'enf';
+      ctx.answerCbQuery().catch(() => {});
+      return require('../handlers/group_command_center').showTab(ctx, chatId, tab).catch(() => {});
+    } },
     { p: 'sch_',        fn: (ctx, d) => require('../handlers/group_schedule').handleQuickCallback(ctx, d) }, // SECOPS-BTN:sch
     { p: 'gf_setaction_', fn: (ctx, d) => require('../handlers/group_filters').handleFilterCallback(ctx, d) }, // SECOPS-BTN:gf
     { p: 'mb_add_q',    fn: (ctx, d) => require('../handlers/million_battle').handleOwnerCallback(ctx, d) }, // SECOPS-BTN:mb
