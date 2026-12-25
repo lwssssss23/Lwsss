@@ -57,8 +57,7 @@ async function mainMenu(ctx){
     rows.push([btn('📊 الإحصائيات والسجلات','mg_cat_stats'), btn('📣 الإشعارات والرسائل','mg_cat_notify')]);
     rows.push([btn('🤖 الأدوات','mg_cat_tools'), btn('🛠️ النظام','mg_cat_system')]);
   } else {
-    rows.push([btn('📁 المحتوى','mg_cat_content')]);
-    rows.push([btn('📊 الإحصائيات','mg_analytics'), btn('📜 السجلات','mg_logs')]);
+    rows.push(...(await require('../utils/panel_access').menuRows(ctx)).map(r=>r.map(([t,d])=>btn(t,d))));
   }
 
   rows.push([btn('⚙️ طريقة عرض الأزرار','btnmode_open')]); // ✅ Inline / Reply لكل البوت
@@ -85,7 +84,7 @@ async function catContent(ctx){
 // 👥 قسم الإدارة — تجميع
 // ══════════════════════════════════════════
 async function catAdmin(ctx){
-  if(!isOwner(ctx.uid)) return ctx.answerCbQuery('🚫',{show_alert:true}).catch(()=>{});
+  if(!isOwner(ctx.uid) && !ctx.panelOk) return ctx.answerCbQuery('🚫',{show_alert:true}).catch(()=>{});
   const text = '👥 *الإدارة*\n━━━━━━━━━━━━━━━━━━━━';
   const rows = [
     [btn('👑 الإداريون','mg_admins'), btn('👥 المستخدمون','mg_users')],
@@ -100,7 +99,7 @@ async function catAdmin(ctx){
 // 📊 قسم الإحصائيات والسجلات — تجميع
 // ══════════════════════════════════════════
 async function catStats(ctx){
-  if(!isOwner(ctx.uid)) return ctx.answerCbQuery('🚫',{show_alert:true}).catch(()=>{});
+  if(!isOwner(ctx.uid) && !ctx.panelOk) return ctx.answerCbQuery('🚫',{show_alert:true}).catch(()=>{});
   const text = '📊 *الإحصائيات والسجلات*\n━━━━━━━━━━━━━━━━━━━━';
   const rows = [
     [btn('📊 الإحصائيات','mg_analytics'), btn('📜 السجلات','mg_logs')],
@@ -114,7 +113,7 @@ async function catStats(ctx){
 // 📣 قسم الإشعارات والرسائل — تجميع
 // ══════════════════════════════════════════
 async function catNotify(ctx){
-  if(!isOwner(ctx.uid)) return ctx.answerCbQuery('🚫',{show_alert:true}).catch(()=>{});
+  if(!isOwner(ctx.uid) && !ctx.panelOk) return ctx.answerCbQuery('🚫',{show_alert:true}).catch(()=>{});
   const text = '📣 *الإشعارات والرسائل*\n━━━━━━━━━━━━━━━━━━━━';
   const rows = [
     [btn('🔔 إشعار','mg_notify'), btn('📢 بث للكل','mg_broadcast')],
@@ -128,7 +127,7 @@ async function catNotify(ctx){
 // 🤖 قسم الأدوات — تجميع
 // ══════════════════════════════════════════
 async function catTools(ctx){
-  if(!isOwner(ctx.uid)) return ctx.answerCbQuery('🚫',{show_alert:true}).catch(()=>{});
+  if(!isOwner(ctx.uid) && !ctx.panelOk) return ctx.answerCbQuery('🚫',{show_alert:true}).catch(()=>{});
   const appVisible = global._appPublic || false;
   const text = '🤖 *الأدوات*\n━━━━━━━━━━━━━━━━━━━━';
   const rows = [
@@ -144,7 +143,7 @@ async function catTools(ctx){
 // 🛠️ قسم النظام — تجميع
 // ══════════════════════════════════════════
 async function catSystem(ctx){
-  if(!isOwner(ctx.uid)) return ctx.answerCbQuery('🚫',{show_alert:true}).catch(()=>{});
+  if(!isOwner(ctx.uid) && !ctx.panelOk) return ctx.answerCbQuery('🚫',{show_alert:true}).catch(()=>{});
   const text = '🛠️ *النظام*\n━━━━━━━━━━━━━━━━━━━━\n\n🔧 الصيانة: *'+(global.maintenanceMode?'🔴 مفعّل':' 🟢 متوقف')+'*';
   const rows = [
     [btn('💾 نسخ احتياطي','mg_backup'), btn('♻️ استعادة','mg_restore')],
@@ -361,8 +360,8 @@ async function showUserProfile(ctx, userId) {
 }
 
 
-const PERM_LABELS={upload:'📤 رفع',delete:'🗑 حذف',add_content:'➕ إضافة محتوى',view_users:'👥 مشاهدة المستخدمين',broadcast:'📢 بث للكل',full:'👑 كل الصلاحيات',ban_users:'🚫 حظر',manage_groups:'👥 القروبات',campaigns:'🗂 الحملات'};
-const ALL_PERMS=['upload','delete','add_content','view_users','ban_users','broadcast','manage_groups','campaigns','full'];
+const PERM_LABELS={upload:'📤 رفع',delete:'🗑 حذف',add_content:'➕ إضافة محتوى',view_users:'👥 مشاهدة المستخدمين',broadcast:'📢 بث للكل',full:'👑 كل الصلاحيات',ban_users:'🚫 حظر',manage_groups:'👥 القروبات',campaigns:'🗂 الحملات',...require('../utils/panel_access').SECTIONS};
+const ALL_PERMS=['upload','delete','add_content','view_users','ban_users','broadcast','manage_groups','campaigns','sec_content','sec_users','sec_stats','sec_notify','sec_bank','sec_games','sec_replies','sec_app','full'];
 
 async function showEditPerms(ctx, adminId) {
   const list = await adminsDb.getAll();
@@ -1114,7 +1113,7 @@ if(data==='mg_auto_replies') return showAutoReplies(ctx);
   //  🏦  Taline Bank Admin Panel
   // ══════════════════════════════════════
   if (data === 'mg_pro_bank_panel') {
-    if(!(await botRequirePerm(ctx,'view_users'))) return;
+    if(ctx.panelOk!=='sec_bank' && !(await botRequirePerm(ctx,'view_users'))) return;
     try {
       const { all } = require('../database/db');
       const [accs, txs, loans, invests] = await Promise.all([
@@ -1219,7 +1218,7 @@ if(data==='mg_auto_replies') return showAutoReplies(ctx);
 
   // ── إضافة رصيد ──
   if (data === 'mg_pb_add') {
-    if(!ctx.isOwner) return ctx.answerCbQuery('🚫 للمالك فقط',{show_alert:true}).catch(()=>{});
+    if(!ctx.isOwner && ctx.panelOk!=='sec_bank') return ctx.answerCbQuery('🚫 للمالك فقط',{show_alert:true}).catch(()=>{});
     setState(uid, { type: 'mg_pb_add_id', op: 'add' });
     return eos(ctx, '➕ *إضافة رصيد*\n\nأرسل ID المستخدم:', 
       { parse_mode:'Markdown', ...build([[btn('❌ إلغاء','mg_pro_bank_panel')]]) });
@@ -1227,7 +1226,7 @@ if(data==='mg_auto_replies') return showAutoReplies(ctx);
 
   // ── خصم رصيد ──
   if (data === 'mg_pb_deduct') {
-    if(!ctx.isOwner) return ctx.answerCbQuery('🚫 للمالك فقط',{show_alert:true}).catch(()=>{});
+    if(!ctx.isOwner && ctx.panelOk!=='sec_bank') return ctx.answerCbQuery('🚫 للمالك فقط',{show_alert:true}).catch(()=>{});
     setState(uid, { type: 'mg_pb_add_id', op: 'deduct' });
     return eos(ctx, '➖ *خصم رصيد*\n\nأرسل ID المستخدم:',
       { parse_mode:'Markdown', ...build([[btn('❌ إلغاء','mg_pro_bank_panel')]]) });
@@ -1235,7 +1234,7 @@ if(data==='mg_auto_replies') return showAutoReplies(ctx);
 
   // ── بحث مستخدم ──
   if (data === 'mg_pb_search') {
-    if(!(await botRequirePerm(ctx,'view_users'))) return;
+    if(ctx.panelOk!=='sec_bank' && !(await botRequirePerm(ctx,'view_users'))) return;
     setState(uid, { type: 'mg_pb_search_id' });
     return eos(ctx, '🔍 *بحث عن مستخدم*\n\nأرسل ID أو اسم المستخدم:',
       { parse_mode:'Markdown', ...build([[btn('❌ إلغاء','mg_pro_bank_panel')]]) });
@@ -1243,7 +1242,7 @@ if(data==='mg_auto_replies') return showAutoReplies(ctx);
 
   // ── تجميد/فك تجميد ──
   if (data === 'mg_pb_freeze') {
-    if(!ctx.isOwner) return ctx.answerCbQuery('🚫 للمالك فقط',{show_alert:true}).catch(()=>{});
+    if(!ctx.isOwner && ctx.panelOk!=='sec_bank') return ctx.answerCbQuery('🚫 للمالك فقط',{show_alert:true}).catch(()=>{});
     setState(uid, { type: 'mg_pb_freeze_id' });
     return eos(ctx, '🚫 *تجميد/فك تجميد حساب*\n\nأرسل ID المستخدم:',
       { parse_mode:'Markdown', ...build([[btn('❌ إلغاء','mg_pro_bank_panel')]]) });
@@ -1251,7 +1250,7 @@ if(data==='mg_auto_replies') return showAutoReplies(ctx);
 
   // ── ترقية بطاقة ──
   if (data === 'mg_pb_upgrade') {
-    if(!ctx.isOwner) return ctx.answerCbQuery('🚫 للمالك فقط',{show_alert:true}).catch(()=>{});
+    if(!ctx.isOwner && ctx.panelOk!=='sec_bank') return ctx.answerCbQuery('🚫 للمالك فقط',{show_alert:true}).catch(()=>{});
     setState(uid, { type: 'mg_pb_upgrade_id' });
     return eos(ctx, '💳 *ترقية بطاقة يدوية*\n\nأرسل ID المستخدم:',
       { parse_mode:'Markdown', ...build([[btn('❌ إلغاء','mg_pro_bank_panel')]]) });
@@ -1259,7 +1258,7 @@ if(data==='mg_auto_replies') return showAutoReplies(ctx);
 
   // ── إعادة ضبط حساب ──
   if (data === 'mg_pb_reset') {
-    if(!ctx.isOwner) return ctx.answerCbQuery('🚫 للمالك فقط',{show_alert:true}).catch(()=>{});
+    if(!ctx.isOwner && ctx.panelOk!=='sec_bank') return ctx.answerCbQuery('🚫 للمالك فقط',{show_alert:true}).catch(()=>{});
     setState(uid, { type: 'mg_pb_reset_id' });
     return eos(ctx, '🔄 *إعادة ضبط حساب*\n⚠️ سيُصفَّر الرصيد!\n\nأرسل ID المستخدم:',
       { parse_mode:'Markdown', ...build([[btn('❌ إلغاء','mg_pro_bank_panel')]]) });
@@ -1442,7 +1441,7 @@ if(data.startsWith('mg_resolve_report_')){const rid=data.replace('mg_resolve_rep
   if(data.startsWith('mg_add_bundle_files_')){const p=data.replace('mg_add_bundle_files_','').split('_');require('../utils/stateManager').setState(ctx.uid,{type:'mg_bundle_files',bundleId:p[0],catId:p[1],spId:p[2],yrId:p[3],smId:p[4],sbId:p[5],fileCount:0});return ctx.reply('➕ أبعث ملفات للحزمة. /done للانتهاء');}
   if(data.startsWith('mg_dl_bundle_')){const p=data.replace('mg_dl_bundle_','').split('_');const _bId=parseInt(p[0]),_bCat=parseInt(p[1]);await bundlesDb.deleteBundle(_bId);const {cacheClearPrefix:ccp,cacheClear:cc}=require('../utils/cache');ccp('showfiles_'+_bCat);cc('bdls_'+_bCat);cc('bundle_full_'+_bId);await ctx.answerCbQuery('✅ تم حذف الحزمة').catch(err => { require('../utils/logger').debug("[silent]", err.message); });return browse.showFiles(ctx,p[2],p[3],p[4],p[5],p[1],0);}
   if(data.startsWith('mg_rn_bundle_')){const p=data.replace('mg_rn_bundle_','').split('_');setState(uid,{type:'mg_rename_bundle',bundleId:p[0],catId:p[1],spId:p[2],yrId:p[3],smId:p[4],sbId:p[5]});return ctx.reply('✏️ الاسم الجديد:');}
-  if(data.startsWith('mg_add_bundle_')){if(!ctx.isOwner) return ctx.answerCbQuery('🚫 للمالك فقط.',{show_alert:true});const p=data.replace('mg_add_bundle_','').split('_');setState(uid,{type:'mg_bundle_title',spId:p[0],yrId:p[1],smId:p[2],sbId:p[3],catId:p[4]});return ctx.reply('📦 اسم الحزمة:');}
+  if(data.startsWith('mg_add_bundle_')){if(!ctx.isOwner && ctx.panelOk!=='sec_content') return ctx.answerCbQuery('🚫 للمالك فقط.',{show_alert:true});const p=data.replace('mg_add_bundle_','').split('_');setState(uid,{type:'mg_bundle_title',spId:p[0],yrId:p[1],smId:p[2],sbId:p[3],catId:p[4]});return ctx.reply('📦 اسم الحزمة:');}
   if(data.startsWith('mg_upl_bulk_')){if(!(await botRequirePerm(ctx,'upload'))) return;const pr=data.replace('mg_upl_bulk_','').split('_');setState(uid,{type:'mg_bulk_prefix',spId:pr[0],yrId:pr[1],smId:pr[2],sbId:pr[3],catId:pr[4]});return ctx.reply('رفع متعدد — بادئة للأسماء؟ أو skip:');}
   if(data.startsWith('mg_upl_')){if(!(await botRequirePerm(ctx,'upload'))) return;const pr=data.replace('mg_upl_','').split('_');setState(uid,{type:'mg_upl_title',spId:pr[0],yrId:pr[1],smId:pr[2],sbId:pr[3],catId:pr[4]});return ctx.reply('✏️ عنوان الملف:');}
   if(data.startsWith('mg_rn_fl_')){const p=data.replace('mg_rn_fl_','').split('_');setState(uid,{type:'mg_rn_fl',id:p[5],spId:p[0],yrId:p[1],smId:p[2],sbId:p[3],catId:p[4]});return ctx.reply('✏️ العنوان الجديد:\n_(أو /cancel)_',{parse_mode:'Markdown'});}

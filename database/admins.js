@@ -13,6 +13,7 @@ const ALL_PERMS = {
   'broadcast':    '📢 إرسال بث',
   'manage_groups':'👥 إدارة القروبات',
   'campaigns':    '🗂 الحملات',
+  ...require('../utils/panel_access').SECTIONS,
   'full':         '👑 صلاحيات كاملة',
 };
 
