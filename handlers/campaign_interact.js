@@ -18,7 +18,7 @@ const XUI = require('../utils/campaign_interact_ui');
 const MUI = require('../utils/campaign_manage_ui');
 const { reasonOf, errCode, retryAfterOf } = require('./campaign_publish');
 
-const IX_ACTS = new Set(['xi', 'xq', 'xa', 'xr', 'xc', 'xm', 'xn', 'xk', 'xw', 'xp', 'xs', 'xl', 'xd', 'xe']);
+const IX_ACTS = new Set(['xi', 'xq', 'xa', 'xr', 'xc', 'xm', 'xn', 'xk', 'xw', 'xp', 'xs', 'xl', 'xd', 'xe', 'xo', 'xu']);
 const COOLDOWN_MS = 700;
 const REFRESH_MS = 1500;
 const OP_GAP_MS = 350;
@@ -203,6 +203,19 @@ function createInteract(deps = {}) {
       if (act === 'xm') return await change(ctx, uid, first, bid, (cfg, kind) => (kind !== 'vote' ? { error: 'خاص بالتصويت.' } : { ...cfg, m: IX.MODES[(IX.MODES.indexOf(cfg.m) + 1) % IX.MODES.length] }));
       if (act === 'xn') return await change(ctx, uid, first, bid, (cfg, kind) => (kind !== 'poll' ? { error: 'خاص بالاستطلاع.' } : { ...cfg, a: cfg.a === 1 ? 0 : 1 }));
       if (act === 'xk') return await change(ctx, uid, first, bid, (cfg, kind) => (kind !== 'poll' ? { error: 'خاص بالاستطلاع.' } : { ...cfg, x: cfg.x === 1 ? 0 : 1 }));
+      if (act === 'xo') return await change(ctx, uid, first, bid, (cfg, kind) => (kind === 'vote' || kind === 'quiz' ? { ...cfg, r: ((cfg.r || 1) % 4) + 1 } : { error: 'خاص بالتصويت والمسابقة.' }));
+      if (act === 'xu') {
+        const i = Number(a[2]); if (!Number.isInteger(i) || i < 1 || i > 20) return await bad(ctx);
+        const L = await loadButton(uid, first, bid); if (!L.ok) return await toast(ctx, L.message, true);
+        if (['published', 'paused'].includes(L.campaign.status)) return await toast(ctx, 'الحملة منشورة: تغيير الترتيب يخلط الإجابات. انسخ الحملة ثم رتّب.', true);
+        return await change(ctx, uid, first, bid, (cfg) => {
+          if (!cfg.o || i >= cfg.o.length) return { error: 'الخيار غير موجود.' };
+          const o = cfg.o.slice(); [o[i - 1], o[i]] = [o[i], o[i - 1]];
+          const next = { ...cfg, o };
+          if (cfg.c === i) next.c = i - 1; else if (cfg.c === i - 1) next.c = i;
+          return next;
+        });
+      }
       if (act === 'xw') {
         return await change(ctx, uid, first, bid, (cfg, kind) => {
           if (kind !== 'quiz' && kind !== 'draw') return { error: 'خاص بالمسابقة والسحب.' };

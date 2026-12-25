@@ -45,6 +45,7 @@ function parse(kind, raw) {
     cfg.o = (Array.isArray(j.o) ? j.o : []).map((x) => clean(x, optMax)).filter(Boolean).slice(0, max);
   }
   if (kind === 'poll') { cfg.a = j.a === 0 || j.a === '0' ? 0 : 1; cfg.x = j.x === 1 || j.x === '1' ? 1 : 0; }
+  if ((kind === 'vote' || kind === 'quiz') && Number.isInteger(j.r) && j.r >= 2 && j.r <= 4) cfg.r = j.r;
   if (kind === 'vote') cfg.m = MODES.includes(j.m) ? j.m : 'once';
   if (kind === 'quiz') cfg.c = Number.isInteger(j.c) && j.c >= 0 && j.c < (cfg.o || []).length ? j.c : -1;
   if (kind === 'quiz' || kind === 'draw') { const w = Number(j.w); cfg.w = Number.isInteger(w) && w >= 1 && w <= LIM.W_MAX ? w : 1; }
@@ -69,6 +70,13 @@ function problems(kind, cfg, label) {
 
 /** أزرار callback لزر تفاعلي مع أعداد (counts: { byOpt:[], entries:n }). تعيد صفوفاً (كل خيار صف). */
 function keyboardRows(button, cfg, counts) {
+  const rows = baseRows(button, cfg, counts); const per = (cfg && cfg.r) || 1;
+  if (per < 2) return rows;
+  const flat = rows.flat(), res = [];
+  for (let i = 0; i < flat.length; i += per) res.push(flat.slice(i, i + per));
+  return res;
+}
+function baseRows(button, cfg, counts) {
   const style = ['primary', 'success', 'danger'].includes(button.style) ? { style: button.style } : {};
   const c = counts || { byOpt: [], entries: 0 };
   if (button.kind === 'draw') return [[{ text: clean(button.label, 30) + ' (' + (c.entries || 0) + ')', callback_data: 'ci:' + button.id + ':j', ...style }]];

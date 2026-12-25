@@ -27,7 +27,8 @@ function settingsPage({ campaign: c, button: b, cfg }) {
   if (cfg.o) {
     const max = b.kind === 'poll' ? IX.LIM.OPTS_POLL_MAX : IX.LIM.OPTS_CB_MAX;
     if (cfg.o.length < max) rows.push([['إضافة خيار', cb('xa', id, bid)]]);
-    cfg.o.forEach((o, i) => { const r = [['حذف ' + (i + 1), cb('xr', id, bid, i)]]; if (b.kind === 'quiz') r.push(['صحيحة ' + (i + 1), cb('xc', id, bid, i)]); rows.push(r); });
+    cfg.o.forEach((o, i) => { const r = [['حذف ' + (i + 1), cb('xr', id, bid, i)]]; if (b.kind === 'quiz') r.push(['صحيحة ' + (i + 1), cb('xc', id, bid, i)]); if (i > 0 && b.kind !== 'poll') r.push(['رفع ' + (i + 1), cb('xu', id, bid, i)]); rows.push(r); });
+    if (b.kind !== 'poll') rows.push([['الخيارات في الصف: ' + (cfg.r || 1), cb('xo', id, bid)]]);
   }
   if (b.kind === 'vote') rows.push([['النمط: ' + IX.MODE_LABEL[cfg.m], cb('xm', id, bid)]]);
   if (b.kind === 'poll') rows.push([['مجهول: ' + yn(cfg.a === 1), cb('xn', id, bid)], ['عدة إجابات: ' + yn(cfg.x === 1), cb('xk', id, bid)]]);
