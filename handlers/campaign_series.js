@@ -24,6 +24,33 @@ function parseQuestion(text, entities) {
   return { html, opts, correct: correct[0] };
 }
 
+// عدة أسئلة في رسالة واحدة: سطر فارغ بين خيارات سؤال ونص السؤال الذي بعده.
+function parseMany(text, entities) {
+  const lines = String(text || '').split('\n'); const at = []; let off = 0;
+  for (const l of lines) { at.push(off); off += l.length + 1; }
+  at.push(off);
+  const seps = lines.map((l, i) => (l.trim() === '---' ? i : -1)).filter((i) => i >= 0);
+  if (!seps.length) return { error: 'ينقص سطر --- بين السؤال والخيارات.' };
+  const list = []; let from = 0;
+  for (let k = 0; k < seps.length; k++) {
+    let end = lines.length;
+    if (k < seps.length - 1) {
+      end = seps[k] + 1;
+      while (end < seps[k + 1] && !lines[end].trim()) end++;
+      while (end < seps[k + 1] && lines[end].trim()) end++;
+      if (end >= seps[k + 1]) return { error: 'السؤال ' + (k + 1) + ': اترك سطرا فارغا بعد خياراته.' };
+    }
+    const raw = text.slice(at[from], at[end]);
+    const start = at[from] + (raw.length - raw.replace(/^\s+/, '').length);
+    const chunk = text.slice(start, at[end]);
+    const ents = (entities || []).map((e) => { const a = Math.max(e.offset - start, 0); return { ...e, offset: a, length: Math.min(e.offset + e.length - start, chunk.length) - a }; }).filter((e) => e.length > 0);
+    const r = parseQuestion(chunk, ents);
+    if (r.error) return { error: 'السؤال ' + (k + 1) + ': ' + r.error };
+    list.push(r); from = end;
+  }
+  return { list };
+}
+
 function createSeries(deps = {}) {
   const db = () => deps.db || require('../database/db');
   const cdb = () => deps.cdb || require('../database/campaign_db');
@@ -124,12 +151,13 @@ function createSeries(deps = {}) {
 
   async function input(ctx, w) {
     const uid = ctx.from.id; const m = ctx.message;
-    const r = parseQuestion(m.text, m.entities);
+    const r = parseMany(m.text, m.entities);
     if (r.error) return ctx.reply(r.error + ' أعد الإرسال.');
     if (await locked(w.bid)) { waiting.delete(uid); return page(ctx, w.cid, w.bid, false, 'توجد مشاركات، لا يمكن التعديل.'); }
-    await q('INSERT INTO campaign_series_questions (button_id, html, opts, correct) VALUES ($1,$2,$3,$4)', [w.bid, r.html, JSON.stringify(r.opts), r.correct]);
+    if ((await questions(w.bid)).length + r.list.length > MAX_Q) return ctx.reply('الحد الأقصى ' + MAX_Q + ' سؤالا.');
+    for (const x of r.list) await q('INSERT INTO campaign_series_questions (button_id, html, opts, correct) VALUES ($1,$2,$3,$4)', [w.bid, x.html, JSON.stringify(x.opts), x.correct]);
     const f = await flag(uid, w.bid, true); waiting.delete(uid);
-    return page(ctx, w.cid, w.bid, false, f && f.ok === false ? 'تعذر تفعيل المسابقة: ' + esc(f.message) : 'أضيف السؤال.');
+    return page(ctx, w.cid, w.bid, false, f && f.ok === false ? 'تعذر تفعيل المسابقة: ' + esc(f.message) : 'عدد الأسئلة المضافة: ' + r.list.length);
   }
 
   function middleware() {
