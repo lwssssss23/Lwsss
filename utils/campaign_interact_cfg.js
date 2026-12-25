@@ -28,6 +28,7 @@ function defaults(kind) {
   if (kind === 'draw') return { q: '', w: 1 };
   return {};
 }
+const cleanQ = (s, max) => String(s == null ? '' : s).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim().slice(0, max);
 const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 /** تحويل نص JSON المخزّن إلى إعداد مطبَّع (لا يرمي أبداً؛ المدخل التالف يعطي الافتراضي). */
@@ -37,7 +38,7 @@ function parse(kind, raw) {
   try { j = typeof raw === 'string' && raw ? JSON.parse(raw) : (raw && typeof raw === 'object' ? raw : {}); } catch (_) { j = {}; }
   if (!j || typeof j !== 'object' || Array.isArray(j)) j = {};
   const cfg = { ...d };
-  cfg.q = clean(j.q, LIM.Q);
+  cfg.q = cleanQ(j.q, LIM.Q);
   if ('o' in d) {
     const max = kind === 'poll' ? LIM.OPTS_POLL_MAX : LIM.OPTS_CB_MAX; const optMax = kind === 'poll' ? LIM.OPT_POLL : LIM.OPT_CB;
     cfg.o = (Array.isArray(j.o) ? j.o : []).map((x) => clean(x, optMax)).filter(Boolean).slice(0, max);
@@ -77,7 +78,7 @@ function keyboardRows(button, cfg, counts) {
 
 /** خطوة استطلاع تيليجرام لزر poll. */
 function pollStep(button, cfg) {
-  return { role: 'poll', method: 'sendPoll', body: 'poll', buttonId: button.id, poll: { question: cfg.q, options: cfg.o.slice(), is_anonymous: cfg.a === 1, allows_multiple_answers: cfg.x === 1 } };
+  return { role: 'poll', method: 'sendPoll', body: 'poll', buttonId: button.id, poll: { question: cfg.q.replace(/\s+/g, ' '), options: cfg.o.slice(), is_anonymous: cfg.a === 1, allows_multiple_answers: cfg.x === 1 } };
 }
 
 /** تحليل callback الجمهور: { buttonId, opt } أو null. opt: عدد 0..9 أو 'j'. */
@@ -99,4 +100,4 @@ function refreshMarkup(markup, button, cfg, counts) {
   return changed ? { inline_keyboard: rows } : null;
 }
 
-module.exports = { KINDS, CALLBACK_KINDS, LIM, MODES, MODE_LABEL, KIND_LABEL, isInteractive, isCallbackKind, defaults, parse, serialize, clean, problems, keyboardRows, pollStep, parseCallback, refreshMarkup };
+module.exports = { KINDS, CALLBACK_KINDS, LIM, MODES, MODE_LABEL, KIND_LABEL, isInteractive, isCallbackKind, defaults, parse, serialize, clean, cleanQ, problems, keyboardRows, pollStep, parseCallback, refreshMarkup };

@@ -56,7 +56,7 @@ function requirements({ campaign, buttons, media }) {
 /** مشكلات خاصة بالنشر (إضافة إلى جاهزية الحملة): تُعاد قائمة عربية فارغة = لا مشكلات. */
 function compose(campaign, buttons) {
   const c = T.composePost(campaign);
-  const qs = interactiveButtons(buttons).filter((b) => b.kind !== 'poll' && b.cfg && b.cfg.q).map((b) => String(b.cfg.q).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+  const qs = interactiveButtons(buttons).filter((b) => b.kind !== 'poll' && b.cfg && b.cfg.q).map((b) => { const q = String(b.cfg.q); const e = q.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); return q.includes('\n') && /[{};]/.test(q) ? '<pre>' + e + '</pre>' : e; });
   return { text: [c.text, ...qs].filter(Boolean).join('\n\n'), afterText: c.afterText };
 }
 function planProblems({ campaign, buttons, media }) {
