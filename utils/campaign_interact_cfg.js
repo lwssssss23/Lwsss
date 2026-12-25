@@ -46,6 +46,7 @@ function parse(kind, raw) {
   }
   if (kind === 'poll') { cfg.a = j.a === 0 || j.a === '0' ? 0 : 1; cfg.x = j.x === 1 || j.x === '1' ? 1 : 0; }
   if ((kind === 'vote' || kind === 'quiz') && Number.isInteger(j.r) && j.r >= 2 && j.r <= 4) cfg.r = j.r;
+  if (kind === 'quiz' && j.series === true) cfg.series = true;
   if (kind === 'vote') cfg.m = MODES.includes(j.m) ? j.m : 'once';
   if (kind === 'quiz') cfg.c = Number.isInteger(j.c) && j.c >= 0 && j.c < (cfg.o || []).length ? j.c : -1;
   if (kind === 'quiz' || kind === 'draw') { const w = Number(j.w); cfg.w = Number.isInteger(w) && w >= 1 && w <= LIM.W_MAX ? w : 1; }
@@ -58,6 +59,7 @@ function problems(kind, cfg, label) {
   const p = []; const nm = '«' + (label || kind) + '»';
   if (!isInteractive(kind)) return p;
   if (!cfg) return ['الزر ' + nm + ': لم يتم إعداد التفاعل.'];
+  if (kind === 'quiz' && cfg.series) return p;
   if (kind === 'poll' && !cfg.q) p.push('الزر ' + nm + ': سؤال الاستطلاع مطلوب.');
   if ('o' in cfg) {
     const max = kind === 'poll' ? LIM.OPTS_POLL_MAX : LIM.OPTS_CB_MAX;
@@ -81,6 +83,7 @@ function baseRows(button, cfg, counts) {
   const c = counts || { byOpt: [], entries: 0 };
   if (button.kind === 'draw') return [[{ text: clean(button.label, 30) + ' (' + (c.entries || 0) + ')', callback_data: 'ci:' + button.id + ':j', ...style }]];
   if (button.kind === 'vote') return cfg.o.map((t, i) => [{ text: t + ' (' + ((c.byOpt && c.byOpt[i]) || 0) + ')', callback_data: 'ci:' + button.id + ':' + i, ...style }]);
+  if (button.kind === 'quiz' && cfg.series) return [[{ text: clean(button.label, 30), callback_data: 'ci:' + button.id + ':j', ...style }]];
   if (button.kind === 'quiz') return cfg.o.map((t, i) => [{ text: t, callback_data: 'ci:' + button.id + ':' + i, ...style }]);
   return [];
 }

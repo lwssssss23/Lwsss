@@ -413,6 +413,7 @@ function createManager(deps = {}) {
 
   function register(bot) {
     bot.use(dest.chatMemberMiddleware());                            // يسجّل وجهات my_chat_member ويمرّر دائماً (قبل معالجات bot/messages.js)
+    bot.use(require('./campaign_series').middleware());
     bot.use(middleware());
     if (bot.telegram) require('./campaign_private').resume(bot.telegram);
     bot.command(['campaigns', 'حملات'], command);

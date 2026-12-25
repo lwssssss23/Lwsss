@@ -13,6 +13,7 @@ const WINNERS_STEPS = Object.freeze([1, 2, 3, 5, 10, 20]);
 const yn = (v) => (v ? 'نعم' : 'لا');
 
 function settingsPage({ campaign: c, button: b, cfg }) {
+  if (b.kind === 'quiz' && cfg.series) return { text: 'مسابقة بعدة أسئلة: ' + trunc(b.label, 30), reply_markup: kb([[['إدارة الأسئلة', 'mq:m:' + c.id + ':' + b.id]], ...nav(cb('bo', c.id, b.id), cb('xi', c.id, b.id))]) };
   const probs = IX.problems(b.kind, cfg, b.label); const lines = ['إعداد التفاعل: ' + trunc(b.label, 30), 'النوع: ' + IX.KIND_LABEL[b.kind], 'الحملة: ' + c.name, ''];
   if (b.kind !== 'draw' || cfg.q) lines.push('السؤال: ' + (cfg.q || 'لم يتم الإعداد'));
   if (cfg.o) { lines.push('الخيارات (' + cfg.o.length + '):'); if (!cfg.o.length) lines.push('لم يتم الإعداد'); cfg.o.forEach((o, i) => lines.push((i + 1) + '. ' + o + (b.kind === 'quiz' && cfg.c === i ? ' (الصحيحة)' : ''))); }
@@ -24,6 +25,7 @@ function settingsPage({ campaign: c, button: b, cfg }) {
   if (b.kind === 'poll') lines.push('يُرسَل استطلاع تيليجرام مستقلاً بعد المنشور، ونتائجه تظهر في الوجهة.');
   if (probs.length) { lines.push('', 'ما ينقص:'); for (const p of probs) lines.push('- ' + p); } else lines.push('', 'الإعداد مكتمل.');
   const id = c.id, bid = b.id; const rows = [[['تعيين السؤال', cb('xq', id, bid)]]];
+  if (b.kind === 'quiz') rows.unshift([['مسابقة بعدة أسئلة', 'mq:m:' + id + ':' + bid]]);
   if (cfg.o) {
     const max = b.kind === 'poll' ? IX.LIM.OPTS_POLL_MAX : IX.LIM.OPTS_CB_MAX;
     if (cfg.o.length < max) rows.push([['إضافة خيار', cb('xa', id, bid)]]);

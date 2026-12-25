@@ -279,7 +279,8 @@ function createInteract(deps = {}) {
       const b = await ixdb.publicButton(parsed.buttonId, post.campaign_id);
       if (!b || Number(b.is_deleted) === 1 || !IX.isCallbackKind(b.kind) || Number(b.enabled) !== 1) return answer('هذا التفاعل غير متاح.');
       if (b.status !== 'published') return answer('الحملة غير منشورة حالياً.');
-      const cfg = IX.parse(b.kind, b.config); if (IX.problems(b.kind, cfg, b.label).length) return answer('هذا التفاعل غير متاح.');
+      const cfg = IX.parse(b.kind, b.config); if (b.kind === 'quiz' && cfg.series) return ctx.answerCbQuery(undefined, { url: 'https://t.me/' + ctx.botInfo.username + '?start=mq_' + post.target_id + '_' + b.id }).catch(() => {});
+      if (IX.problems(b.kind, cfg, b.label).length) return answer('هذا التفاعل غير متاح.');
       const name = [cq.from.first_name, cq.from.last_name].filter(Boolean).join(' ') || cq.from.username || '';
       let r;
       if (b.kind === 'draw') { if (parsed.opt !== 'j') return answer('غير متاح'); r = await ixdb.join({ targetId: post.target_id, buttonId: b.id, userId: cq.from.id, name }); }
