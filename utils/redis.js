@@ -14,7 +14,7 @@ async function loadAllStates() {
     const rows = await all("SELECT user_id, state FROM user_states WHERE updated_at > NOW() - INTERVAL '24 hours'");
     let n = 0;
     for (const r of rows) {
-      try { _mem.set(r.user_id, JSON.parse(r.state)); n++; } catch(err) { require('./logger').debug('[catch]', err.message); }
+      try { _mem.set(String(r.user_id), JSON.parse(r.state)); n++; } catch(err) { require('./logger').debug('[catch]', err.message); }
     }
     run("DELETE FROM user_states WHERE updated_at <= NOW() - INTERVAL '24 hours'").catch(err => { require('./logger').debug("[silent]", err.message); });
     logger.info('Loaded ' + n + ' states من DB');
@@ -24,7 +24,7 @@ async function loadAllStates() {
 // ── setState: Redis أولاً + DB backup ──
 async function setState(uid, val) {
   if (val != null) val._ts = Date.now();
-  _mem.set(uid, val);
+  _mem.set(String(uid), val);
   const json = JSON.stringify(val);
 
   if (_redis) {
@@ -48,7 +48,7 @@ async function setState(uid, val) {
 
 // ── delState ──
 async function delState(uid) {
-  _mem.delete(uid);
+  _mem.delete(String(uid));
 
   if (_redis) {
     try { await _redis.del('state:' + uid); } catch(err) { require('./logger').debug('[catch]', err.message); }
@@ -59,13 +59,13 @@ async function delState(uid) {
 
 // ── getState: من الذاكرة دائماً (فوري) ──
 async function getStateAsync(uid) {
-  if (_mem.has(uid)) return _mem.get(uid);
+  if (_mem.has(String(uid))) return _mem.get(String(uid));
   if (_redis) {
     try {
       const val = await _redis.get('state:' + uid);
       if (val) {
         const parsed = typeof val === 'string' ? JSON.parse(val) : val;
-        _mem.set(uid, parsed);
+        _mem.set(String(uid), parsed);
         return parsed;
       }
     } catch(err) { require('./logger').debug('[catch]', err.message); }
@@ -73,6 +73,6 @@ async function getStateAsync(uid) {
   return null;
 }
 
-function getState(uid) { return _mem.get(uid) || null; }
+function getState(uid) { return _mem.get(String(uid)) || null; }
 
 module.exports = { loadAllStates, setState, delState, getState, getStateAsync, _mem };
