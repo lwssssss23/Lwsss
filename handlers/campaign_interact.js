@@ -86,7 +86,7 @@ function createInteract(deps = {}) {
     if (!m || typeof m.text !== 'string' || !m.text.trim()) { await ctx.reply('أرسل نصاً.'); return undefined; }
     const text = m.text;
     const r = await ixdb.updateConfig(uid, p.bid, (cfg, kind) => {
-      if (p.kind === 'ixq') { const q = IX.cleanQ(text, IX.LIM.Q); if (!q) return { error: 'السؤال فارغ.' }; return { ...cfg, q }; }
+      if (p.kind === 'ixq') { const q = IX.cleanQ(text, IX.LIM.Q); if (!q) return { error: 'السؤال فارغ.' }; const T = require('../utils/campaign_text'); const qh = T.entitiesToHtml(text, m.entities).trim(); const rich = qh.includes('<') && T.validateHtml(qh).ok; if (rich && qh.length > 3000) return { error: 'السؤال المنسق طويل جدا.' }; return { ...cfg, q, qh: rich ? qh : '' }; }
       const max = kind === 'poll' ? IX.LIM.OPT_POLL : IX.LIM.OPT_CB; const o = IX.clean(text, max); if (!o) return { error: 'الخيار فارغ.' };
       if (!cfg.o) return { error: 'هذا النوع بلا خيارات.' };
       if (cfg.o.length >= (kind === 'poll' ? IX.LIM.OPTS_POLL_MAX : IX.LIM.OPTS_CB_MAX)) return { error: 'بلغت الحد الأقصى للخيارات.' };

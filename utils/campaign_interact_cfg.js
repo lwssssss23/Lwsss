@@ -39,6 +39,7 @@ function parse(kind, raw) {
   if (!j || typeof j !== 'object' || Array.isArray(j)) j = {};
   const cfg = { ...d };
   cfg.q = cleanQ(j.q, LIM.Q);
+  if (typeof j.qh === 'string' && j.qh && j.qh.length <= 3000 && require('./campaign_text').validateHtml(j.qh).ok) cfg.qh = j.qh;
   if ('o' in d) {
     const max = kind === 'poll' ? LIM.OPTS_POLL_MAX : LIM.OPTS_CB_MAX; const optMax = kind === 'poll' ? LIM.OPT_POLL : LIM.OPT_CB;
     cfg.o = (Array.isArray(j.o) ? j.o : []).map((x) => clean(x, optMax)).filter(Boolean).slice(0, max);
