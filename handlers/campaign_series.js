@@ -108,7 +108,7 @@ function createSeries(deps = {}) {
     const p = (await q('UPDATE campaign_series_progress SET pos = pos + 1, score = score + $4::int, updated_at = NOW() WHERE target_id = $1 AND button_id = $2 AND user_id = $3 AND pos = $5::int RETURNING pos, score', [tid, bid, ctx.from.id, good ? 1 : 0, pos]))[0];
     if (!p) return toast(ctx, 'سبقت الإجابة على هذا السؤال.');
     await ctx.answerCbQuery().catch(() => {});
-    const note = good ? 'إجابتك السابقة صحيحة.' : 'إجابتك السابقة خاطئة. الصحيح: ' + esc(opts[it.correct]);
+    const note = good ? '✅ إجابتك السابقة صحيحة.' : '❌ إجابتك السابقة خاطئة. الصحيح: ' + esc(opts[it.correct]);
     const v = view(tid, bid, p, o.list, note);
     return send(ctx, v.text, v.rows, true);
   }
