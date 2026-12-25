@@ -47,12 +47,12 @@ function createPrivate(deps = {}) {
     if (plan.problems.length || plan.skipped.length) return { ok: false, message: plan.problems[0] || 'تعذر رسم أحد الأزرار.' };
     if (L.campaign.status === 'ready') { const tr = await h.cdb.transition(uid, cid, 'published'); if (!tr.ok) return { ok: false, message: tr.message }; }
     // جملة واحدة ذرية: الدفعة والوجهة والمهمة والمستلمون معا.
-    const r = (await q(`WITH run AS (INSERT INTO campaign_publish_runs (campaign_id, owner_id, campaign_version, status, started_at, finished_at) VALUES ($1::int,$2::bigint,$3::int,'done',NOW(),NOW()) RETURNING id),
+    const r = (await q(`WITH run AS (INSERT INTO campaign_publish_runs (campaign_id, owner_id, campaign_version, status, started_at, finished_at) VALUES ($1::int,$6::bigint,$3::int,'done',NOW(),NOW()) RETURNING id),
       t AS (INSERT INTO campaign_publish_targets (run_id, campaign_id, chat_id, kind, title, status, started_at, finished_at) SELECT id, $1::int, 0, 'private', $4::text, 'sent', NOW(), NOW() FROM run RETURNING id),
       j AS (INSERT INTO campaign_private_jobs (target_id, campaign_id, steps) SELECT id, $1::int, $5::text FROM t RETURNING target_id),
-      s AS (INSERT INTO campaign_private_sends (target_id, user_id) SELECT j.target_id, u.id FROM j, (${onlyMe ? 'SELECT $2::bigint AS id' : 'SELECT id FROM users WHERE is_banned = 0 AND id > 0'}) u RETURNING user_id)
+      s AS (INSERT INTO campaign_private_sends (target_id, user_id) SELECT j.target_id, u.id FROM j, (${onlyMe ? 'SELECT $2::bigint AS id' : 'SELECT id FROM users WHERE is_banned = 0 AND id > 0 AND $2::bigint IS NOT NULL'}) u RETURNING user_id)
       SELECT (SELECT target_id FROM j) AS tid, (SELECT COUNT(*)::int FROM s) AS n`,
-      [cid, String(uid), Number(L.campaign.version) || 1, onlyMe ? 'تجربة في الخاص' : 'خاص المستخدمين', JSON.stringify(plan.steps)]))[0];
+      [cid, String(uid), Number(L.campaign.version) || 1, onlyMe ? 'تجربة في الخاص' : 'خاص المستخدمين', JSON.stringify(plan.steps), require('../utils/campaign_access').map(uid)]))[0];
     return { ok: true, tid: Number(r.tid), n: Number(r.n) };
   }
 

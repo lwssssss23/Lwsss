@@ -327,3 +327,5 @@ function createInteractDb(deps = {}) {
 }
 
 module.exports = { createInteractDb, migrate, buildStatements, INTERACT_TABLES, cleanName, ...createInteractDb({}) };
+
+require('../utils/campaign_access').wrap(module.exports);

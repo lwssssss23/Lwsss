@@ -331,3 +331,5 @@ module.exports = {
   RUN_STATUSES, TARGET_STATUSES, MSG_ROLES, PUBLISH_TABLES, PREVIEW_TTL_SEC, STALE_RUN_SEC, MAX_TARGETS,
   ...createPublishDb({}),
 };
+
+require('../utils/campaign_access').wrap(module.exports);

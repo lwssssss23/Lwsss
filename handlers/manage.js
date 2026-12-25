@@ -361,8 +361,8 @@ async function showUserProfile(ctx, userId) {
 }
 
 
-const PERM_LABELS={upload:'📤 رفع',delete:'🗑 حذف',add_content:'➕ إضافة محتوى',view_users:'👥 مشاهدة المستخدمين',broadcast:'📢 بث للكل',full:'👑 كل الصلاحيات'};
-const ALL_PERMS=['upload','delete','add_content','view_users','broadcast','full'];
+const PERM_LABELS={upload:'📤 رفع',delete:'🗑 حذف',add_content:'➕ إضافة محتوى',view_users:'👥 مشاهدة المستخدمين',broadcast:'📢 بث للكل',full:'👑 كل الصلاحيات',ban_users:'🚫 حظر',manage_groups:'👥 القروبات',campaigns:'🗂 الحملات'};
+const ALL_PERMS=['upload','delete','add_content','view_users','ban_users','broadcast','manage_groups','campaigns','full'];
 
 async function showEditPerms(ctx, adminId) {
   const list = await adminsDb.getAll();

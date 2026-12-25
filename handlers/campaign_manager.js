@@ -42,7 +42,7 @@ function extractMedia(m) {
 
 function createManager(deps = {}) {
   const cdb = deps.cdb || require('../database/campaign_db');
-  const isOwnerFn = deps.isOwner || ((uid) => require('../middlewares/auth').isOwner(uid));
+  const isOwnerFn = deps.isOwner || ((uid) => require('../utils/campaign_access').can(uid));
   const schedule = deps.schedule || ((fn, ms) => { const t = setTimeout(fn, ms); if (t.unref) t.unref(); return t; });
   const cancelSchedule = deps.cancelSchedule || ((t) => clearTimeout(t));
   const now = deps.now || Date.now;
@@ -413,6 +413,7 @@ function createManager(deps = {}) {
 
   function register(bot) {
     bot.use(dest.chatMemberMiddleware());                            // يسجّل وجهات my_chat_member ويمرّر دائماً (قبل معالجات bot/messages.js)
+    bot.use(require('../utils/campaign_access').middleware());
     bot.use(require('./campaign_series').middleware());
     bot.use(middleware());
     if (bot.telegram) require('./campaign_private').resume(bot.telegram);

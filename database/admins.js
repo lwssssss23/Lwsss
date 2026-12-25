@@ -12,6 +12,7 @@ const ALL_PERMS = {
   'ban_users':    '🚫 حظر مستخدمين',
   'broadcast':    '📢 إرسال بث',
   'manage_groups':'👥 إدارة القروبات',
+  'campaigns':    '🗂 الحملات',
   'full':         '👑 صلاحيات كاملة',
 };
 

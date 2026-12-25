@@ -851,3 +851,5 @@ module.exports = {
   normalizeLabel, normalizeUrl, cleanText, toId, generateToken, buildPayload, parsePayload, buildDeepLink,
   CAMPAIGN_TABLES, STATUSES, STATUS_LABELS, TRANSITIONS, BUTTON_KINDS, MEDIA_KINDS, LIMITS, PAYLOAD_PREFIX, TOKEN_RE,
 };
+
+require('../utils/campaign_access').wrap(module.exports);

@@ -198,3 +198,5 @@ function createManageDb(deps = {}) {
 }
 
 module.exports = { createManageDb, migrate, buildStatements, MANAGE_TABLES, POST_STATUSES, STYLES, COPY_PREFIX, ...createManageDb({}) };
+
+require('../utils/campaign_access').wrap(module.exports);

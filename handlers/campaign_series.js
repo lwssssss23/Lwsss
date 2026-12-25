@@ -56,7 +56,7 @@ function createSeries(deps = {}) {
   const cdb = () => deps.cdb || require('../database/campaign_db');
   const ixdb = () => deps.ixdb || require('../database/campaign_interact_db');
   const log = deps.log || logger;
-  const owner = (uid) => String(uid) === String(deps.ownerId || process.env.OWNER_ID);
+  const owner = (uid) => (deps.ownerId ? String(uid) === String(deps.ownerId) : require('../utils/campaign_access').can(uid));
   const q = (sql, p = []) => db().all(sql, p);
   const waiting = new Map(); let ready = null;
   const ensure = () => ready || (ready = (async () => { for (const s of SCHEMA) await q(s); })().catch((e) => { ready = null; throw e; }));
