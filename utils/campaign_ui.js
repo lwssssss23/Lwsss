@@ -81,7 +81,7 @@ function campaignPage({ campaign: c, mediaCount, buttonCount = 0 }) {
       [[FIELDS.a.label, cb('e', id, 'a')], ['الوسائط (' + mediaCount + ')', cb('m', id)]],
       [['الأزرار (' + buttonCount + ')', cb('bl', id)], ['معاينة المنشور', cb('pv', id)]],
       [['تغيير الاسم', cb('rn', id)], ['نشر الحملة', cb('pu', id)]],
-      [['إدارة الحملة', cb('qg', id)]],
+      [['إدارة الحملة', cb('qg', id)], ['إرسال للخاص', cb('zs', id)]],
       ...nav(cb('l', 0), cb('o', id)),
     ]),
   };

@@ -147,7 +147,7 @@ function createInteract(deps = {}) {
       else {
         await ack(ctx);
         const text = 'نتيجة السحب - ' + esc(L.item.button.label) + '\n' + winners.map((w, i) => (i + 1) + '. <a href="tg://user?id=' + w.user_id + '">' + esc(w.display_name || 'مشارك') + '</a>').join('\n');
-        try { await ctx.telegram.sendMessage(L.target.chat_id, text, { parse_mode: 'HTML' }); lines.push('', 'أُعلن الفائزون في الوجهة.'); }
+        try { if (String(L.target.chat_id) !== '0') await ctx.telegram.sendMessage(L.target.chat_id, text, { parse_mode: 'HTML' }); if (String(L.target.chat_id) !== '0') lines.push('', 'أُعلن الفائزون في الوجهة.'); }
         catch (e) { log.error('[CampaignInteract] announce: ' + errDesc(e)); lines.push('', 'تم السحب لكن تعذّر الإعلان في الوجهة: ' + reasonOf(e)); }
         const missed = []; // p7dm
         for (const w of winners) {

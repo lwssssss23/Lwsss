@@ -152,6 +152,7 @@ function createManager(deps = {}) {
       if (act === 'n') { await ctx.answerCbQuery().catch(() => {}); setPending(uid, { kind: 'name', id: null }); return await show(ctx, UI.promptNamePage({ campaign: null })); }
 
       if (DEST_ACTS.has(act)) { await ctx.answerCbQuery().catch(() => {}); return await dest.handleCallback(ctx, uid, act, parts.slice(2)); }
+      if (/^z[satyk]$/.test(act)) return await require('./campaign_private').handle({ cdb, show, toast, authorize, botUsername }, ctx, uid, act, parts.slice(2));
       if (PUB_ACTS.has(act)) return await pub.handleCallback(ctx, uid, act, parts.slice(2));   // يجيب عن الـcallback بنفسه (رسائل الخطأ تظهر)
       if (MG_ACTS.has(act)) return await manage.handleCallback(ctx, uid, act, parts.slice(2));
       if (IX_ACTS.has(act)) return await interact.handleCallback(ctx, uid, act, parts.slice(2));
@@ -413,6 +414,7 @@ function createManager(deps = {}) {
   function register(bot) {
     bot.use(dest.chatMemberMiddleware());                            // يسجّل وجهات my_chat_member ويمرّر دائماً (قبل معالجات bot/messages.js)
     bot.use(middleware());
+    if (bot.telegram) require('./campaign_private').resume(bot.telegram);
     bot.command(['campaigns', 'حملات'], command);
   }
   return { authorize, command, handleCallback, middleware, register, pending, preview, botUsername, dest, pub, manage, interact, _internals: { handleInput } };

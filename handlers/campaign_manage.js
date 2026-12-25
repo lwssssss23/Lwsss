@@ -217,6 +217,7 @@ function createManage(deps = {}) {
     if (!MG_ACTS.has(act)) return bad(ctx);
     const a = args || []; const id = cdb.toId(a[0]); if (!id) return bad(ctx);
     try {
+      if (['qe', 'qb', 'qx', 'qy'].includes(act) && await require('./campaign_private').isPrivate(id)) return await toast(ctx, 'غير متاح لمنشور الخاص. استعمل «التفاعلات والنتائج».', true);
       if (act === 'qg') return await manageHome(ctx, uid, id);
       if (act === 'qc') {
         const r = await mdb.copyCampaign(uid, id); if (!r.ok) { await toast(ctx, r.message, true); return undefined; }
