@@ -864,6 +864,7 @@ router.use((err, req, res, next) => {
 });
 
 try { require('./security_ops_routes').mount(router, { auth, requirePerm, requireOwner }); } catch (e) { console.error('[SecOps] routes not mounted:', e.message); } // SECOPS-P3:routes
+require('./group_api').mount(router, { auth, requirePerm });
 module.exports = router;
 
 // ── Input length sanitizer (injected fix) ──

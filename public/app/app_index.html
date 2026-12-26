@@ -1562,5 +1562,72 @@ new MutationObserver(paint).observe(document.body,{childList:true,subtree:true})
 })();
 </script>
 <!--/theme3-->
+<!--theme4-->
+<style>
+#gp{position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--t0);overflow:auto;padding:12px 14px calc(24px + env(safe-area-inset-bottom));direction:rtl}
+#gp h2{font-size:17px;margin:8px 0 14px}
+.gbtn{display:flex;width:100%;box-sizing:border-box;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--ln);border-radius:12px;background:var(--bg1);color:var(--t0);font-size:15px;text-align:start}
+.gbtn small{color:var(--t2)}
+.gsw{flex:none;width:44px;height:26px;border-radius:13px;background:var(--ln3);position:relative}
+.gsw::after{content:'';position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:right .15s}
+.gbtn[aria-checked=true] .gsw{background:#2b6cab}.gbtn[aria-checked=true] .gsw::after{right:21px}
+</style>
+<script>
+(function(){
+var L={anti_spam:'منع السبام',anti_link:'منع الروابط',anti_flood:'منع الإغراق',anti_forward:'منع إعادة التوجيه',anti_mention:'منع الإشارات',anti_bot:'منع البوتات',anti_edit:'منع التعديل',anti_words:'منع الكلمات الممنوعة',anti_caps:'منع الأحرف الكبيرة',anti_duplicate:'منع التكرار',anti_raid:'الحماية من الهجوم الجماعي',anti_short_link:'منع الروابط المختصرة',anti_invite:'منع روابط الدعوة',anti_media:'منع الصور والفيديو',anti_file:'منع الملفات',verify_enabled:'التحقق من الأعضاء الجدد',log_enabled:'تسجيل الأحداث'};
+var groups=null,box=null;
+function call(path,body){
+  var o={headers:{'x-init-data':(window.Telegram&&Telegram.WebApp.initData)||'','Content-Type':'application/json'}};
+  if(body){o.method='POST';o.body=JSON.stringify(body);}
+  return fetch('/api/admin/groups'+path,o).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});
+}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function btn(title,sub,fn){var b=el('button','gbtn');b.type='button';var t=el('span',null,title);b.appendChild(t);if(sub!=null)b.appendChild(el('small',null,sub));b.onclick=fn;return b;}
+function screen(title,back){
+  if(!box){box=el('div');box.id='gp';document.body.appendChild(box);}
+  box.textContent='';box.appendChild(btn('رجوع',null,back));box.appendChild(el('h2',null,title));return box;
+}
+function close(){box.remove();box=null;}
+function list(){
+  var s=screen('القروبات',close);
+  if(!groups.length)s.appendChild(el('p',null,'لا توجد قروبات مسجلة.'));
+  groups.forEach(function(g){s.appendChild(btn(g.title||String(g.chat_id),(g.members||0)+' عضو',function(){panel(g);}));});
+}
+function panel(g){
+  var s=screen(g.title||String(g.chat_id),list),id='/'+g.chat_id;
+  s.appendChild(btn('سجل القروب','آخر 30 حدثا',function(){logs(g);}));
+  var wait=el('p',null,'جار التحميل...');s.appendChild(wait);
+  call(id+'/settings').then(function(set){
+    if(!wait.isConnected)return;wait.remove();
+    Object.keys(set).forEach(function(k){
+      var b=btn(L[k]||k,null,function(){
+        var v=b.getAttribute('aria-checked')!=='true';b.disabled=true;
+        call(id+'/settings',{key:k,value:v}).then(function(n){b.setAttribute('aria-checked',String(n[k]));}).catch(function(){alert('تعذر الحفظ');}).then(function(){b.disabled=false;});
+      });
+      b.setAttribute('role','switch');b.setAttribute('aria-checked',String(set[k]));b.appendChild(el('span','gsw'));s.appendChild(b);
+    });
+  }).catch(function(){wait.textContent='تعذر التحميل. ارجع وأعد المحاولة.';});
+}
+function logs(g){
+  var s=screen('سجل القروب',function(){panel(g);});
+  call('/'+g.chat_id+'/logs').then(function(rows){
+    if(!rows.length)s.appendChild(el('p',null,'السجل فارغ.'));
+    rows.forEach(function(r){
+      var d=el('div','gbtn'),t=el('span',null,[r.log_type,r.actor_name,r.target_name,r.details].filter(Boolean).join('، '));
+      d.appendChild(t);d.appendChild(el('small',null,new Date(r.created_at).toLocaleDateString('ar')));s.appendChild(d);
+    });
+  }).catch(function(){s.appendChild(el('p',null,'تعذر التحميل.'));});
+}
+function entry(){
+  var hero=document.querySelector('#cnt .hero');
+  if(!groups||!hero||document.getElementById('gp-open'))return;
+  var b=btn('لوحة القروبات',groups.length+' قروب',list);b.id='gp-open';hero.parentNode.insertBefore(b,hero);
+}
+new MutationObserver(entry).observe(document.body,{childList:true,subtree:true});
+// يظهر الزر فقط إذا سمح الخادم بقائمة القروبات.
+call('').then(function(r){if(Array.isArray(r)){groups=r;entry();}}).catch(function(){});
+})();
+</script>
+<!--/theme4-->
 </body>
 </html>
