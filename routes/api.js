@@ -12,30 +12,12 @@ function normalizeArabic(q) {
 }
 
 const express = require('express');
-// ── Cached Admin Check ──
-const _adminCache = new Map();
-const { cacheGetAsync: _cgA, cacheSetAsync: _csA } = require('../utils/cache');
-async function _isAdmin(uid) {
-  const now = Date.now();
-  const hit = _adminCache.get(uid);
-  if (hit && now - hit.ts < 7200000) return hit.v;
-  // فحص Redis أولاً
-  const rHit = await _cgA('adm_' + uid).catch(() => null);
-  if (rHit !== null && rHit !== undefined) {
-    _adminCache.set(uid, { v: !!rHit, ts: now });
-    return !!rHit;
-  }
-  const row = await get('SELECT permissions FROM admins WHERE user_id=$1', [uid]).catch(() => null);
-  const v = !!row;
-  _adminCache.set(uid, { v, ts: now });
-  await _csA('adm_' + uid, v ? 1 : 0, 7200000).catch(() => {});
-  return v;
-}
 function _isOwnerUid(uid) {
   return String(uid) === String(process.env.OWNER_ID || '0');
 }
 async function _checkAdmin(uid) {
-  return _isOwnerUid(uid) || await _isAdmin(uid);
+  // كاش adminsDb يُمسح فور إضافة مشرف أو إزالته
+  return _isOwnerUid(uid) || await adminsDb.isAdmin(uid).catch(() => false);
 }
 
 // ── API Cache Helper ──
@@ -65,16 +47,26 @@ const content = require('../database/content');
 const filesDb = require('../database/files');
 const interactions = require('../database/interactions');
 const usersDb = require('../database/users');
+const adminsDb = require('../database/admins');
 const { smartSearch } = require('../handlers/group');
 const { cacheGet, cacheSet, cacheMGet } = require('../utils/cache');
 const { all, get, run } = require('../database/db');
 
 // ─── Auth middleware ────────────────────────────────
-function auth(req, res, next) {
+async function auth(req, res, next) {
   const initData = req.headers['x-init-data'] || '';
   const user = verifyWebApp(initData);
   if (!user) return res.status(401).json({ error: 'Unauthorized' });
   req.tgUser = user;
+  // نفس قاعدة البوت: المحظور مرفوض، والمالك والمشرفون مستثنون
+  try {
+    if (!(await _checkAdmin(user.id)) && await usersDb.isBanned(user.id)) {
+      return res.status(403).json({ error: 'حسابك محظور من استخدام البوت.', banned: true });
+    }
+  } catch (e) {
+    console.error('[api] ban check failed:', e.message);
+    return res.status(503).json({ error: 'تعذر التحقق، أعد المحاولة' });
+  }
   next();
 }
 
@@ -306,8 +298,10 @@ router.get('/admin/users', auth, requirePerm('view_users'), async (req, res) => 
 // ✅ RBAC: كانت owner-only بدون سبب رغم وجود صلاحية 'ban_users' مخصصة لهذا الإجراء
 // بالضبط ضمن ALL_PERMS — أصبحت الآن مربوطة بالصلاحية الصحيحة (Owner يبقى مسموحاً دائماً تلقائياً).
 router.post('/admin/ban/:id', auth, requirePerm('ban_users'), async (req, res) => {
-  const { ban } = req.body;
-  await run('UPDATE users SET is_banned=$1 WHERE id=$2', [ban ? 1 : 0, parseInt(req.params.id)]);
+  const { ban } = req.body || {};
+  const id = parseInt(req.params.id, 10);
+  if (!id) return res.status(400).json({ error: 'invalid id' });
+  await (ban ? usersDb.ban(id) : usersDb.unban(id));
   res.json({ ok: true });
 });
 
@@ -375,7 +369,9 @@ router.get('/admin/admins', auth, requireOwner(), async (req, res) => {
 });
 
 router.post('/admin/removeadmin/:id', auth, requireOwner(), async (req, res) => {
-  await run('DELETE FROM admins WHERE user_id=$1', [parseInt(req.params.id)]);
+  const id = parseInt(req.params.id, 10);
+  if (!id) return res.status(400).json({ error: 'invalid id' });
+  await adminsDb.remove(id);
   res.json({ ok: true });
 });
 // ══════════════════════════════════════════════════════════════════
@@ -389,14 +385,7 @@ const upload = multer({
   limits: { fileSize: 20 * 1024 * 1024 } // 20MB
 });
 
-router.post('/admin/upload-media', (req, res, next) => {
-  // ✅ تحقق HMAC حقيقي بدل قراءة uid بدون تحقق
-  const initData = req.headers['x-init-data'] || '';
-  const user = require('../utils/webapp_auth').verifyWebApp(initData);
-  if (!user) return res.status(401).json({ error: 'unauthorized' });
-  req.tgUser = user;
-  next();
-}, requirePerm('add_content'), upload.single('file'), async (req, res) => {
+router.post('/admin/upload-media', auth, requirePerm('add_content'), upload.single('file'), async (req, res) => {
   try {
     const file = req.file;
     if (!file) return res.status(400).json({ error: 'no file' });

@@ -499,15 +499,6 @@ body.lv5 .spin{border-top-color:#f5c842}
 
 <script>
 'use strict';
-(function(){
-  var c=document.createElement('div');
-  c.id='__canary';
-  c.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:999999;background:#0a8a3a;color:#fff;padding:6px;font-size:11px;font-family:monospace;text-align:center';
-  c.textContent='JS OK - build v3';
-  document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(c);});
-  if(document.body)document.body.appendChild(c);
-  setInterval(function(){ c.textContent='JS OK - build v3 - '+new Date().toLocaleTimeString(); },1000);
-})();
 document.addEventListener('securitypolicyviolation', function(e){ showFatalError('CSP Blocked', e.violatedDirective+': '+e.blockedURI); });
 window.addEventListener('error', function(ev){ showFatalError('JS Error', ev.message + ' @ ' + (ev.filename||'').split('/').pop() + ':' + ev.lineno); });
 window.addEventListener('unhandledrejection', function(ev){ showFatalError('Promise Error', (ev.reason && ev.reason.message) || String(ev.reason)); });
@@ -571,10 +562,12 @@ const API={
 async function cached(k,fn,ttl=300000){const c=C[k];if(c&&Date.now()-c.t<ttl)return c.v;const v=await fn();C[k]={v,t:Date.now()};return v;}
 function bust(pre){for(const k in C)if(k.startsWith(pre))delete C[k];}
 function esc(s){if(!s)return'';return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+// نص يُمرَّر داخل onclick: يتحول إلى JSON ثم يُهرَّب، فلا يستطيع الخروج من النص
+function jsq(v){return esc(JSON.stringify(v??''));}
 function toast(m,t='info'){const w=document.getElementById('toast');const e=document.createElement('div');e.className='ti '+t;e.textContent=m;w.appendChild(e);setTimeout(()=>{e.style.animation='tiOut .3s ease forwards';setTimeout(()=>e.remove(),300);},2800);}
 function render(h,bk=false){const el=document.getElementById('cnt');el.innerHTML=`<div class="pg${bk?' bk':''}">${h}</div>`;el.scrollTop=0;}
 function loader(){render(`<div class="ldr"><div class="spin"></div></div>`);}
-function empty(i='📭',t='لا يوجد',s=''){return`<div class="empty"><div class="empty-ico">${i}</div><div class="empty-t">${t}</div>${s?`<div class="empty-s">${s}</div>`:''}</div>`;}
+function empty(i='📭',t='لا يوجد',s=''){return`<div class="empty"><div class="empty-ico">${i}</div><div class="empty-t">${esc(t)}</div>${s?`<div class="empty-s">${esc(s)}</div>`:''}</div>`;}
 function skels(n=3){return Array(n).fill(`<div class="skel skel-row"></div>`).join('');}
 function timeAgo(d){if(!d)return'';const m=Math.floor((Date.now()-new Date(d))/60000);if(m<1)return'الآن';if(m<60)return m+'د';const h=Math.floor(m/60);if(h<24)return h+'س';const dy=Math.floor(h/24);if(dy<30)return dy+'ي';return new Date(d).toLocaleDateString('ar');}
 function ftype(t){if(t==='link')return{i:'🔗',c:'lnk'};if(t==='photo')return{i:'🖼️',c:'img'};if(t==='video')return{i:'🎬',c:'vid'};return{i:'📄',c:'doc'};}
@@ -665,7 +658,7 @@ async home(){
         <div class="sp purple"><div class="sp-v">${pts?.comments_count||0}</div><div class="sp-l">تعليق</div></div>
       </div>
 
-      ${fod?`<div class="fod" onclick='NAV.go("preview",{fileId:${fod.id}},"📄 ${esc(fod.title.substring(0,20))}")'>
+      ${fod?`<div class="fod" onclick='NAV.go("preview",{fileId:${fod.id}},${jsq('📄 '+fod.title.substring(0,20))})'>
         <div class="fod-badge">⭐ ملف اليوم</div>
         <div class="fod-t">${esc(fod.title)}</div>
         <div class="fod-s">📖 ${esc(fod.sub_name||'')} · ⬇️ ${fod.downloads||0} تحميل</div>
@@ -673,7 +666,7 @@ async home(){
       </div>`:''}
 
       <div class="sh">🔥 الأكثر تحميلاً<span class="sh-link" onclick="loadAllLatest()">الكل ›</span></div>
-      <div class="tscroll">${trending.map((f,i)=>{const{i:ico}=ftype(f.file_type);return`<div class="tc v${i%5}" onclick='NAV.go("preview",{fileId:${f.id}},"📄 ${esc(f.title.substring(0,20))}")'>
+      <div class="tscroll">${trending.map((f,i)=>{const{i:ico}=ftype(f.file_type);return`<div class="tc v${i%5}" onclick='NAV.go("preview",{fileId:${f.id}},${jsq('📄 '+f.title.substring(0,20))})'>
         <div class="tc-ico">${ico}</div>
         <div class="tc-t">${esc(f.title)}</div>
         <div class="tc-m">⬇️ ${f.downloads||0}</div>
@@ -688,7 +681,7 @@ async home(){
       </div>
 
       <div class="sh">🆕 آخر الملفات</div>
-      ${(latest||[]).slice(0,5).map(f=>{const{i:ico,c}=ftype(f.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${f.id}},"📄 ${esc(f.title.substring(0,22))}")'>
+      ${(latest||[]).slice(0,5).map(f=>{const{i:ico,c}=ftype(f.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${f.id}},${jsq('📄 '+f.title.substring(0,22))})'>
         <div class="fci ${c}">${ico}</div>
         <div class="fcb"><div class="fct">${esc(f.title)}</div>
         <div class="fcm"><span class="fctg">📖 ${esc(f.sub_name||'')}</span> · <span class="fctg">⬇️ ${f.downloads||0}</span></div></div>
@@ -706,8 +699,8 @@ async browse(){
     let rows='';
     for(let i=0;i<specs.length;i+=2){
       rows+=`<div class="sg" style="margin-bottom:9px">`;
-      rows+=`<div class="sc v${i%6}" onclick='NAV.go("spHome",{spId:${specs[i].id},spName:"${esc(specs[i].name)}"},"🎓 ${esc(specs[i].name)}")'><div class="sc-ico">${SPEC_ICONS[i%SPEC_ICONS.length]}</div><div class="sc-nm">${esc(specs[i].name)}</div></div>`;
-      if(specs[i+1])rows+=`<div class="sc v${(i+1)%6}" onclick='NAV.go("spHome",{spId:${specs[i+1].id},spName:"${esc(specs[i+1].name)}"},"🎓 ${esc(specs[i+1].name)}")'><div class="sc-ico">${SPEC_ICONS[(i+1)%SPEC_ICONS.length]}</div><div class="sc-nm">${esc(specs[i+1].name)}</div></div>`;
+      rows+=`<div class="sc v${i%6}" onclick='NAV.go("spHome",{spId:${specs[i].id},spName:${jsq(specs[i].name)}},${jsq('🎓 '+specs[i].name)})'><div class="sc-ico">${SPEC_ICONS[i%SPEC_ICONS.length]}</div><div class="sc-nm">${esc(specs[i].name)}</div></div>`;
+      if(specs[i+1])rows+=`<div class="sc v${(i+1)%6}" onclick='NAV.go("spHome",{spId:${specs[i+1].id},spName:${jsq(specs[i+1].name)}},${jsq('🎓 '+specs[i+1].name)})'><div class="sc-ico">${SPEC_ICONS[(i+1)%SPEC_ICONS.length]}</div><div class="sc-nm">${esc(specs[i+1].name)}</div></div>`;
       rows+=`</div>`;
     }
     render(`<div class="sh">اختر تخصصك</div>${rows||empty()}`);
@@ -727,12 +720,12 @@ async spHome({spId,spName}){
         <div class="hero-h"><b>${esc(spName)}</b></div>
         <div class="hero-sub">${years.length} سنة دراسية</div>
       </div>
-      ${latest.slice(0,3).length?`<div class="sh">🆕 أحدث الملفات</div>${latest.slice(0,3).map(f=>{const{i:ico,c}=ftype(f.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${f.id}},"📄 ${esc(f.title.substring(0,22))}")'>
+      ${latest.slice(0,3).length?`<div class="sh">🆕 أحدث الملفات</div>${latest.slice(0,3).map(f=>{const{i:ico,c}=ftype(f.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${f.id}},${jsq('📄 '+f.title.substring(0,22))})'>
         <div class="fci ${c}">${ico}</div>
         <div class="fcb"><div class="fct">${esc(f.title)}</div><div class="fcm"><span class="fctg">⬇️ ${f.downloads||0}</span></div></div>
         <span class="fca">›</span></div>`;}).join('')}`:''}
       <div class="sh" style="margin-top:4px">📅 السنوات الدراسية</div>
-      ${years.map(y=>`<div class="cd" style="margin-bottom:8px" onclick='NAV.go("semesters",{yrId:${y.id},yrName:"${esc(y.name)}",spId:${spId},spName:"${esc(spName)}"},"📅 ${esc(y.name)}")'>
+      ${years.map(y=>`<div class="cd" style="margin-bottom:8px" onclick='NAV.go("semesters",{yrId:${y.id},yrName:${jsq(y.name)},spId:${spId},spName:${jsq(spName)}},${jsq('📅 '+y.name)})'>
         <div class="mc"><div class="mci jade">📅</div><div class="mcb"><div class="mct">${esc(y.name)}</div></div><div class="mca">›</div></div>
       </div>`).join('')||empty()}
     `);
@@ -745,9 +738,9 @@ async semesters({yrId,yrName,spId,spName}){
     const sems=await cached('sm'+yrId,()=>API.get('/semesters/'+yrId),3600000);
     let rows='';
     for(let i=0;i<sems.length;i+=2){
-      const p1={smId:sems[i].id,smName:esc(sems[i].name),yrId,yrName:esc(yrName),spId,spName:esc(spName)};
-      rows+=`<div class="sg" style="margin-bottom:9px"><div class="sc v${i%6}" onclick='NAV.go("subjects",${JSON.stringify(p1)},"📖 ${esc(sems[i].name)}")'><div class="sc-ico">📆</div><div class="sc-nm">${esc(sems[i].name)}</div></div>`;
-      if(sems[i+1]){const p2={...p1,smId:sems[i+1].id,smName:esc(sems[i+1].name)};rows+=`<div class="sc v${(i+1)%6}" onclick='NAV.go("subjects",${JSON.stringify(p2)},"📖 ${esc(sems[i+1].name)}")'><div class="sc-ico">📆</div><div class="sc-nm">${esc(sems[i+1].name)}</div></div>`;}
+      const p1={smId:sems[i].id,smName:sems[i].name,yrId,yrName:yrName,spId,spName:spName};
+      rows+=`<div class="sg" style="margin-bottom:9px"><div class="sc v${i%6}" onclick='NAV.go("subjects",${jsq(p1)},${jsq('📖 '+sems[i].name)})'><div class="sc-ico">📆</div><div class="sc-nm">${esc(sems[i].name)}</div></div>`;
+      if(sems[i+1]){const p2={...p1,smId:sems[i+1].id,smName:sems[i+1].name};rows+=`<div class="sc v${(i+1)%6}" onclick='NAV.go("subjects",${jsq(p2)},${jsq('📖 '+sems[i+1].name)})'><div class="sc-ico">📆</div><div class="sc-nm">${esc(sems[i+1].name)}</div></div>`;}
       rows+=`</div>`;
     }
     render(`${bcHtml([spName,yrName])}${rows||empty()}`);
@@ -760,9 +753,9 @@ async subjects({smId,smName,yrId,yrName,spId,spName}){
     const subs=await cached('sb'+smId,()=>API.get('/subjects/'+smId),3600000);
     let rows='';
     for(let i=0;i<subs.length;i+=2){
-      const p1={sbId:subs[i].id,sbName:esc(subs[i].name),smId,smName:esc(smName),yrId,yrName:esc(yrName),spId,spName:esc(spName)};
-      rows+=`<div class="sg" style="margin-bottom:9px"><div class="sc v${i%6}" onclick='NAV.go("categories",${JSON.stringify(p1)},"📁 ${esc(subs[i].name)}")'><div class="sc-ico">📖</div><div class="sc-nm">${esc(subs[i].name)}</div></div>`;
-      if(subs[i+1]){const p2={...p1,sbId:subs[i+1].id,sbName:esc(subs[i+1].name)};rows+=`<div class="sc v${(i+1)%6}" onclick='NAV.go("categories",${JSON.stringify(p2)},"📁 ${esc(subs[i+1].name)}")'><div class="sc-ico">📖</div><div class="sc-nm">${esc(subs[i+1].name)}</div></div>`;}
+      const p1={sbId:subs[i].id,sbName:subs[i].name,smId,smName:smName,yrId,yrName:yrName,spId,spName:spName};
+      rows+=`<div class="sg" style="margin-bottom:9px"><div class="sc v${i%6}" onclick='NAV.go("categories",${jsq(p1)},${jsq('📁 '+subs[i].name)})'><div class="sc-ico">📖</div><div class="sc-nm">${esc(subs[i].name)}</div></div>`;
+      if(subs[i+1]){const p2={...p1,sbId:subs[i+1].id,sbName:subs[i+1].name};rows+=`<div class="sc v${(i+1)%6}" onclick='NAV.go("categories",${jsq(p2)},${jsq('📁 '+subs[i+1].name)})'><div class="sc-ico">📖</div><div class="sc-nm">${esc(subs[i+1].name)}</div></div>`;}
       rows+=`</div>`;
     }
     render(`${bcHtml([spName,yrName,smName])}${rows||empty()}`);
@@ -776,9 +769,9 @@ async categories({sbId,sbName,smId,smName,yrId,yrName,spId,spName}){
     const ci=n=>{n=(n||'').toLowerCase();if(n.includes('cours'))return'📝';if(n.includes('td')||n.includes('serie'))return'✏️';if(n.includes('tp'))return'🔬';if(n.includes('exam')||n.includes('ds'))return'📋';if(n.includes('corr'))return'✅';return'📁';};
     let rows='';
     for(let i=0;i<cats.length;i+=2){
-      const p1={catId:cats[i].id,catName:esc(cats[i].name),sbId,sbName:esc(sbName),smId,smName:esc(smName),yrId,yrName:esc(yrName),spId,spName:esc(spName)};
-      rows+=`<div class="sg" style="margin-bottom:9px"><div class="sc v${i%6}" onclick='NAV.go("files",${JSON.stringify(p1)},"📄 ${esc(cats[i].name)}")'><div class="sc-ico">${ci(cats[i].name)}</div><div class="sc-nm">${esc(cats[i].name)}</div></div>`;
-      if(cats[i+1]){const p2={...p1,catId:cats[i+1].id,catName:esc(cats[i+1].name)};rows+=`<div class="sc v${(i+1)%6}" onclick='NAV.go("files",${JSON.stringify(p2)},"📄 ${esc(cats[i+1].name)}")'><div class="sc-ico">${ci(cats[i+1].name)}</div><div class="sc-nm">${esc(cats[i+1].name)}</div></div>`;}
+      const p1={catId:cats[i].id,catName:cats[i].name,sbId,sbName:sbName,smId,smName:smName,yrId,yrName:yrName,spId,spName:spName};
+      rows+=`<div class="sg" style="margin-bottom:9px"><div class="sc v${i%6}" onclick='NAV.go("files",${jsq(p1)},${jsq('📄 '+cats[i].name)})'><div class="sc-ico">${ci(cats[i].name)}</div><div class="sc-nm">${esc(cats[i].name)}</div></div>`;
+      if(cats[i+1]){const p2={...p1,catId:cats[i+1].id,catName:cats[i+1].name};rows+=`<div class="sc v${(i+1)%6}" onclick='NAV.go("files",${jsq(p2)},${jsq('📄 '+cats[i+1].name)})'><div class="sc-ico">${ci(cats[i+1].name)}</div><div class="sc-nm">${esc(cats[i+1].name)}</div></div>`;}
       rows+=`</div>`;
     }
     render(`${bcHtml([spName,yrName,smName,sbName])}${rows||empty()}`);
@@ -797,7 +790,7 @@ async files({catId,catName,sbName,smName,yrName,spName}){
     const bundlesHtml=bundles&&bundles.length?`
       <div class="bundle-section-title">📦 الحزم الدراسية</div>
       ${bundles.map(b=>`
-        <div class="bundle-card" onclick='NAV.go("bundleView",${JSON.stringify({bundleId:b.id,catId,catName,sbName,smName,yrName,spName})},"📦 ${esc(b.title.substring(0,20))}")'>
+        <div class="bundle-card" onclick='NAV.go("bundleView",${jsq({bundleId:b.id,catId,catName,sbName,smName,yrName,spName})},${jsq('📦 '+b.title.substring(0,20))})'>
           <div class="bundle-card-inner">
             <div class="bundle-ico">📦</div>
             <div class="bundle-body">
@@ -816,7 +809,7 @@ async files({catId,catName,sbName,smName,yrName,spName}){
 
     const filesHtml=files&&files.length?`
       <div class="sh">📄 الملفات (${files.length})</div>
-      ${files.map(f=>{const{i:ico,c:fc}=ftype(f.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${f.id}},"📄 ${esc(f.title.substring(0,22))}")'>
+      ${files.map(f=>{const{i:ico,c:fc}=ftype(f.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${f.id}},${jsq('📄 '+f.title.substring(0,22))})'>
         <div class="fci ${fc}">${ico}</div>
         <div class="fcb"><div class="fct">${esc(f.title)}</div>
         <div class="fcm"><span class="fctg">⬇️ ${f.downloads||0}</span>${f.rating_avg?`<span class="fctg"> · ${starsHtml(f.rating_avg,f.rating_cnt)}</span>`:''}</div></div>
@@ -932,11 +925,11 @@ async ads(){
         <span style="font-size:13px;color:var(--t2);flex-shrink:0">🎓 تصفية:</span>
         <select class="inp" style="margin-bottom:0;flex:1" id="adsFilter" onchange="filterAds(this.value)">${spOpts}</select>
       </div>
-      <div id="adsList">${ads.length?ads.map(a=>`<div class="adcard${a.is_pinned?' pinned':''}" onclick="${a.link?`tg?.openLink?.('${esc(a.link)}')`:'void(0)'}">
+      <div id="adsList">${ads.length?ads.map(a=>`<div class="adcard${a.is_pinned?' pinned':''}" onclick="${a.link?`tg?.openLink?.(${jsq(a.link)})`:'void(0)'}">
         ${a.is_pinned?'<div class="pin-label">📌 مثبت</div>':''}
         ${a.image_url?`<img class="adcard-img" src="${esc(a.image_url)}" loading="lazy" onerror="this.style.display='none'">`:''}
         <div class="adcard-body">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${!a.image_url?`<div style="font-size:20px">${a.icon||'📌'}</div>`:''}<div class="adcard-title">${esc(a.title)}</div></div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${!a.image_url?`<div style="font-size:20px">${esc(a.icon||'📌')}</div>`:''}<div class="adcard-title">${esc(a.title)}</div></div>
           <div class="adcard-txt">${esc(a.body||'')}</div>
           <div class="adcard-foot"><span class="adcard-time">🕐 ${timeAgo(a.created_at)}</span>${a.link?`<button class="adcard-btn">فتح ›</button>`:''}</div>
         </div>
@@ -957,12 +950,12 @@ async channels(){
         <div class="hero-sub">${chs.length} قناة</div>
       </div>
       ${chs.map(c=>`<div class="chcard">
-        <div class="chav">${c.icon||'📺'}</div>
+        <div class="chav">${esc(c.icon||'📺')}</div>
         <div class="chbody">
           <div class="chname">${esc(c.name)}</div>
           <div class="chdesc">${esc(c.description||'قناة تعليمية')}</div>
         </div>
-        <button class="chjoin" onclick="joinCh('${esc(c.link||c.username||'')}',this)">انضم</button>
+        <button class="chjoin" onclick="joinCh(${jsq(c.link||c.username||'')},this)">انضم</button>
       </div>`).join('')||empty('📺','لا توجد قنوات')}
     `);
   }catch(e){render(empty('❌','خطأ'));}
@@ -996,7 +989,7 @@ async profile(){
           <span class="owner-crown">👑</span>
           <div class="owner-av">
             <div class="owner-ring"></div>
-            <div class="owner-av-inner">${ini}</div>
+            <div class="owner-av-inner">${esc(ini)}</div>
           </div>
           <div class="owner-name">${esc(name)}</div>
           ${prof.user?.username?`<div style="font-size:12px;color:rgba(245,200,66,.7);margin-bottom:8px;position:relative;z-index:1">@${esc(prof.user.username)}</div>`:''}
@@ -1010,7 +1003,7 @@ async profile(){
     } else {
       profileHtml=`
         <div class="prof-hero">
-          <div class="av av-lg" style="background:${avColor(uid)}">${ini}</div>
+          <div class="av av-lg" style="background:${avColor(uid)}">${esc(ini)}</div>
           <div class="prof-name">${esc(name)}</div>
           ${prof.user?.username?`<div class="prof-un">@${esc(prof.user.username)}</div>`:''}
           <div class="prof-sp">🎓 ${prof.specialty?esc(prof.specialty.name):'لم يحدد تخصص'}</div>
@@ -1120,7 +1113,7 @@ async function tabDashboard(){
       </div>`;}).join('')}
       <div class="sh">🆕 آخر المنضمين</div>
       ${(s.recentUsers||[]).map(u=>`<div class="urow" onclick="viewAdminProfile(${u.id})">
-        <div class="av av-sm" style="background:${avColor(u.id)}">${(u.first_name||'?')[0].toUpperCase()}</div>
+        <div class="av av-sm" style="background:${avColor(u.id)}">${esc((u.first_name||'?')[0].toUpperCase())}</div>
         <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(u.first_name||'')} ${esc(u.last_name||'')}</div>
         <div style="font-size:10px;color:var(--t3)">${u.username?'@'+esc(u.username)+' · ':''}${timeAgo(u.joined_at)}</div></div>
         <span style="color:var(--t3);font-size:16px">›</span>
@@ -1137,12 +1130,12 @@ async function tabUsers(q='',page=0){
     const users=await API.get('/admin/users?page='+page+(q?'&q='+encodeURIComponent(q):''));
     const el=document.getElementById('ul');if(!el)return;
     el.innerHTML=users.map(u=>`<div class="urow" onclick="viewAdminProfile(${u.id})">
-      <div class="av av-sm" style="background:${u.is_banned?'linear-gradient(135deg,var(--rose),#be123c)':avColor(u.id)}">${(u.first_name||'?')[0].toUpperCase()}</div>
+      <div class="av av-sm" style="background:${u.is_banned?'linear-gradient(135deg,var(--rose),#be123c)':avColor(u.id)}">${esc((u.first_name||'?')[0].toUpperCase())}</div>
       <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(u.first_name||'')} ${esc(u.last_name||'')}${u.is_banned?'<span style="color:var(--rose);font-size:10px"> [محظور]</span>':''}</div>
       <div style="font-size:10px;color:var(--t3)">${u.username?'@'+esc(u.username)+' · ':''}${u.id}</div></div>
       ${IS_OWNER?`<button class="sbtn ${u.is_banned?'sbtn-j':'sbtn-r'}" onclick="event.stopPropagation();toggleBan(${u.id},${u.is_banned})">${u.is_banned?'رفع':'حظر'}</button>`:''}
     </div>`).join('')||empty('👥','لا نتائج');
-    if(users.length===20)el.innerHTML+=`<button class="btn btn-ghost" style="margin-top:8px" onclick="tabUsers('${esc(q)}',${page+1})">المزيد ›</button>`;
+    if(users.length===20)el.innerHTML+=`<button class="btn btn-ghost" style="margin-top:8px" onclick="tabUsers(${jsq(q)},${page+1})">المزيد ›</button>`;
   }catch(e){const el=document.getElementById('ul');if(el)el.innerHTML=empty('❌','خطأ');}
 }
 
@@ -1157,7 +1150,7 @@ async function viewAdminProfile(userId){
     const lv2=lvl(u.total_points||0);
     render(`
       <div class="${u.is_owner?'owner-hero':'prof-hero'}">
-        ${u.is_owner?`<div class="owner-stars" id="ownerStars2"></div><span class="owner-crown">👑</span><div class="owner-av"><div class="owner-ring"></div><div class="owner-av-inner">${name[0]?.toUpperCase()||'?'}</div></div><div class="owner-name">${esc(name)}</div><div class="owner-title">👑 مالك المنصة</div>`:`<div class="av av-lg" style="background:${u.is_banned?'linear-gradient(135deg,var(--rose),#be123c)':avColor(u.id)}">${name[0]?.toUpperCase()||'?'}</div><div class="prof-name">${esc(name)}</div>${u.username?`<div class="prof-un">@${esc(u.username)}</div>`:''}`}
+        ${u.is_owner?`<div class="owner-stars" id="ownerStars2"></div><span class="owner-crown">👑</span><div class="owner-av"><div class="owner-ring"></div><div class="owner-av-inner">${esc(name[0]?.toUpperCase()||'?')}</div></div><div class="owner-name">${esc(name)}</div><div class="owner-title">👑 مالك المنصة</div>`:`<div class="av av-lg" style="background:${u.is_banned?'linear-gradient(135deg,var(--rose),#be123c)':avColor(u.id)}">${esc(name[0]?.toUpperCase()||'?')}</div><div class="prof-name">${esc(name)}</div>${u.username?`<div class="prof-un">@${esc(u.username)}</div>`:''}`}
         ${!u.is_owner&&u.is_admin?'<div class="tag tag-jade" style="margin:8px auto 0;width:fit-content">🛡️ مشرف</div>':''}
         ${u.is_banned?'<div class="tag tag-red" style="margin:6px auto 0;width:fit-content">🚫 محظور</div>':''}
       </div>
@@ -1174,7 +1167,7 @@ async function viewAdminProfile(userId){
       ${IS_OWNER&&!u.is_owner?`
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
           <button class="btn ${u.is_banned?'btn-jade':'btn-danger'}" style="margin-bottom:0" onclick="toggleBanProfile(${u.id},${u.is_banned})">${u.is_banned?'✅ رفع الحظر':'🚫 حظر'}</button>
-          ${u.username?`<button class="btn btn-ghost" style="margin-bottom:0" onclick="tg?.openLink?.('https://t.me/${esc(u.username)}')">💬 مراسلة</button>`:'<div></div>'}
+          ${u.username?`<button class="btn btn-ghost" style="margin-bottom:0" onclick="tg?.openLink?.(${jsq('https://t.me/'+u.username)})">💬 مراسلة</button>`:'<div></div>'}
         </div>
         ${!u.is_admin?`<button class="btn btn-gold" style="margin-top:9px" onclick="promoteAdmin(${u.id})">🛡️ ترقية لمشرف</button>`:''}
       `:''}
@@ -1203,7 +1196,7 @@ async function tabAds(){
     const spOpts=`<option value="">للجميع</option>${specs.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}`;
     ab(`
       ${ads.map(a=>`<div class="urow" id="ad_${a.id}">
-        <div style="width:36px;height:36px;border-radius:var(--r4);background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${a.icon||'📌'}</div>
+        <div style="width:36px;height:36px;border-radius:var(--r4);background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${esc(a.icon||'📌')}</div>
         <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(a.title)}</div>
         <div style="font-size:10px;color:var(--t3)">${timeAgo(a.created_at)}</div></div>
         <button class="sbtn sbtn-r" onclick="delAd(${a.id})">🗑️</button>
@@ -1227,7 +1220,7 @@ async function delAd(id){if(!confirm('حذف؟'))return;try{await API.post('/adm
 async function tabChannels(){
   try{const chs=await API.get('/channels').catch(()=>[]);
     ab(`${chs.map(c=>`<div class="urow" id="ch_${c.id}">
-      <div style="width:36px;height:36px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${c.icon||'📺'}</div>
+      <div style="width:36px;height:36px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${esc(c.icon||'📺')}</div>
       <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700">${esc(c.name)}</div><div style="font-size:10px;color:var(--t3)">${esc(c.link||'')}</div></div>
       <button class="sbtn sbtn-r" onclick="delCh(${c.id})">🗑️</button>
     </div>`).join('')}
@@ -1275,7 +1268,7 @@ async function resolveRep(id,status){try{await API.post('/admin/report/'+id+'/re
 async function tabAdmins(){
   try{const adms=await API.get('/admin/admins');
     ab(`${adms.map(a=>`<div class="urow" id="adm_${a.user_id}">
-      <div class="av av-sm" style="background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000">${(a.first_name||'?')[0].toUpperCase()}</div>
+      <div class="av av-sm" style="background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000">${esc((a.first_name||'?')[0].toUpperCase())}</div>
       <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700">${esc(a.first_name||'')} ${a.username?'(@'+esc(a.username)+')':''}</div>
       <div style="font-size:10px;color:var(--t3)">${esc(a.permissions||'عام')}</div></div>
       <button class="sbtn sbtn-r" onclick="removeAdm(${a.user_id})">إزالة</button>
@@ -1293,7 +1286,7 @@ async function tabLeaderboard(){
   try{const lb=await API.get('/points/leaderboard?limit=20').catch(()=>[]);
     ab(lb.map((u,i)=>`<div class="lbr">
       <div class="lbrank ${i<3?['r1','r2','r3c'][i]:'rn'}">${i<3?['🥇','🥈','🥉'][i]:i+1}</div>
-      <div class="av av-sm" style="background:${avColor(u.user_id)}">${(u.first_name||'?')[0].toUpperCase()}</div>
+      <div class="av av-sm" style="background:${avColor(u.user_id)}">${esc((u.first_name||'?')[0].toUpperCase())}</div>
       <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(u.first_name||'')}</div></div>
       <div class="lbxp">⭐ ${u.total_points}</div>
     </div>`).join('')||empty('🏆','لا بيانات'));
@@ -1342,7 +1335,7 @@ function filterAds(spId){
   const filtered=spId?window._allAds.filter(a=>!a.specialty_id||a.specialty_id==spId):window._allAds;
   const el=document.getElementById('adsList');
   if(!el)return;
-  el.innerHTML=filtered.length?filtered.map(a=>`<div class="adcard${a.is_pinned?' pinned':''}" onclick="${a.link?`tg?.openLink?.('${esc(a.link)}')`:'void(0)'}">
+  el.innerHTML=filtered.length?filtered.map(a=>`<div class="adcard${a.is_pinned?' pinned':''}" onclick="${a.link?`tg?.openLink?.(${jsq(a.link)})`:'void(0)'}">
     ${a.is_pinned?'<div class="pin-label">📌 مثبت</div>':''}
     ${a.image_url?`<img class="adcard-img" src="${esc(a.image_url)}" loading="lazy" onerror="this.style.display='none'">`:''}
     <div class="adcard-body">
@@ -1361,7 +1354,7 @@ async function checkAdsNotif(){
 async function loadHistory(){
   STACK.push({page:'history',params:{},title:'',tab:_tab});
   setHdr('📥 سجل التحميل',true);tg?.BackButton?.show();loader();
-  try{const f=await API.get('/history').catch(()=>API.get('/latest'));render(f.map(fi=>{const{i:ico,c}=ftype(fi.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${fi.id}},"📄 ${esc(fi.title.substring(0,22))}")'>
+  try{const f=await API.get('/history').catch(()=>API.get('/latest'));render(f.map(fi=>{const{i:ico,c}=ftype(fi.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${fi.id}},${jsq('📄 '+fi.title.substring(0,22))})'>
     <div class="fci ${c}">${ico}</div>
     <div class="fcb"><div class="fct">${esc(fi.title)}</div><div class="fcm"><span class="fctg">⬇️ ${fi.downloads||0}</span></div></div>
     <span class="fca">›</span></div>`;}).join('')||empty('📥','لا تحميلات'));}
@@ -1370,7 +1363,7 @@ async function loadHistory(){
 async function loadFavs(){
   STACK.push({page:'favs',params:{},title:'',tab:_tab});
   setHdr('⭐ المفضلة',true);tg?.BackButton?.show();loader();
-  try{const f=await API.get('/favorites');render(`<div style="font-size:12px;color:var(--t2);margin-bottom:12px">${f.length} ملف</div>${f.map(fi=>{const{i:ico,c}=ftype(fi.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${fi.id}},"📄 ${esc(fi.title.substring(0,22))}")'>
+  try{const f=await API.get('/favorites');render(`<div style="font-size:12px;color:var(--t2);margin-bottom:12px">${f.length} ملف</div>${f.map(fi=>{const{i:ico,c}=ftype(fi.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${fi.id}},${jsq('📄 '+fi.title.substring(0,22))})'>
     <div class="fci ${c}">${ico}</div>
     <div class="fcb"><div class="fct">${esc(fi.title)}</div><div class="fcm"><span class="fctg">⬇️ ${fi.downloads||0}</span></div></div>
     <span class="fca">›</span></div>`;}).join('')||empty('⭐','لا مفضلة')}`);}
@@ -1379,7 +1372,7 @@ async function loadFavs(){
 async function loadAllLatest(){
   STACK.push({page:'latest',params:{},title:'',tab:_tab});
   setHdr('🆕 آخر الملفات',true);tg?.BackButton?.show();loader();
-  try{const f=await API.get('/latest');render(f.map(fi=>{const{i:ico,c}=ftype(fi.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${fi.id}},"📄 ${esc(fi.title.substring(0,22))}")'>
+  try{const f=await API.get('/latest');render(f.map(fi=>{const{i:ico,c}=ftype(fi.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${fi.id}},${jsq('📄 '+fi.title.substring(0,22))})'>
     <div class="fci ${c}">${ico}</div>
     <div class="fcb"><div class="fct">${esc(fi.title)}</div><div class="fcm"><span class="fctg">📖 ${esc(fi.sub_name||'')}</span><span class="fctg"> · ⬇️ ${fi.downloads||0}</span></div></div>
     <span class="fca">›</span></div>`;}).join('')||empty('📭','لا ملفات'));}
@@ -1396,10 +1389,10 @@ async function viewPublicProfile(userId){
     const lv2=lvl(u.total_points||0);
     render(`
       <div class="prof-hero">
-        <div class="av av-lg" style="background:${avColor(u.id)}">${ini}</div>
+        <div class="av av-lg" style="background:${avColor(u.id)}">${esc(ini)}</div>
         <div class="prof-name">${esc(name)}</div>
         ${u.username?`<div class="prof-un">@${esc(u.username)}</div>`:''}
-        <div class="prof-sp">🎓 ${u.specialty_name||'بدون تخصص'}</div>
+        <div class="prof-sp">🎓 ${esc(u.specialty_name||'بدون تخصص')}</div>
         ${u.is_owner?'<div class="tag tag-gold" style="margin:8px auto 0;width:fit-content">👑 مالك المنصة</div>':u.is_admin?'<div class="tag tag-jade" style="margin:8px auto 0;width:fit-content">🛡️ مشرف</div>':''}
         <div class="lvbg ${lv2.c}" style="margin:10px auto 0">${lv2.i} ${lv2.n} · ${u.total_points||0} XP</div>
       </div>
@@ -1408,7 +1401,7 @@ async function viewPublicProfile(userId){
         <div class="sp purple"><div class="sp-v">${u.comments_count||0}</div><div class="sp-l">تعليق</div></div>
         <div class="sp gold"><div class="sp-v">${u.streak_days||0}🔥</div><div class="sp-l">يوم</div></div>
       </div>
-      ${u.username?`<button class="btn btn-jade" onclick="tg?.openLink?.('https://t.me/${esc(u.username)}')">💬 مراسلة ${esc(u.first_name||'')}</button>`:''}
+      ${u.username?`<button class="btn btn-jade" onclick="tg?.openLink?.(${jsq('https://t.me/'+u.username)})">💬 مراسلة ${esc(u.first_name||'')}</button>`:''}
     `);
   }catch(e){render(empty('❌','خطأ في تحميل البروفايل'));}
 }
@@ -1422,7 +1415,7 @@ async function loadLeaderboard(){
     render(`<div style="font-size:12px;color:var(--t2);margin-bottom:12px;text-align:center">ترتيبك: #${myRank}</div>
       ${lb.map((u,i)=>`<div class="lbr" onclick="viewPublicProfile(${u.user_id})" style="cursor:pointer">
         <div class="lbrank ${i<3?['r1','r2','r3c'][i]:'rn'}">${i<3?['🥇','🥈','🥉'][i]:i+1}</div>
-        <div class="av av-sm" style="background:${avColor(u.user_id)};${u.user_id==TG_USER?.id?'box-shadow:0 0 0 2px var(--jade)':''}">${(u.first_name||'?')[0].toUpperCase()}</div>
+        <div class="av av-sm" style="background:${avColor(u.user_id)};${u.user_id==TG_USER?.id?'box-shadow:0 0 0 2px var(--jade)':''}">${esc((u.first_name||'?')[0].toUpperCase())}</div>
         <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(u.first_name||'')} ${u.user_id==TG_USER?.id?'<span class="tag tag-jade" style="font-size:9px">أنت</span>':''}</div></div>
         <div class="lbxp">⭐ ${u.total_points}</div>
       </div>`).join('')||empty('🏆','لا بيانات')}`);
@@ -1436,9 +1429,9 @@ async function loadAdminsList(){
     render(`<div class="hero" style="margin-bottom:14px"><div class="hero-tag">👥 الفريق</div><div class="hero-h">فريق <b>الإدارة</b></div></div>
       ${admins.map(a=>{const name=`${a.first_name||''} ${a.last_name||''}`.trim()||'مشرف';const isOwner=a.is_owner||a.permissions==='owner';return`<div class="cd ${isOwner?'gold':'jade'}" style="margin-bottom:10px">
         <div class="mc">
-          <div class="av av-md" style="background:${isOwner?'linear-gradient(135deg,var(--gold),var(--gold2))':'linear-gradient(135deg,var(--jade),var(--jade2))'};">${name[0]?.toUpperCase()||'?'}</div>
+          <div class="av av-md" style="background:${isOwner?'linear-gradient(135deg,var(--gold),var(--gold2))':'linear-gradient(135deg,var(--jade),var(--jade2))'};">${esc(name[0]?.toUpperCase()||'?')}</div>
           <div class="mcb"><div class="mct">${esc(name)} ${isOwner?'👑':''}</div><div style="font-size:11px;color:${isOwner?'var(--gold)':'var(--jade)'};">${isOwner?'مالك المنصة':'مشرف'}</div></div>
-          ${a.username?`<button class="sbtn sbtn-j" onclick="tg?.openLink?.('https://t.me/${esc(a.username)}')">💬</button>`:''}
+          ${a.username?`<button class="sbtn sbtn-j" onclick="tg?.openLink?.(${jsq('https://t.me/'+a.username)})">💬</button>`:''}
         </div>
       </div>`;}).join('')||empty('🛡️','لا مشرفون')}`);
   }catch(e){render(empty('❌','خطأ'));}
@@ -1447,7 +1440,7 @@ async function loadAdminsList(){
 /* SEARCH */
 function onSearch(q){document.getElementById('sc')?.classList.toggle('on',q.length>0);clearTimeout(_srchTimer);if(q.length<2){document.getElementById('sr').innerHTML=empty('🔍','اكتب حرفين');return;}document.getElementById('sr').innerHTML=`<div class="ldr"><div class="spin"></div></div>`;_srchTimer=setTimeout(()=>runSearch(q),380);}
 async function runSearch(q){if(!q||q.length<2)return;const si=document.getElementById('si');if(si)si.value=q;_srchHist=_srchHist.filter(h=>h!==q);_srchHist.push(q);
-  try{const res=await API.get('/search?q='+encodeURIComponent(q));const el=document.getElementById('sr');if(!el)return;if(!res.length){el.innerHTML=empty('😕','لا نتائج');return;}el.innerHTML=res.map(f=>{const{i:ico,c}=ftype(f.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${f.id}},"📄 ${esc(f.title.substring(0,22))}")'>
+  try{const res=await API.get('/search?q='+encodeURIComponent(q));const el=document.getElementById('sr');if(!el)return;if(!res.length){el.innerHTML=empty('😕','لا نتائج');return;}el.innerHTML=res.map(f=>{const{i:ico,c}=ftype(f.file_type);return`<div class="fc" onclick='NAV.go("preview",{fileId:${f.id}},${jsq('📄 '+f.title.substring(0,22))})'>
     <div class="fci ${c}">${ico}</div>
     <div class="fcb"><div class="fct">${esc(f.title)}</div><div class="fcm"><span class="fctg">📖 ${esc(f.subject_name||'')}</span><span class="fctg"> · ⬇️ ${f.downloads||0}</span></div></div>
     <span class="fca">›</span></div>`;}).join('');}catch(e){const el=document.getElementById('sr');if(el)el.innerHTML=empty('❌','خطأ');}

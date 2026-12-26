@@ -49,18 +49,26 @@ const getAdminSpecialty = async uid => {
 
 // ✅ RBAC: الافتراضي محدود عمداً (مبدأ أقل صلاحية ممكنة) وليس 'full'،
 // وأي قيمة تُمرَّر تُنظَّف عبر sanitizePerms قبل الحفظ (fail-closed ضد typos/قيم غير معروفة).
-const add = (uid, by, perms = 'upload,add_content') => {
-  cacheClear('ia_' + uid); cacheClear('admp_' + uid);
+// يُستدعى بعد الكتابة: يمسح كاش هذا الملف وكاش وسيط البوت (مدته ساعتان)
+const _drop = uid => {
+  cacheClear('ia_' + uid); cacheClear('admp_' + uid); cacheClear('sp_' + uid);
+  global.invalidateAdmin?.(Number(uid));
+};
+
+const add = async (uid, by, perms = 'upload,add_content') => {
   const clean = sanitizePerms(perms) || 'upload,add_content'; // لا نحفظ أبداً سلسلة فارغة بصمت
-  return run(
+  const r = await run(
     'INSERT INTO admins(user_id,added_by,permissions) VALUES($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET permissions=$3',
     [uid, by, clean]
   );
+  _drop(uid);
+  return r;
 };
 
-const remove = uid => {
-  cacheClear('ia_' + uid); cacheClear('admp_' + uid); cacheClear('sp_' + uid);
-  return run('DELETE FROM admins WHERE user_id=$1', [uid]);
+const remove = async uid => {
+  const r = await run('DELETE FROM admins WHERE user_id=$1', [uid]);
+  _drop(uid);
+  return r;
 };
 
 const isAdmin = async uid => {
@@ -80,10 +88,11 @@ const getPerms = async uid => {
   return val;
 };
 
-const updatePerms = (uid, perms) => {
-  cacheClear('admp_' + uid);
+const updatePerms = async (uid, perms) => {
   const clean = sanitizePerms(perms); // فارغ = يزيل كل الصلاحيات (fail-closed) بدل حفظ قيمة غير موثوقة
-  return run('UPDATE admins SET permissions=$1 WHERE user_id=$2', [clean, uid]);
+  const r = await run('UPDATE admins SET permissions=$1 WHERE user_id=$2', [clean, uid]);
+  _drop(uid);
+  return r;
 };
 
 const clearCache = uid => {

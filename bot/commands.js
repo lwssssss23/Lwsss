@@ -19,7 +19,7 @@ module.exports = function registerCommands(bot, { startHandler, manage, userH, m
     if (!ctx.isOwner) return;
     const id = parseInt((ctx.message.text||'').split(' ')[1]);
     if (!id) return ctx.reply('❌ /ban [ID]').catch(() => {});
-    await require('../database/db').run('UPDATE users SET is_banned=1 WHERE id=$1', [id]);
+    await usersDb.ban(id);
     return ctx.reply('✅ تم الحظر: ' + id).catch(() => {});
   });
 
@@ -28,7 +28,7 @@ module.exports = function registerCommands(bot, { startHandler, manage, userH, m
     if (!ctx.isOwner) return;
     const id = parseInt((ctx.message.text||'').split(' ')[1]);
     if (!id) return ctx.reply('❌ /unban [ID]').catch(() => {});
-    await require('../database/db').run('UPDATE users SET is_banned=0 WHERE id=$1', [id]);
+    await usersDb.unban(id);
     return ctx.reply('✅ رُفع الحظر: ' + id).catch(() => {});
   });
 
