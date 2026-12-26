@@ -1505,7 +1505,6 @@ button,input,textarea{font-family:var(--ff)!important}
 </style>
 <script>
 (function(){
-var link=document.createElement('link');link.rel='stylesheet';link.href='https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap';document.head.appendChild(link);
 var tg=window.Telegram&&window.Telegram.WebApp;
 function scheme(){var d=!!(tg&&tg.colorScheme==='dark');document.documentElement.dataset.scheme=d?'dark':'light';try{tg.setHeaderColor(d?'#18222e':'#ffffff');tg.setBackgroundColor(d?'#0f1720':'#f3f5f7');}catch(e){}}
 scheme();try{tg.onEvent('themeChanged',scheme);}catch(e){}
@@ -1531,5 +1530,37 @@ new MutationObserver(paint).observe(document.body,{childList:true,subtree:true})
 })();
 </script>
 <!--/theme2-->
+<!--theme3-->
+<style>
+html body{--ff:system-ui,-apple-system,'Noto Sans Arabic',sans-serif;--fm:system-ui,-apple-system,'Noto Sans Arabic',sans-serif}
+.owner-hero{background:#14365a!important;border:0!important;box-shadow:none!important;animation:none!important}
+.owner-hero::before,.owner-hero::after,#ownerStars,.owner-hero [class*=crown]{display:none!important}
+.owner-hero *{color:#fff!important;-webkit-text-fill-color:#fff!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important;animation:none!important;border-color:rgba(255,255,255,.35)!important}
+.atabs{background:var(--bg1)!important;border-bottom:1px solid var(--ln)!important}
+.atab{min-height:40px;font-size:13px;box-shadow:none!important}
+.atab.on{background:var(--jade2)!important;color:#fff!important;border-color:var(--jade2)!important}
+.qsearch{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 12px;min-height:48px;padding:0 14px;border:1px solid var(--ln);border-radius:12px;background:var(--bg1);color:var(--t2);font-size:14px}
+.pg{animation-duration:.18s!important}
+button:active{transform:scale(.98)}
+</style>
+<script>
+(function(){
+var TABS={dashboard:'نظرة عامة',users:'المستخدمون',files:'الملفات',ads:'الإعلانات',news:'الأخبار',channels:'القنوات',broadcast:'الإذاعة',settings:'الإعدادات',comments:'التعليقات',reports:'البلاغات',logs:'السجلات',specialties:'التخصصات',bundles:'الحزم'};
+var pict=/[\p{Extended_Pictographic}\uFE0F]/gu;
+function set(el,v){if(el.textContent!==v)el.textContent=v;}
+function paint(){
+  document.querySelectorAll('.atab').forEach(function(b){var k=b.textContent.replace(pict,'').trim();set(b,TABS[k.toLowerCase()]||k);});
+  document.querySelectorAll('#hTitle,.owner-hero [class]').forEach(function(el){el.childNodes.forEach(function(c){if(c.nodeType===3){var v=c.textContent.replace(pict,'');if(v!==c.textContent)c.textContent=v;}});});
+  document.querySelectorAll('.fct,.fod-t,.tc-t,.mct').forEach(function(el){if(!el.firstElementChild){var v=el.textContent;if(!/[0-9a-f]{16}/i.test(v))set(el,v.replace(/_+/g,' '));}});
+  var hero=document.querySelector('#cnt .hero');
+  if(hero&&!hero.parentNode.querySelector('.qsearch')){
+    var q=document.createElement('button');q.className='qsearch';q.type='button';q.textContent='ابحث عن ملف أو مادة';
+    q.onclick=function(){NAV.tab('search');};hero.parentNode.insertBefore(q,hero);
+  }
+}
+new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});paint();
+})();
+</script>
+<!--/theme3-->
 </body>
 </html>
