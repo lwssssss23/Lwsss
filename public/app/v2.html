@@ -1,0 +1,56 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>EduMaster</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#f3f5f7;--card:#fff;--ink:#17222e;--mut:#5f6c7b;--line:#dfe5ea;--a:#0f766e;--soft:#e6f4f1}
+.dark{--bg:#0f1720;--card:#18222e;--ink:#eef2f6;--mut:#a3b0be;--line:#2a3746;--a:#2dd4bf;--soft:#123b38}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif;padding:0 14px 96px}
+h1{font-size:20px;margin:16px 0 12px}
+button,input{font:inherit;color:inherit}
+.row{display:flex;gap:10px;align-items:center;width:100%;box-sizing:border-box;min-height:58px;padding:10px 14px;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:start}
+.row span{flex:1;min-width:0;overflow-wrap:anywhere}.row small{display:block;color:var(--mut)}
+.act{min-width:44px;min-height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--a)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.grid .row{flex-direction:column;justify-content:center;min-height:88px;margin:0;font-weight:700}
+.grid .row span{flex:0}.grid .row:last-child:nth-child(odd){grid-column:span 2}
+input{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:12px}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;min-height:60px;color:var(--mut)}nav .on{color:var(--a);font-weight:700}
+</style></head><body><main id="m"></main><nav id="n"></nav>
+<script>
+var tg=window.Telegram.WebApp,m=document.getElementById('m'),n=document.getElementById('n'),stack=[],seq=0;
+function theme(){document.documentElement.classList.toggle('dark',tg.colorScheme==='dark')}
+function api(p,post){return fetch('/api'+p,{method:post?'POST':'GET',headers:{'x-init-data':tg.initData}}).then(function(r){if(!r.ok)throw r.status;return r.json()})}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function row(title,sub,fn){var b=el('button','row'),s=el('span',null,title);if(sub)s.appendChild(el('small',null,sub));b.appendChild(s);b.onclick=fn;return b}
+function go(view){stack.push(view);draw()}
+function back(){stack.pop();draw()}
+function draw(){seq++;m.textContent='';if(stack.length>1){tg.BackButton.show();m.appendChild(row('رجوع',null,back))}else tg.BackButton.hide();stack[stack.length-1]()}
+function load(path,done){var my=seq,w=el('p',null,'جار التحميل...');m.appendChild(w);
+api(path).then(function(d){if(my!==seq)return;w.remove();done(d)}).catch(function(){if(my!==seq)return;w.remove();m.appendChild(row('تعذر التحميل','اضغط لإعادة المحاولة',draw))})}
+function empty(list){if(!list.length)m.appendChild(el('p',null,'لا توجد عناصر.'));return list}
+function file(f){
+var d=el('div','row'),name=f.title||f.name||f.file_name||'ملف';
+d.appendChild(el('span',null,name));
+var star=el('button','act','☆'),send=el('button','act','إرسال');
+star.setAttribute('aria-label','المفضلة');
+star.onclick=function(){api('/fav/'+f.id,true).then(function(){tg.showAlert('تم تحديث المفضلة')}).catch(function(){tg.showAlert('تعذر الحفظ')})};
+send.onclick=function(){send.disabled=true;api('/send/'+f.id,true).then(function(){tg.showAlert('أرسل الملف إلى محادثة البوت')}).catch(function(){tg.showAlert('تعذر الإرسال')}).then(function(){send.disabled=false})};
+d.appendChild(star);d.appendChild(send);return d}
+var levels=['specialties','years','semesters','subjects','categories','files'],titles=['التخصصات','السنوات','السداسيات','المواد','الأقسام','الملفات'];
+function lib(i,id,title){return function(){m.appendChild(el('h1',null,title||titles[i]));
+load('/'+levels[i]+(id?'/'+id:''),function(list){empty(list).forEach(function(x){m.appendChild(i===5?file(x):row(x.name,null,function(){go(lib(i+1,x.id,x.name))}))})})}}
+function files(title,path){return function(){m.appendChild(el('h1',null,title));load(path,function(l){empty(l).forEach(function(f){m.appendChild(file(f))})})}}
+function home(){var u=tg.initDataUnsafe.user||{};m.appendChild(el('h1',null,'أهلا '+(u.first_name||'')));
+var g=el('div','grid');[['المكتبة',function(){tab(1)}],['البحث',function(){tab(2)}],['المفضلة',function(){go(files('المفضلة','/favorites'))}],['الترتيب',function(){go(rank)}],['الأخبار والمزيد',function(){location.href='app_index.html'+location.hash}]].forEach(function(a){g.appendChild(row(a[0],null,a[1]))});
+m.appendChild(g);m.appendChild(el('h1',null,'آخر الملفات'));load('/latest',function(l){empty(l).forEach(function(f){m.appendChild(file(f))})})}
+function search(){m.appendChild(el('h1',null,'البحث'));var i=el('input'),box=el('div'),t,k=0;i.placeholder='اسم ملف أو مادة';m.appendChild(i);m.appendChild(box);
+i.oninput=function(){clearTimeout(t);t=setTimeout(function(){var my=++k;box.textContent='';if(i.value.trim().length<2)return;
+api('/search?q='+encodeURIComponent(i.value.trim())).then(function(l){if(my!==k)return;box.textContent=l.length?'':'لا نتائج.';l.forEach(function(f){box.appendChild(file(f))})}).catch(function(){box.textContent='تعذر البحث.'})},350)}}
+function rank(){m.appendChild(el('h1',null,'الترتيب'));load('/points/leaderboard',function(l){empty(l).forEach(function(u,i){m.appendChild(row((i+1)+'. '+(u.first_name||u.name||u.username||'طالب'),(u.points||0)+' نقطة'))})})}
+function account(){m.appendChild(el('h1',null,'حسابي'));load('/points/me',function(p){m.appendChild(row('نقاطي',String(p.points||0)));m.appendChild(row('أيام متتالية',String(p.streak||0)));m.appendChild(row('المفضلة',null,function(){go(files('المفضلة','/favorites'))}));m.appendChild(row('الواجهة القديمة',null,function(){location.href='app_index.html'+location.hash}))})}
+var tabs=[['الرئيسية',home],['المكتبة',lib(0)],['البحث',search],['حسابي',account]];
+function tab(i){stack=[tabs[i][1]];[].forEach.call(n.children,function(b,j){b.className=i===j?'on':''});tg.HapticFeedback.selectionChanged();draw()}
+tabs.forEach(function(t,i){var b=el('button',null,t[0]);b.onclick=function(){tab(i)};n.appendChild(b)});
+tg.ready();tg.expand();theme();tg.onEvent('themeChanged',theme);tg.BackButton.onClick(back);tab(0);
+</script></body></html>
