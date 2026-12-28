@@ -1756,5 +1756,46 @@ new MutationObserver(paint).observe(document.body,{childList:true,subtree:true})
 #cnt .sc *:not(.sc-ico):not(.sc-ico *){color:#fff!important}
 </style>
 <!--/theme8-->
+<!--theme9-->
+<style>
+#cnt .aibox{display:none!important}
+#cnt .pvhero{background:linear-gradient(145deg,#2563eb,#0f766e)!important;border:0!important;border-radius:26px!important;padding:24px 18px 18px!important;text-align:center;color:#fff;box-shadow:0 12px 28px rgba(37,99,235,.28)!important;margin-bottom:16px!important}
+#cnt .pvhero::before,#cnt .pvhero::after{display:none!important}
+#cnt .pvhero>div:first-child{width:76px;height:76px;margin:0 auto 14px!important;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center}
+#cnt .pvhero *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+#cnt .pvtitle{background:none!important;font-size:23px!important;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
+#cnt .pvmeta{display:inline-block;margin:10px 0;padding:6px 14px;border-radius:20px;background:rgba(255,255,255,.16)}
+#cnt .pvstats{display:flex;justify-content:center;gap:8px}
+#cnt .pvstat{flex:1;max-width:100px;padding:10px 4px!important;border:0!important;border-radius:14px!important;background:rgba(255,255,255,.18)!important;font-size:15px;font-weight:800}
+#cnt .btn[onclick^=sendFile]{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:68px;border-radius:18px!important;font-size:18px!important;font-weight:800;background:linear-gradient(135deg,#059669,#0f766e)!important;color:#fff!important;box-shadow:0 10px 22px rgba(5,150,105,.32)!important}
+#cnt .btn[onclick^=sendFile]::after{content:'يصلك الملف في محادثة البوت';display:block;font-size:12px;font-weight:400;margin-top:3px}
+#cnt .btn-fav{min-height:52px;border-radius:16px!important;border:2px solid #f59e0b!important;background:rgba(245,158,11,.10)!important;color:#d97706!important;font-weight:800}
+#cnt .btn-fav.on{background:#f59e0b!important;color:#fff!important}
+#cnt .x-rate{background:var(--bg1);border:1px solid var(--ln);border-radius:18px;padding:14px;text-align:center}
+#cnt .x-rate>div:first-child{font-size:14px!important;color:var(--t0)!important}
+#cnt .strow{display:flex;justify-content:center;gap:6px}
+#cnt .strow .stb{width:48px;height:48px;background:transparent!important;border:0!important;box-shadow:none!important;font-size:34px;color:#cbd5e1!important;padding:0}
+#cnt .strow .stb.on{color:#f59e0b!important}
+#cnt .cmthd{font-size:16px!important;color:var(--t0)!important;margin-top:22px}
+#cnt .cmtinp{background:var(--bg1)!important;border:2px solid var(--ln)!important;border-radius:16px!important;color:var(--t0)!important}
+#cnt .cmtsend{min-width:52px;border-radius:16px!important;background:#2563eb!important;color:#fff!important}
+#cnt .cmti{background:var(--bg1)!important;border:1px solid var(--ln)!important;border-inline-start:4px solid #2563eb!important;border-radius:14px!important}
+#cnt .btn[onclick^=adminDelFile]{display:block;width:auto;min-height:44px;margin:28px auto 0!important;padding:0 24px;background:transparent!important;border:1px solid #e11d48!important;color:#e11d48!important;font-size:13px}
+</style>
+<script>
+(function(){
+function paint(){
+  var s=document.querySelector('#cnt .strow');
+  if(s&&s.parentNode&&!s.parentNode.classList.contains('x-rate'))s.parentNode.classList.add('x-rate');
+  // التحميل والمفضلة أولا ثم التقييم، والحذف آخر الصفحة حتى لا يضغط بالخطأ.
+  var f=document.querySelector('#cnt .btn-fav'),r=document.querySelector('#cnt .x-rate');
+  if(f&&r&&f.nextElementSibling!==r)f.after(r);
+  var d=document.querySelector('#cnt .btn[onclick^=adminDelFile]');
+  if(d&&d.nextElementSibling)d.parentNode.appendChild(d);
+}
+new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});paint();
+})();
+</script>
+<!--/theme9-->
 </body>
 </html>
