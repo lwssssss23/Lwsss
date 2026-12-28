@@ -1704,5 +1704,41 @@ new MutationObserver(paint).observe(document.body,{childList:true,subtree:true})
 })();
 </script>
 <!--/theme6-->
+<!--theme7-->
+<style>
+#cnt .x-hide{display:none!important}
+#cnt .hero.x-sp{background:linear-gradient(135deg,#0f766e,#115e59)!important;border-radius:18px!important}
+#cnt .sh.x-yh{margin:18px 0 12px!important;font-size:18px!important}
+#cnt .cd.x-year{background:var(--c)!important;border:0!important;border-radius:20px!important;margin-bottom:14px!important;box-shadow:0 8px 20px rgba(0,0,0,.14)!important}
+#cnt .x-year .mc{min-height:96px;padding:14px 18px;background:transparent!important}
+#cnt .x-year .mci{width:60px;height:60px;border-radius:16px;background:#fff!important;color:#17222e!important;display:flex;align-items:center;justify-content:center;font-size:0}
+#cnt .x-year .mci::before{content:attr(data-n);font-size:28px;font-weight:800}
+#cnt .x-year .mci *{display:none!important}
+#cnt .x-year .mct{color:#fff!important;font-size:21px!important;font-weight:800}
+#cnt .x-year .mct::after{content:'اضغط لعرض السداسيات';display:block;font-size:12px;font-weight:400;margin-top:4px}
+#cnt .x-year .mca{color:#fff!important;font-size:30px}
+</style>
+<script>
+(function(){
+var C=['#2563eb','#7c3aed','#db2777','#c2410c','#047857'];
+function paint(){
+  var head=Array.prototype.find.call(document.querySelectorAll('#cnt .sh'),function(h){return h.textContent.indexOf('السنوات الدراسية')>=0;});
+  if(!head)return;
+  var page=head.parentNode,hero=page.querySelector(':scope > .hero'),latest=false,n=0;
+  if(hero)hero.classList.add('x-sp');
+  head.classList.add('x-yh');
+  Array.prototype.forEach.call(page.children,function(e){
+    if(e.classList.contains('sh'))latest=e.textContent.indexOf('أحدث الملفات')>=0;
+    if(latest){e.classList.add('x-hide');return;}
+    if(e.classList.contains('cd')){
+      e.classList.add('x-year');e.style.setProperty('--c',C[n%C.length]);n++;
+      var i=e.querySelector('.mci');if(i)i.setAttribute('data-n',String(n));
+    }
+  });
+}
+new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});paint();
+})();
+</script>
+<!--/theme7-->
 </body>
 </html>
