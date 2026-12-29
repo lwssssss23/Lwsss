@@ -1797,5 +1797,63 @@ new MutationObserver(paint).observe(document.body,{childList:true,subtree:true})
 })();
 </script>
 <!--/theme9-->
+<!--theme10-->
+<style>
+#cnt .x-prof .owner-hero,#cnt .x-prof .prof-hero{background:linear-gradient(145deg,#7c3aed,#2563eb 55%,#0f766e)!important;border:0!important;border-radius:28px!important;padding:26px 18px 20px!important;text-align:center;color:#fff;box-shadow:0 14px 30px rgba(79,70,229,.30)!important}
+#cnt .x-prof .prof-hero *,#cnt .x-prof .prof-hero::before{color:#fff!important;-webkit-text-fill-color:#fff!important}
+#cnt .x-prof .prof-hero::before,#cnt .x-prof .owner-ring{display:none!important}
+#cnt .x-prof .owner-av,#cnt .x-prof .owner-av-inner,#cnt .x-prof .av-lg{width:104px!important;height:104px!important;border-radius:50%!important;margin:0 auto 12px!important}
+#cnt .x-prof .owner-av-inner,#cnt .x-prof .av-lg{display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:40px;border:4px solid #fff!important;background:rgba(255,255,255,.2)!important;box-shadow:0 8px 20px rgba(0,0,0,.22)!important;position:static!important}
+.x-photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+#cnt .x-prof .xpw{background:rgba(255,255,255,.25)!important;border-radius:8px}#cnt .x-prof .xpf{background:#fbbf24!important}
+/* theme5 كان يخفي كل الارقام، وكذلك شارة المستوى: نعيدها خارج الرئيسية. */
+#cnt .srow{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+#cnt .x-homepg .srow{display:none!important}
+#cnt .x-prof .lvbg{display:inline-block!important;position:static!important;padding:6px 14px;border-radius:20px;background:rgba(255,255,255,.18)!important}
+#cnt .x-prof .irow .lvbg{background:var(--jade2)!important;color:#fff!important}
+#cnt .x-prof .srow{grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 0!important;padding:0}
+#cnt .x-prof .sp{--c:#059669;background:var(--c)!important;border:0!important;border-radius:18px!important;padding:14px 4px!important}
+#cnt .x-prof .sp.gold{--c:#d97706}#cnt .x-prof .sp.purple{--c:#7c3aed}#cnt .x-prof .sp.blue{--c:#2563eb}#cnt .x-prof .sp.rose{--c:#db2777}#cnt .x-prof .sp.jade[style]{--c:#ea580c}
+#cnt .x-prof .sp *{color:#fff!important}
+#cnt .x-prof .sh{margin-top:18px!important}
+#cnt .x-prof .bdgs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 6px;background:var(--bg1);border:1px solid var(--ln);border-radius:22px;padding:16px 8px}
+#cnt .x-prof .bdg{text-align:center}
+#cnt .x-prof .bdg-ico{margin:0 auto 6px}
+#cnt .x-prof .bdg-ico.on{background:linear-gradient(135deg,#fde68a,#f59e0b)!important;border:0!important;opacity:1}
+#cnt .x-prof .bdg-ico.off{filter:grayscale(1);opacity:.35}
+#cnt .x-prof .igrp{background:var(--bg1);border:1px solid var(--ln);border-radius:22px;overflow:hidden}
+#cnt .x-prof .irow{min-height:52px;border-bottom:1px solid var(--ln)}
+#cnt .x-prof select.inp{min-height:50px;border-radius:16px!important;background:var(--bg1)!important;color:var(--t0)!important}
+#cnt .x-prof .btn{min-height:50px;border-radius:16px!important}
+.x-me{position:absolute;left:18px;top:18px;width:62px;height:62px;border-radius:50%;border:3px solid #fff;overflow:hidden;padding:0;background:none}
+#cnt .hero.x-home{position:relative}
+</style>
+<script>
+(function(){
+var u=(window.Telegram&&Telegram.WebApp.initDataUnsafe&&Telegram.WebApp.initDataUnsafe.user)||{};
+var url=/^https:/.test(u.photo_url||'')?u.photo_url:'';
+function img(){var i=document.createElement('img');i.className='x-photo';i.alt='';i.referrerPolicy='no-referrer';i.src=url;return i;}
+function put(box){
+  if(!url||box.querySelector('.x-photo'))return;
+  var old=box.textContent,i=img();i.onerror=function(){url='';box.textContent=old;};
+  box.textContent='';box.appendChild(i);
+}
+function paint(){
+  var head=document.querySelector('#cnt .owner-hero,#cnt .prof-hero');
+  if(head){
+    head.parentNode.classList.add('x-prof');
+    var av=head.querySelector('.owner-av-inner,.av-lg');if(av)put(av);
+  }
+  var home=document.querySelector('#cnt .hero.x-home');
+  if(home)home.parentNode.classList.add('x-homepg');
+  if(home&&url&&!home.querySelector('.x-me')){
+    var b=document.createElement('button');b.type='button';b.className='x-me';b.setAttribute('aria-label','حسابي');
+    b.onclick=function(){NAV.tab('profile');};home.appendChild(b);put(b);
+  }
+}
+new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});paint();
+})();
+</script>
+<!--/theme10-->
 </body>
 </html>
