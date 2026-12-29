@@ -1564,17 +1564,30 @@ new MutationObserver(paint).observe(document.body,{childList:true,subtree:true})
 <!--/theme3-->
 <!--theme4-->
 <style>
-#gp{position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--t0);overflow:auto;padding:12px 14px calc(24px + env(safe-area-inset-bottom));direction:rtl}
-#gp h2{font-size:17px;margin:8px 0 14px}
-.gbtn{display:flex;width:100%;box-sizing:border-box;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--ln);border-radius:12px;background:var(--bg1);color:var(--t0);font-size:15px;text-align:start}
-.gbtn small{color:var(--t2)}
-.gsw{flex:none;width:44px;height:26px;border-radius:13px;background:var(--ln3);position:relative}
-.gsw::after{content:'';position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:right .15s}
-.gbtn[aria-checked=true] .gsw{background:#2b6cab}.gbtn[aria-checked=true] .gsw::after{right:21px}
+#gp{position:fixed;inset:0;z-index:9999;background:var(--bg);color:var(--t0);overflow:auto;padding:0 14px calc(30px + env(safe-area-inset-bottom));direction:rtl}
+#gp .gtop{margin:0 -14px 14px;padding:16px 18px 20px;border-radius:0 0 26px 26px;background:linear-gradient(135deg,var(--c,#2563eb),#0f766e);color:#fff}
+#gp .gtop button{border:0;border-radius:12px;background:rgba(255,255,255,.2);color:#fff;min-height:40px;padding:0 16px}
+#gp .gtop h2{margin:12px 0 2px;font-size:21px;overflow-wrap:anywhere}
+.gbtn{display:flex;width:100%;box-sizing:border-box;align-items:center;gap:12px;min-height:64px;padding:10px 12px;margin:0 0 10px;border:1px solid var(--ln);border-radius:16px;background:var(--bg1);color:var(--t0);font-size:15px;text-align:start}
+.gbtn .gt{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}.gbtn small{display:block;font-weight:400;font-size:12px;color:var(--t2)}
+.gav{flex:none;width:44px;height:44px;border-radius:14px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.gsec{margin:18px 0 10px;font-weight:800;border-inline-start:6px solid var(--c);padding-inline-start:10px;border-radius:3px}
+.gsw{flex:none;width:48px;height:28px;border-radius:14px;background:var(--ln3);position:relative}
+.gsw::after{content:'';position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:right .15s}
+[aria-checked=true] .gsw{background:var(--c)}[aria-checked=true] .gsw::after{right:23px}
+.gtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px}
+.gtabs button,.gact{flex:none;min-height:42px;padding:0 16px;border:1px solid var(--ln);border-radius:22px;background:var(--bg1);color:var(--t0)}
+.gtabs .on,.gact{background:#2563eb;color:#fff;border-color:#2563eb}
+.ginp{flex:1;min-width:0;width:100%;box-sizing:border-box;min-height:46px;padding:0 14px;margin-bottom:12px;border:2px solid var(--ln);border-radius:14px;background:var(--bg1);color:var(--t0)}
 </style>
 <script>
 (function(){
-var L={anti_spam:'منع السبام',anti_link:'منع الروابط',anti_flood:'منع الإغراق',anti_forward:'منع إعادة التوجيه',anti_mention:'منع الإشارات',anti_bot:'منع البوتات',anti_edit:'منع التعديل',anti_words:'منع الكلمات الممنوعة',anti_caps:'منع الأحرف الكبيرة',anti_duplicate:'منع التكرار',anti_raid:'الحماية من الهجوم الجماعي',anti_short_link:'منع الروابط المختصرة',anti_invite:'منع روابط الدعوة',anti_media:'منع الصور والفيديو',anti_file:'منع الملفات',verify_enabled:'التحقق من الأعضاء الجدد',log_enabled:'تسجيل الأحداث'};
+var C=['#2563eb','#7c3aed','#db2777','#c2410c','#047857','#0e7490'];
+var G=[['الروابط والإشارات','#2563eb',{anti_link:'منع الروابط',anti_short_link:'منع الروابط المختصرة',anti_invite:'منع روابط الدعوة',anti_forward:'منع إعادة التوجيه',anti_mention:'منع كثرة الإشارات'}],
+['السبام والإزعاج','#db2777',{anti_spam:'منع السبام',anti_flood:'منع الإغراق',anti_duplicate:'منع تكرار الرسائل',anti_caps:'منع الأحرف الكبيرة',anti_words:'منع الكلمات الممنوعة'}],
+['المحتوى','#c2410c',{anti_media:'منع الصور والفيديو',anti_file:'منع الملفات',anti_edit:'منع تعديل الرسائل'}],
+['الأعضاء والأمان','#047857',{anti_bot:'منع إضافة البوتات',anti_raid:'صد الهجوم الجماعي',verify_enabled:'التحقق من العضو الجديد',log_enabled:'تسجيل الأحداث'}]];
+var N={flood_limit:['رسائل الإغراق المسموحة',1,2,30],flood_window:['مدة حساب الإغراق (ثانية)',1,2,60],mention_limit:['أقصى عدد إشارات',1,1,30],caps_percent:['نسبة الأحرف الكبيرة %',5,30,100],dup_window_sec:['مدة حساب التكرار (ثانية)',10,10,600],verify_timeout:['مهلة التحقق (دقيقة)',1,1,60],violation_window_hours:['مدة حفظ المخالفة (ساعة)',1,1,720],max_msg_len:['أقصى طول للرسالة (0 بلا حد)',100,0,4096]};
 var groups=null,box=null;
 function call(path,body){
   var o={headers:{'x-init-data':(window.Telegram&&Telegram.WebApp.initData)||'','Content-Type':'application/json'}};
@@ -1582,49 +1595,81 @@ function call(path,body){
   return fetch('/api/admin/groups'+path,o).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});
 }
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
-function btn(title,sub,fn){var b=el('button','gbtn');b.type='button';var t=el('span',null,title);b.appendChild(t);if(sub!=null)b.appendChild(el('small',null,sub));b.onclick=fn;return b;}
-function screen(title,back){
+function add(p){for(var i=1;i<arguments.length;i++)p.appendChild(arguments[i]);return p;}
+function btn(cls,text,fn){var b=el('button',cls,text);b.type='button';b.onclick=fn;return b;}
+function card(title,sub,tag){var c=el(tag||'div','gbtn'),t=el('span','gt',title);if(c.tagName==='BUTTON')c.type='button';if(sub)t.appendChild(el('small',null,sub));c.appendChild(t);return c;}
+function fail(){alert('تعذر التنفيذ. أعد المحاولة.');}
+function screen(title,sub,color,back){
   if(!box){box=el('div');box.id='gp';document.body.appendChild(box);}
-  box.textContent='';box.appendChild(btn('رجوع',null,back));box.appendChild(el('h2',null,title));return box;
+  box.textContent='';box.scrollTop=0;box.style.setProperty('--c',color);
+  var top=el('div','gtop');add(top,btn(null,'رجوع',back),el('h2',null,title),el('div',null,sub));add(box,top);
+  var body=el('div');add(box,body);return body;
 }
-function close(){box.remove();box=null;}
 function list(){
-  var s=screen('القروبات',close);
-  if(!groups.length)s.appendChild(el('p',null,'لا توجد قروبات مسجلة.'));
-  groups.forEach(function(g){s.appendChild(btn(g.title||String(g.chat_id),(g.members||0)+' عضو',function(){panel(g);}));});
+  var total=groups.reduce(function(n,g){return n+(Number(g.members)||0);},0);
+  var s=screen('القروبات',groups.length+' قروب، '+total+' عضو','#7c3aed',function(){box.remove();box=null;});
+  var q=el('input','ginp'),rows=el('div');q.placeholder='ابحث عن قروب';add(s,q,rows);
+  function draw(){rows.textContent='';groups.forEach(function(g,i){
+    var name=g.title||String(g.chat_id);if(name.toLowerCase().indexOf(q.value.trim().toLowerCase())<0)return;
+    var c=card(name,(g.members||0)+' عضو','button'),a=el('span','gav',Array.from(name)[0]);a.style.setProperty('--c',C[i%C.length]);
+    c.insertBefore(a,c.firstChild);c.onclick=function(){panel(g,C[i%C.length],0);};add(rows,c);
+  });}
+  q.oninput=draw;draw();
 }
-function panel(g){
-  var s=screen(g.title||String(g.chat_id),list),id='/'+g.chat_id;
-  s.appendChild(btn('سجل القروب','آخر 30 حدثا',function(){logs(g);}));
-  var wait=el('p',null,'جار التحميل...');s.appendChild(wait);
-  call(id+'/settings').then(function(set){
-    if(!wait.isConnected)return;wait.remove();
-    Object.keys(set).forEach(function(k){
-      var b=btn(L[k]||k,null,function(){
-        var v=b.getAttribute('aria-checked')!=='true';b.disabled=true;
-        call(id+'/settings',{key:k,value:v}).then(function(n){b.setAttribute('aria-checked',String(n[k]));}).catch(function(){alert('تعذر الحفظ');}).then(function(){b.disabled=false;});
-      });
-      b.setAttribute('role','switch');b.setAttribute('aria-checked',String(set[k]));b.appendChild(el('span','gsw'));s.appendChild(b);
-    });
-  }).catch(function(){wait.textContent='تعذر التحميل. ارجع وأعد المحاولة.';});
+function panel(g,color,tab){
+  var s=screen(g.title||String(g.chat_id),(g.members||0)+' عضو',color,list),id='/'+g.chat_id;
+  var bar=el('div','gtabs'),body=el('div');add(s,bar,body);
+  ['الحماية','الإعدادات','الكلمات','المخالفون','السجل'].forEach(function(n,i){add(bar,btn(i===tab?'on':null,n,function(){panel(g,color,i);}));});
+  var wait=el('p',null,'جار التحميل...');add(body,wait);
+  var path=['/settings','/settings','/words','/violators','/logs'][tab];
+  call(id+path).then(function(d){if(!wait.isConnected)return;wait.remove();[flags,nums,words,violators,logs][tab](body,d,id);})
+  .catch(function(){wait.textContent='تعذر التحميل. ارجع وأعد المحاولة.';});
 }
-function logs(g){
-  var s=screen('سجل القروب',function(){panel(g);});
-  call('/'+g.chat_id+'/logs').then(function(rows){
-    if(!rows.length)s.appendChild(el('p',null,'السجل فارغ.'));
-    rows.forEach(function(r){
-      var d=el('div','gbtn'),t=el('span',null,[r.log_type,r.actor_name,r.target_name,r.details].filter(Boolean).join('، '));
-      d.appendChild(t);d.appendChild(el('small',null,new Date(r.created_at).toLocaleDateString('ar')));s.appendChild(d);
+function flags(body,d,id){
+  var on=el('p',null);
+  function count(){on.textContent='الحمايات المفعلة: '+body.querySelectorAll('[aria-checked=true]').length;}
+  add(body,on);
+  G.forEach(function(group){
+    var sec=el('div',null);sec.style.setProperty('--c',group[1]);add(sec,el('div','gsec',group[0]));
+    Object.keys(group[2]).forEach(function(k){
+      if(!(k in d.flags))return;
+      var c=card(group[2][k],null,'button');c.setAttribute('role','switch');c.setAttribute('aria-checked',String(d.flags[k]));add(c,el('span','gsw'));
+      c.onclick=function(){c.disabled=true;call(id+'/settings',{key:k,value:c.getAttribute('aria-checked')!=='true'}).then(function(n){c.setAttribute('aria-checked',String(n.flags[k]));count();}).catch(fail).then(function(){c.disabled=false;});};
+      add(sec,c);
     });
-  }).catch(function(){s.appendChild(el('p',null,'تعذر التحميل.'));});
+    add(body,sec);
+  });
+  count();
+}
+function nums(body,d,id){
+  Object.keys(N).forEach(function(k){
+    var x=N[k],v=d.nums[k],c=card(x[0]),val=el('b',null,v);
+    function step(s){var n=Math.max(x[2],Math.min(x[3],v+s));if(n===v)return;call(id+'/settings',{key:k,value:n}).then(function(r){v=r.nums[k];val.textContent=v;}).catch(fail);}
+    add(c,btn('gact','−',function(){step(-x[1]);}),val,btn('gact','+',function(){step(x[1]);}));add(body,c);
+  });
+}
+function words(body,d,id){
+  var row=el('div'),inp=el('input','ginp'),rows=el('div');row.style.display='flex';row.style.gap='8px';inp.placeholder='كلمة جديدة';inp.maxLength=40;
+  function draw(l){rows.textContent='';if(!l.length)add(rows,el('p',null,'لا توجد كلمات ممنوعة.'));
+    l.forEach(function(w){var c=card(w);add(c,btn('gact','حذف',function(){if(confirm('حذف الكلمة؟'))call(id+'/words',{word:w,remove:true}).then(draw).catch(fail);}));add(rows,c);});}
+  add(row,inp,btn('gact','إضافة',function(){var w=inp.value.trim();if(w)call(id+'/words',{word:w}).then(function(l){inp.value='';draw(l);}).catch(fail);}));
+  add(body,row,el('p',null,'تعمل عندما يكون «منع الكلمات الممنوعة» مفعلا.'),rows);draw(d);
+}
+function violators(body,d,id){
+  body.textContent='';
+  if(!d.length)add(body,el('p',null,'لا مخالفات في آخر 30 يوما.'));
+  d.forEach(function(u){var c=card('العضو '+u.user_id,u.cnt+' مخالفة');add(c,btn('gact','تصفير',function(){if(confirm('تصفير مخالفات هذا العضو؟'))call(id+'/violators',{userId:String(u.user_id)}).then(function(n){violators(body,n,id);}).catch(fail);}));add(body,c);});
+}
+function logs(body,d){
+  if(!d.length)add(body,el('p',null,'السجل فارغ.'));
+  d.forEach(function(r){add(body,card([r.log_type,r.actor_name,r.target_name].filter(Boolean).join('، '),[r.details,new Date(r.created_at).toLocaleString('ar')].filter(Boolean).join(' · ')));});
 }
 function entry(){
   var hero=document.querySelector('#cnt .hero');
   if(!groups||!hero||document.getElementById('gp-open'))return;
-  var b=btn('لوحة القروبات',groups.length+' قروب',list);b.id='gp-open';hero.parentNode.insertBefore(b,hero);
+  var b=btn('gbtn','لوحة القروبات',list);b.id='gp-open';hero.parentNode.insertBefore(b,hero);
 }
 new MutationObserver(entry).observe(document.body,{childList:true,subtree:true});
-// يظهر الزر فقط إذا سمح الخادم بقائمة القروبات.
 call('').then(function(r){if(Array.isArray(r)){groups=r;entry();}}).catch(function(){});
 })();
 </script>
