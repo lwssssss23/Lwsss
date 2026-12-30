@@ -2622,6 +2622,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   touch-action: manipulation;
 }
 
+
+.ig-btn-follow{background:#0095f6!important;color:#fff!important;border:none!important;font-weight:800}
+.ig-btn-following{background:var(--surface-2)!important;color:var(--t1)!important;border:1px solid var(--ln)!important;font-weight:800}
 </style>
 </head>
 <body>
@@ -4966,6 +4969,44 @@ function openAddFileModal() {
 }
 
 function fillBc(txt) { const el = document.getElementById('bcTxt'); if (el) { el.value = txt; syncBcPreview(txt); } }
+
+function getFollowMap(){return STORE.getJSON('em_follows_map',{});}
+function getMyFollowingIds(){const m=getFollowMap();return Array.isArray(m[getMyUid()])?m[getMyUid()]:[];}
+function isFollowingUser(uid){return getMyFollowingIds().includes(String(uid));}
+function getFollowersCountLocal(uid,sv){if(typeof sv==='number')return sv;const m=getFollowMap(),s=String(uid);let c=0;Object.values(m).forEach(a=>{if(Array.isArray(a)&&a.includes(s))c++;});return c;}
+function getFollowingCountLocal(uid,sv){if(typeof sv==='number')return sv;const a=getFollowMap()[String(uid)];return Array.isArray(a)?a.length:0;}
+async function toggleFollowUser(targetId,targetName,btn){
+  const me=getMyUid(),tk=String(targetId);if(!targetId||me===tk)return;
+  const m=getFollowMap();m[me]=Array.isArray(m[me])?m[me]:[];
+  const idx=m[me].indexOf(tk),nowF=idx===-1;
+  if(nowF)m[me].push(tk);else m[me].splice(idx,1);
+  STORE.setJSON('em_follows_map',m);
+  if(btn){btn.className='ig-btn '+(nowF?'ig-btn-following':'ig-btn-follow');btn.textContent=nowF?'متابَع ✓':'متابعة';}
+  const fEl=document.getElementById('pubFollowersCnt_'+tk);
+  if(fEl){const cur=Math.max(0,parseInt(fEl.textContent||'0',10)||0);fEl.textContent=String(nowF?cur+1:Math.max(0,cur-1));}
+  if(IS_LIVE_API){try{const r=await API.post(`/user/${targetId}/follow`,{follow:nowF});if(r&&typeof r.followers_count==='number'&&fEl)fEl.textContent=String(r.followers_count);}catch(_){}}
+  toast(nowF?`تتابع الآن ${targetName} ✅`:`تم إلغاء متابعة ${targetName}`,'ok');
+}
+async function openFollowListModal(uid,mode,ownerName){
+  const isF=mode==='followers',title=isF?`متابعو ${ownerName||'الحساب'}`:`يتابعهم ${ownerName||'الحساب'}`;
+  let users=[];
+  if(IS_LIVE_API){try{const r=await API.get(`/user/${uid}/${isF?'followers':'following'}`);users=Array.isArray(r)?r:(r?.users||[]);}catch(_){}}
+  if(!users.length){
+    const m=getFollowMap(),s=String(uid);let ids=[];
+    if(isF)Object.entries(m).forEach(([k,a])=>{if(Array.isArray(a)&&a.includes(s))ids.push(k);});
+    else ids=Array.isArray(m[s])?m[s]:[];
+    const cache=window._adminUsers||[];
+    users=ids.map(id=>cache.find(x=>String(x.id)===String(id))||{id,first_name:'مستخدم #'+id,username:''});
+  }
+  const html=users.length?users.map(u=>{
+    const ph=/^https:/.test(u.photo_url||'')?u.photo_url:'',nm=`${u.first_name||'مستخدم'} ${u.last_name||''}`.trim();
+    const isV=!!(u.is_owner||u.is_admin||isUserVerified(u));
+    const bdg=isV?renderVerifiedBadgeHtml({vbadgeAnim:'shine',vbadgeTier:'blue'},{forceBlue:true,forceShow:true,small:true}):'';
+    return `<div class="urow" style="cursor:pointer" onclick="closeModal();NAV.go('pubProfile',{userId:${Number(u.id)||0}},'ملف العضو')"><div class="av av-sm" style="background:${avColor(u.id||1)}">${ph?`<img src="${esc(ph)}" alt="">`:esc((nm||'م')[0])}</div><div class="fcb"><div class="fct" style="display:flex;align-items:center;gap:3px">${esc(nm)}${bdg}</div><div class="fcm">${u.username?'@'+esc(u.username):'ID: '+esc(u.id)}</div></div><span style="font-size:12px;color:var(--t2)">←</span></div>`;
+  }).join(''):emptyHtml('👥',isF?'لا يوجد متابعون بعد':'لا يتابع أي حساب بعد');
+  openModal({title:`${title} (${users.length})`,body:'',extraHtml:`<div style="max-height:56vh;overflow-y:auto;padding-top:4px">${html}</div>`,confirmText:'إغلاق',onConfirm:()=>closeModal()});
+}
+
 function syncBcPreview(txt) { const el = document.getElementById('bcPrev'); if (el) el.textContent = txt.trim() || 'ستظهر معاينة الرسالة هنا أثناء الكتابة...'; }
 
 function getAdLikesMap() { return STORE.getJSON('em_ad_likes_map', {}); }
