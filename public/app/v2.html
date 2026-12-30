@@ -74,9 +74,10 @@ function community(){add(m,el('h1',null,'المجتمع'));
 add(m,row('الأخبار والإعلانات',null,function(){go(function(){add(m,el('h1',null,'الأخبار'));list('/ads',function(a,i){return row(a.title,a.body,function(){open1(a.link)},'خبر',C[i%6])})})},'خبر','#be185d'),
 row('القنوات',null,function(){go(function(){add(m,el('h1',null,'القنوات'));list('/channels',function(c,i){return row(c.name,c.description,function(){open1(c.link)},'قناة',C[i%6])})})},'قناة','#0369a1'),
 row('ترتيب الطلاب',null,function(){go(function(){add(m,el('h1',null,'الترتيب'));list('/points/leaderboard?limit=20',rankRow)})},'1','#b45309'))}
-function classic(){location.href='app_index.html'+location.hash}
+function classic(s){location.href='app_index.html'+(s?'?go='+s:'')+location.hash}
 function more(){add(m,el('h1',null,'المزيد'));var w=add(m,el('div','who')).lastChild;add(w,avatar(),el('b',null,(u.first_name||'')+(u.username?' @'+u.username:'')));
-add(m,row('حسابي وإنجازاتي','والإدارة والقروبات',classic,'≡','#4338ca'))}
+add(m,row('حسابي وإنجازاتي','نقاطك وأوسمتك',function(){classic('profile')},'≡','#4338ca'),
+row('القروبات','لوحة القروبات',function(){classic('groups')},'قروب','#7c3aed'))}
 var tabs=[['الرئيسية',home],['المكتبة',lib(0)],['محفوظاتي',saved],['المجتمع',community],['المزيد',more]];
 function tab(i){stack=[tabs[i][1]];[].forEach.call(n.children,function(b,j){b.className=i===j?'on':''});draw()}
 tabs.forEach(function(t,i){add(n,btn(null,t[0],function(){tab(i)}))});
