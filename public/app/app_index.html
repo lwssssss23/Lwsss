@@ -1454,88 +1454,149 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
    FACEBOOK-STYLE ANNOUNCEMENTS & PUBLICATIONS FEED
    ══════════════════════════════════════════════════════════ */
 .fb-post {
-  background: var(--surface); border: 1px solid var(--ln);
-  border-radius: 18px; overflow: hidden; margin-bottom: 14px;
-  box-shadow: 0 8px 22px rgba(0,0,0,.18);
+  background: var(--surface);
+  border-top: 1px solid var(--ln);
+  border-bottom: 6px solid rgba(0,0,0,.28);
+  border-left: none; border-right: none;
+  border-radius: 0;
+  overflow: visible;
+  margin: 0 -14px 0;
+  box-shadow: none;
+  position: relative;
 }
-.fb-post.pinned { border-color: rgba(245,158,11,.55); }
+.fb-post.pinned { border-top: 2px solid #f59e0b; }
+.fb-post.hidden-post { display: none; }
 .fb-head {
   display: flex; align-items: center; gap: 10px;
-  padding: 12px 13px 8px;
+  padding: 12px 14px 8px;
 }
 .fb-av {
-  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
-  background: linear-gradient(135deg, #2563eb, #4f46e5);
-  color: #fff; font-size: 16px; font-weight: 900;
+  width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, #1877f2, #0d5bd9);
+  color: #fff; font-size: 18px; font-weight: 900;
   display: flex; align-items: center; justify-content: center;
-  overflow: hidden; border: 2px solid rgba(59,130,246,.35);
+  overflow: hidden; border: 2px solid #1877f2;
+  box-shadow: 0 0 0 2px var(--surface);
 }
 .fb-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .fb-meta { flex: 1; min-width: 0; }
 .fb-author {
-  display: flex; align-items: center; gap: 3px;
-  font-size: 13.5px; font-weight: 800; color: var(--t1); line-height: 1.25;
+  display: flex; align-items: center; gap: 4px;
+  font-size: 14.5px; font-weight: 800; color: var(--t1); line-height: 1.25;
 }
-.fb-time { font-size: 11px; color: var(--t2); margin-top: 2px; }
-.fb-content { padding: 2px 13px 10px; }
-.fb-title { font-size: 15px; font-weight: 800; color: var(--t1); margin-bottom: 4px; line-height: 1.35; }
+.fb-time {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 11.5px; color: var(--t2); margin-top: 2px;
+}
+.fb-head-acts { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.fb-icon-btn {
+  width: 34px; height: 34px; border-radius: 50%; border: none;
+  background: transparent; color: var(--t2); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background .15s;
+}
+.fb-icon-btn:active { background: var(--surface-2); }
+.fb-content { padding: 2px 14px 10px; }
+.fb-title { font-size: 15px; font-weight: 800; color: var(--t1); margin-bottom: 5px; line-height: 1.4; }
 .fb-txt {
-  font-size: 13px; line-height: 1.6; color: var(--t1);
-  white-space: pre-line; word-break: break-word; opacity: .94;
+  font-size: 14.5px; line-height: 1.55; color: var(--t1);
+  white-space: pre-line; word-break: break-word;
 }
+.fb-see-more {
+  background: none; border: none; color: var(--t2); font-weight: 700;
+  font-size: 13.5px; padding: 2px 0; cursor: pointer;
+}
+/* Facebook bold colored text-post background (like real FB status cards) */
+.fb-bg-post {
+  width: 100%; min-height: 230px; padding: 28px 22px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; color: #fff; font-size: 20px; font-weight: 900;
+  line-height: 1.55; white-space: pre-line; word-break: break-word;
+}
+.fb-bg-0 { background: linear-gradient(145deg, #6e1423, #8f1d2c); }
+.fb-bg-1 { background: linear-gradient(145deg, #1877f2, #0c4a6e); }
+.fb-bg-2 { background: linear-gradient(145deg, #065f46, #047857); }
+.fb-bg-3 { background: linear-gradient(145deg, #4c1d95, #6d28d9); }
 .fb-link-btn {
-  display: inline-flex; align-items: center; gap: 5px; margin-top: 8px;
-  padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;
-  background: rgba(37,99,235,.14); color: #60a5fa; border: 1px solid rgba(59,130,246,.3);
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+  padding: 7px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+  background: rgba(24,119,242,.14); color: #3b82f6; border: 1px solid rgba(24,119,242,.35);
   cursor: pointer;
 }
-.fb-media { width: 100%; background: #0f172a; overflow: hidden; }
+.fb-media { width: 100%; background: #000; overflow: hidden; }
 .fb-media img {
-  width: 100%; max-height: 380px; object-fit: cover; display: block;
+  width: 100%; max-height: 460px; object-fit: cover; display: block;
   cursor: zoom-in;
 }
-.fb-media video { width: 100%; max-height: 340px; display: block; background: #000; }
+.fb-media video { width: 100%; max-height: 420px; display: block; background: #000; }
 .fb-counts {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 8px 13px 6px; font-size: 11.5px; color: var(--t2);
-  border-bottom: 1px solid var(--ln);
+  padding: 9px 14px 8px; font-size: 12.5px; color: var(--t2);
 }
+.fb-react-summary { display: flex; align-items: center; gap: 6px; }
+.fb-react-stack { display: inline-flex; align-items: center; }
+.fb-rp {
+  width: 19px; height: 19px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10px; border: 1.5px solid var(--surface); margin-left: -4px;
+}
+.fb-rp:first-child { margin-left: 0; }
+.fb-rp-like { background: #1877f2; color: #fff; }
+.fb-rp-love { background: #f33e58; color: #fff; }
+.fb-actions-wrap { position: relative; border-top: 1px solid var(--ln); }
 .fb-actions {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 4px 6px; gap: 2px;
+  padding: 2px 4px; gap: 2px;
 }
 .fb-act {
-  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  padding: 9px 6px; border-radius: 10px; border: none; background: transparent;
-  color: var(--t2); font-size: 12.5px; font-weight: 700; cursor: pointer;
-  transition: background .12s ease, transform .12s ease, color .12s ease;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 10px 6px; border-radius: 6px; border: none; background: transparent;
+  color: var(--t2); font-size: 13px; font-weight: 700; cursor: pointer;
+  transition: background .12s ease, transform .1s ease, color .12s ease;
 }
-.fb-act:active { transform: scale(.95); background: var(--surface-2); }
-.fb-act.liked { color: #3b82f6; }
+.fb-act svg { width: 19px; height: 19px; flex-shrink: 0; }
+.fb-act:active { transform: scale(.96); background: var(--surface-2); }
+.fb-act.liked { color: #1877f2; }
+.fb-act.reacted-love { color: #f33e58; }
+.fb-act.reacted-haha, .fb-act.reacted-wow { color: #f59e0b; }
+.fb-act.reacted-sad { color: #eab308; }
+.fb-react-picker {
+  position: absolute; bottom: 48px; right: 10px; z-index: 40;
+  display: flex; align-items: center; gap: 4px;
+  background: var(--surface); border: 1px solid var(--ln);
+  border-radius: 999px; padding: 5px 8px;
+  box-shadow: 0 10px 28px rgba(0,0,0,.4);
+}
+.fb-react-picker button {
+  width: 36px; height: 36px; border-radius: 50%; border: none;
+  background: transparent; font-size: 22px; cursor: pointer;
+  transition: transform .15s;
+}
+.fb-react-picker button:hover, .fb-react-picker button:active { transform: scale(1.28) translateY(-3px); }
 .fb-comments {
-  border-top: 1px solid var(--ln); padding: 10px 12px;
-  background: rgba(0,0,0,.08);
+  border-top: 1px solid var(--ln); padding: 10px 14px 12px;
+  background: rgba(0,0,0,.06);
 }
 .fb-cmt-item {
   display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px;
 }
 .fb-cmt-bub {
-  flex: 1; background: var(--surface-2); border: 1px solid var(--ln);
-  border-radius: 14px; padding: 7px 11px; min-width: 0;
+  flex: 1; background: var(--surface-2); border: none;
+  border-radius: 16px; padding: 8px 12px; min-width: 0;
 }
 .fb-cmt-name {
-  display: inline-flex; align-items: center; gap: 2px;
-  font-size: 11.5px; font-weight: 800; color: var(--t1);
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 12px; font-weight: 800; color: var(--t1);
 }
-.fb-cmt-txt { font-size: 12.5px; color: var(--t1); line-height: 1.45; margin-top: 2px; word-break: break-word; }
-.fb-cmt-time { font-size: 10px; color: var(--t2); margin-top: 3px; }
+.fb-cmt-txt { font-size: 13px; color: var(--t1); line-height: 1.45; margin-top: 2px; word-break: break-word; }
+.fb-cmt-time { font-size: 10.5px; color: var(--t2); margin-top: 3px; }
 .fb-cmt-form {
-  display: flex; align-items: center; gap: 7px; margin-top: 6px;
+  display: flex; align-items: center; gap: 8px; margin-top: 8px;
 }
-.fb-cmt-form .inp { margin-bottom: 0; padding: 8px 12px; border-radius: 999px; font-size: 12.5px; }
+.fb-cmt-form .inp { margin-bottom: 0; padding: 9px 14px; border-radius: 999px; font-size: 13px; }
 .fb-cmt-send {
   width: 36px; height: 36px; border-radius: 50%; border: none; flex-shrink: 0;
-  background: var(--brand); color: #fff; cursor: pointer;
+  background: #1877f2; color: #fff; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
 }
 
@@ -4294,41 +4355,132 @@ function renderAdCommentItem(c) {
     </div>
   </div>`;
 }
+const FB_SVG = {
+  globe: `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="opacity:.75"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm6.93 9h-3.17a15.3 15.3 0 0 0-1.3-5 8 8 0 0 1 4.47 5ZM12 4.07A13.1 13.1 0 0 1 13.73 11h-3.46A13.1 13.1 0 0 1 12 4.07ZM4.26 14a7.8 7.8 0 0 1 0-4h3.38a16.5 16.5 0 0 0 0 4Zm.81 2h3.17a15.3 15.3 0 0 0 1.3 5 8 8 0 0 1-4.47-5ZM8.24 8H5.07a8 8 0 0 1 4.47-5 15.3 15.3 0 0 0-1.3 5ZM12 19.93A13.1 13.1 0 0 1 10.27 13h3.46A13.1 13.1 0 0 1 12 19.93ZM14.34 14H9.66a14.4 14.4 0 0 1 0-4h4.68a14.4 14.4 0 0 1 0 4Zm.12 7a15.3 15.3 0 0 0 1.3-5h3.17a8 8 0 0 1-4.47 5ZM16.36 14a16.5 16.5 0 0 0 0-4h3.38a7.8 7.8 0 0 1 0 4Z"/></svg>`,
+  dots: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`,
+  close: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
+  like: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M7 10v11M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>`,
+  likeSolid: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10a2 2 0 0 1 2-2h2v13H4a2 2 0 0 1-2-2Zm6 11V8.4l3.5-6.1A2 2 0 0 1 15 3.8L14 8h5.8a2 2 0 0 1 1.9 2.6l-2.3 8A2 2 0 0 1 17.5 21Z"/></svg>`,
+  comment: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>`,
+  share: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="m14 9 5 4-5 4v-2.5c-4.5 0-7.5 1.5-9.5 4.5 1-5 4-8.5 9.5-9V9Z"/></svg>`
+};
+const FB_REACTS = {
+  like: { emo: '👍', lbl: 'أعجبني', cls: 'liked' },
+  love: { emo: '❤️', lbl: 'أحببته', cls: 'reacted-love' },
+  haha: { emo: '😂', lbl: 'هاهاها', cls: 'reacted-haha' },
+  wow:  { emo: '😮', lbl: 'واو', cls: 'reacted-wow' },
+  sad:  { emo: '😢', lbl: 'أحزنني', cls: 'reacted-sad' }
+};
+function getAdReactMap() { return STORE.getJSON('em_ad_reacts', {}); }
+function getMyAdReact(id) { return getAdReactMap()[String(id)]?.[getMyUid()] || (isAdLiked(id) ? 'like' : ''); }
+function toggleFbReactPicker(id) {
+  document.querySelectorAll('.fb-react-picker').forEach(p => { if (p.id !== 'adReactP_' + id) p.classList.add('hidden'); });
+  document.getElementById('adReactP_' + id)?.classList.toggle('hidden');
+}
+function setAdReact(id, type) {
+  document.getElementById('adReactP_' + id)?.classList.add('hidden');
+  const rm = getAdReactMap(), k = String(id), me = getMyUid();
+  rm[k] = rm[k] || {};
+  const prev = rm[k][me] || '';
+  const next = prev === type ? '' : type;
+  if (next) rm[k][me] = next; else delete rm[k][me];
+  STORE.setJSON('em_ad_reacts', rm);
+  // sync em_ad_likes_map count
+  const lm = getAdLikesMap(); lm[k] = Array.isArray(lm[k]) ? lm[k] : [];
+  const idx = lm[k].indexOf(me);
+  if (next && idx === -1) lm[k].push(me);
+  if (!next && idx !== -1) lm[k].splice(idx, 1);
+  STORE.setJSON('em_ad_likes_map', lm);
+  if (IS_LIVE_API) API.post(`/ads/${id}/like`, { liked: !!next, reaction: next || null }).catch(() => {});
+  const btn = document.getElementById('adLikeBtn_' + id);
+  if (btn) {
+    btn.className = 'fb-act' + (next ? ' ' + FB_REACTS[next].cls : '');
+    btn.innerHTML = next === 'like' ? `${FB_SVG.likeSolid}<span>أعجبني</span>`
+      : next ? `<span style="font-size:16px">${FB_REACTS[next].emo}</span><span>${FB_REACTS[next].lbl}</span>`
+      : `${FB_SVG.like}<span>أعجبني</span>`;
+  }
+  const a = (window._allAds || []).find(x => String(x.id) === k);
+  const cntEl = document.getElementById('adLikeCnt_' + id);
+  if (cntEl) cntEl.textContent = a ? getAdLikeCount(a) : lm[k].length;
+}
+function expandFbText(id) {
+  const el = document.getElementById('adTxt_' + id);
+  if (!el) return;
+  const full = el.getAttribute('data-full') || '';
+  el.textContent = full;
+}
+function hideFbPost(id) {
+  const post = document.getElementById('fbPost_' + id);
+  if (post) post.classList.add('hidden-post');
+  toast('تم إخفاء المنشور', 'ok');
+}
 function renderAdsList(list) {
   const el = document.getElementById('adsList'); if (!el) return;
   const vBadge = renderVerifiedBadgeHtml({ vbadgeAnim:'shine', vbadgeTier:'blue' }, { forceBlue:true, forceShow:true, small:true });
-  el.innerHTML = list.map(a => {
-    const liked = isAdLiked(a.id);
+  el.innerHTML = list.map((a, idx) => {
+    const react = getMyAdReact(a.id);
     const likeCnt = getAdLikeCount(a);
     const cmts = getAdCommentsList(a);
     const pubName = a.author_name || 'EduMaster Pro';
     const pubPhoto = /^https:/.test(a.author_photo || '') ? a.author_photo : '';
-    return `<article class="fb-post${a.is_pinned?' pinned':''}">
+    const mediaHtml = renderAdMediaHtml(a);
+    const hasMedia = !!mediaHtml;
+    const rawBody = String(a.body || '').trim();
+    const isBgStatus = !hasMedia && !a.link && rawBody.length > 0 && rawBody.length <= 130;
+    const isLong = rawBody.length > 220;
+    const shortBody = isLong ? rawBody.slice(0, 210).trim() + '… ' : rawBody;
+    const rCls = react ? ' ' + (FB_REACTS[react]?.cls || 'liked') : '';
+    const rInner = react === 'like' ? `${FB_SVG.likeSolid}<span>أعجبني</span>`
+      : react && FB_REACTS[react] ? `<span style="font-size:16px">${FB_REACTS[react].emo}</span><span>${FB_REACTS[react].lbl}</span>`
+      : `${FB_SVG.like}<span>أعجبني</span>`;
+    return `<article class="fb-post${a.is_pinned?' pinned':''}" id="fbPost_${a.id}">
       <div class="fb-head">
         <div class="fb-av">${pubPhoto?`<img src="${esc(pubPhoto)}" alt="">`:'🎓'}</div>
         <div class="fb-meta">
           <div class="fb-author"><span>${esc(pubName)}</span>${vBadge}</div>
-          <div class="fb-time">${timeAgo(a.created_at)}${a.is_pinned?' · 📌 مثبّت':''}</div>
+          <div class="fb-time">${timeAgo(a.created_at)} · ${FB_SVG.globe}${a.is_pinned?' · 📌 مثبّت':''}</div>
+        </div>
+        <div class="fb-head-acts">
+          <button type="button" class="fb-icon-btn" title="خيارات" onclick="shareAdPost(${a.id})">${FB_SVG.dots}</button>
+          <button type="button" class="fb-icon-btn" title="إخفاء" onclick="hideFbPost(${a.id})">${FB_SVG.close}</button>
         </div>
       </div>
-      <div class="fb-content">
-        ${a.title?`<div class="fb-title">${esc(a.title)}</div>`:''}
-        ${a.body?`<div class="fb-txt">${esc(a.body)}</div>`:''}
-        ${a.link?`<button class="fb-link-btn" type="button" onclick='openExternal(${JSON.stringify(a.link)})'>🔗 فتح الرابط</button>`:''}
-      </div>
-      ${renderAdMediaHtml(a)}
+      ${isBgStatus ? `
+        <div class="fb-bg-post fb-bg-${idx % 4}">
+          ${a.title ? `<div style="font-size:16px;opacity:.92;margin-bottom:6px">${esc(a.title)}</div>` : ''}
+          <div>${esc(rawBody)}</div>
+        </div>
+      ` : `
+        <div class="fb-content">
+          ${a.title?`<div class="fb-title">${esc(a.title)}</div>`:''}
+          ${rawBody?`<div class="fb-txt" id="adTxt_${a.id}" data-full="${esc(rawBody)}">${esc(shortBody)}${isLong?`<button type="button" class="fb-see-more" onclick="expandFbText(${a.id})">عرض المزيد</button>`:''}</div>`:''}
+          ${a.link?`<button class="fb-link-btn" type="button" onclick='openExternal(${JSON.stringify(a.link)})'>🔗 فتح الرابط</button>`:''}
+        </div>
+        ${mediaHtml}
+      `}
       <div class="fb-counts num">
-        <span id="adLikeCnt_${a.id}">👍 ${likeCnt} إعجاب</span>
-        <span id="adCmtCnt_${a.id}" style="cursor:pointer" onclick="toggleAdComments(${a.id})">💬 ${cmts.length} تعليق</span>
+        <div class="fb-react-summary">
+          <span class="fb-react-stack">
+            <span class="fb-rp fb-rp-like">👍</span>
+            <span class="fb-rp fb-rp-love">❤️</span>
+          </span>
+          <span id="adLikeCnt_${a.id}">${likeCnt}</span>
+        </div>
+        <span id="adCmtCnt_${a.id}" style="cursor:pointer" onclick="toggleAdComments(${a.id})">${cmts.length} تعليق</span>
       </div>
-      <div class="fb-actions">
-        <button class="fb-act${liked?' liked':''}" id="adLikeBtn_${a.id}" type="button" onclick="toggleAdLike(${a.id})">${liked?'💙':'👍'} أعجبني</button>
-        <button class="fb-act" type="button" onclick="toggleAdComments(${a.id})">💬 تعليق</button>
-        <button class="fb-act" type="button" onclick="shareAdPost(${a.id})">↗️ مشاركة</button>
+      <div class="fb-actions-wrap">
+        <div class="fb-react-picker hidden" id="adReactP_${a.id}">
+          ${Object.entries(FB_REACTS).map(([k,v]) => `<button type="button" onclick="setAdReact(${a.id},'${k}')">${v.emo}</button>`).join('')}
+        </div>
+        <div class="fb-actions">
+          <button class="fb-act${rCls}" id="adLikeBtn_${a.id}" type="button" onclick="setAdReact(${a.id},'like')" oncontextmenu="event.preventDefault();toggleFbReactPicker(${a.id})">${rInner}</button>
+          <button class="fb-act" type="button" onclick="toggleAdComments(${a.id})">${FB_SVG.comment}<span>تعليق</span></button>
+          <button class="fb-act" type="button" onclick="shareAdPost(${a.id})">${FB_SVG.share}<span>مشاركة</span></button>
+        </div>
       </div>
       <div class="fb-comments hidden" id="adCmtsBox_${a.id}">
         <div id="adCmtList_${a.id}">
-          ${cmts.map(renderAdCommentItem).join('') || '<div class="fb-empty-cmt" style="font-size:11.5px;color:var(--t2);text-align:center;padding:4px 0">كن أول من يعلّق على هذا المنشور</div>'}
+          ${cmts.map(renderAdCommentItem).join('') || '<div class="fb-empty-cmt" style="font-size:12px;color:var(--t2);text-align:center;padding:6px 0">كن أول من يعلّق على هذا المنشور</div>'}
         </div>
         <div class="fb-cmt-form">
           <input class="inp" id="adCmtInp_${a.id}" placeholder="اكتب تعليقاً..." onkeydown="if(event.key==='Enter')addAdComment(${a.id})">
