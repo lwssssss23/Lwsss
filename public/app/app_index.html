@@ -1561,18 +1561,60 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .fb-act.reacted-haha, .fb-act.reacted-wow { color: #f59e0b; }
 .fb-act.reacted-sad { color: #eab308; }
 .fb-react-picker {
-  position: absolute; bottom: 48px; right: 10px; z-index: 40;
-  display: flex; align-items: center; gap: 4px;
-  background: var(--surface); border: 1px solid var(--ln);
-  border-radius: 999px; padding: 5px 8px;
-  box-shadow: 0 10px 28px rgba(0,0,0,.4);
+  position: absolute; bottom: 52px; right: 8px; z-index: 60;
+  display: flex; align-items: center; gap: 6px;
+  background: var(--surface); border: 1px solid rgba(255,255,255,.12);
+  border-radius: 999px; padding: 6px 10px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.48);
+  transform-origin: bottom right;
+  animation: fbBarPop .22s cubic-bezier(.18,.89,.32,1.28) both;
+}
+.fb-react-picker.hidden { display: none !important; animation: none; }
+@keyframes fbBarPop {
+  0%   { opacity: 0; transform: translateY(14px) scale(.75); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .fb-react-picker button {
-  width: 36px; height: 36px; border-radius: 50%; border: none;
-  background: transparent; font-size: 22px; cursor: pointer;
-  transition: transform .15s;
+  position: relative;
+  width: 40px; height: 40px; border-radius: 50%; border: none;
+  background: transparent; font-size: 26px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: transform .16s cubic-bezier(.18,.89,.32,1.28);
+  animation: fbEmoIn .32s cubic-bezier(.18,.89,.32,1.35) both;
 }
-.fb-react-picker button:hover, .fb-react-picker button:active { transform: scale(1.28) translateY(-3px); }
+.fb-react-picker button:nth-child(1) { animation-delay: .02s; }
+.fb-react-picker button:nth-child(2) { animation-delay: .06s; }
+.fb-react-picker button:nth-child(3) { animation-delay: .10s; }
+.fb-react-picker button:nth-child(4) { animation-delay: .14s; }
+.fb-react-picker button:nth-child(5) { animation-delay: .18s; }
+@keyframes fbEmoIn {
+  0%   { opacity: 0; transform: translateY(16px) scale(.35); }
+  70%  { opacity: 1; transform: translateY(-5px) scale(1.12); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.fb-react-picker button:hover,
+.fb-react-picker button:active,
+.fb-react-picker button.is-hot {
+  transform: scale(1.42) translateY(-10px);
+}
+.fb-react-picker button::after {
+  content: attr(data-lbl);
+  position: absolute; top: -26px; left: 50%; transform: translateX(-50%) scale(.85);
+  background: rgba(15,23,42,.92); color: #fff;
+  font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+  white-space: nowrap; opacity: 0; pointer-events: none;
+  transition: opacity .14s, transform .14s;
+}
+.fb-react-picker button:hover::after,
+.fb-react-picker button.is-hot::after {
+  opacity: 1; transform: translateX(-50%) scale(1);
+}
+.fb-act.react-burst { animation: fbBtnBurst .28s cubic-bezier(.18,.89,.32,1.4); }
+@keyframes fbBtnBurst {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.24); }
+  100% { transform: scale(1); }
+}
 .fb-comments {
   border-top: 1px solid var(--ln); padding: 10px 14px 12px;
   background: rgba(0,0,0,.06);
@@ -4373,9 +4415,54 @@ const FB_REACTS = {
 };
 function getAdReactMap() { return STORE.getJSON('em_ad_reacts', {}); }
 function getMyAdReact(id) { return getAdReactMap()[String(id)]?.[getMyUid()] || (isAdLiked(id) ? 'like' : ''); }
+let _fbLpTimer = null, _fbLpFired = false;
+function closeAllFbPickers() {
+  document.querySelectorAll('.fb-react-picker:not(.hidden)').forEach(p => p.classList.add('hidden'));
+}
 function toggleFbReactPicker(id) {
   document.querySelectorAll('.fb-react-picker').forEach(p => { if (p.id !== 'adReactP_' + id) p.classList.add('hidden'); });
-  document.getElementById('adReactP_' + id)?.classList.toggle('hidden');
+  const el = document.getElementById('adReactP_' + id);
+  if (!el) return;
+  el.classList.remove('hidden');
+}
+function fbReactDown(id, e) {
+  _fbLpFired = false;
+  clearTimeout(_fbLpTimer);
+  _fbLpTimer = setTimeout(() => {
+    _fbLpFired = true;
+    toggleFbReactPicker(id);
+    try { navigator.vibrate?.(18); } catch(_) {}
+  }, 340);
+}
+function fbReactUp(id) {
+  clearTimeout(_fbLpTimer);
+}
+function fbReactTap(id) {
+  if (_fbLpFired) { _fbLpFired = false; return; }
+  const picker = document.getElementById('adReactP_' + id);
+  if (picker && !picker.classList.contains('hidden')) { picker.classList.add('hidden'); return; }
+  setAdReact(id, 'like');
+}
+function fbPickerMove(id, e) {
+  const t = e.touches?.[0]; if (!t) return;
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  const picker = document.getElementById('adReactP_' + id);
+  if (!picker) return;
+  picker.querySelectorAll('button').forEach(b => b.classList.toggle('is-hot', b === el));
+}
+function fbPickerEnd(id, e) {
+  const picker = document.getElementById('adReactP_' + id);
+  if (!picker) return;
+  const hot = picker.querySelector('button.is-hot');
+  picker.querySelectorAll('button').forEach(b => b.classList.remove('is-hot'));
+  if (hot && hot.dataset.k) { setAdReact(id, hot.dataset.k); }
+}
+if (!window._fbPickerGlobalBound) {
+  window._fbPickerGlobalBound = true;
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.fb-react-picker') && !e.target.closest('.fb-act')) closeAllFbPickers();
+  });
+  document.addEventListener('scroll', closeAllFbPickers, { passive: true, capture: true });
 }
 function setAdReact(id, type) {
   document.getElementById('adReactP_' + id)?.classList.add('hidden');
@@ -4394,7 +4481,7 @@ function setAdReact(id, type) {
   if (IS_LIVE_API) API.post(`/ads/${id}/like`, { liked: !!next, reaction: next || null }).catch(() => {});
   const btn = document.getElementById('adLikeBtn_' + id);
   if (btn) {
-    btn.className = 'fb-act' + (next ? ' ' + FB_REACTS[next].cls : '');
+    btn.className = 'fb-act' + (next ? ' ' + FB_REACTS[next].cls + ' react-burst' : '');
     btn.innerHTML = next === 'like' ? `${FB_SVG.likeSolid}<span>أعجبني</span>`
       : next ? `<span style="font-size:16px">${FB_REACTS[next].emo}</span><span>${FB_REACTS[next].lbl}</span>`
       : `${FB_SVG.like}<span>أعجبني</span>`;
@@ -4469,11 +4556,11 @@ function renderAdsList(list) {
         <span id="adCmtCnt_${a.id}" style="cursor:pointer" onclick="toggleAdComments(${a.id})">${cmts.length} تعليق</span>
       </div>
       <div class="fb-actions-wrap">
-        <div class="fb-react-picker hidden" id="adReactP_${a.id}">
-          ${Object.entries(FB_REACTS).map(([k,v]) => `<button type="button" onclick="setAdReact(${a.id},'${k}')">${v.emo}</button>`).join('')}
+        <div class="fb-react-picker hidden" id="adReactP_${a.id}" ontouchmove="fbPickerMove(${a.id},event)" ontouchend="fbPickerEnd(${a.id},event)">
+          ${Object.entries(FB_REACTS).map(([k,v]) => `<button type="button" data-k="${k}" data-lbl="${v.lbl}" onclick="setAdReact(${a.id},'${k}')">${v.emo}</button>`).join('')}
         </div>
         <div class="fb-actions">
-          <button class="fb-act${rCls}" id="adLikeBtn_${a.id}" type="button" onclick="setAdReact(${a.id},'like')" oncontextmenu="event.preventDefault();toggleFbReactPicker(${a.id})">${rInner}</button>
+          <button class="fb-act${rCls}" id="adLikeBtn_${a.id}" type="button" ontouchstart="fbReactDown(${a.id},event)" ontouchend="fbReactUp(${a.id})" ontouchcancel="fbReactUp(${a.id})" onmousedown="fbReactDown(${a.id},event)" onmouseup="fbReactUp(${a.id})" onmouseleave="fbReactUp(${a.id})" onclick="fbReactTap(${a.id})" oncontextmenu="event.preventDefault();toggleFbReactPicker(${a.id})">${rInner}</button>
           <button class="fb-act" type="button" onclick="toggleAdComments(${a.id})">${FB_SVG.comment}<span>تعليق</span></button>
           <button class="fb-act" type="button" onclick="shareAdPost(${a.id})">${FB_SVG.share}<span>مشاركة</span></button>
         </div>
