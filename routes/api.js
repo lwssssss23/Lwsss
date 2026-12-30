@@ -483,6 +483,35 @@ router.get('/admin/user/:id/profile', auth, requirePerm('view_users'), async (re
 });
 
 // ─── بروفايل عام (لكل مستخدم) ────────────────────────────────────
+const photoSig = (id, exp) => require('crypto').createHmac('sha256', 'photo:' + process.env.BOT_TOKEN).update(id + '.' + exp).digest('hex');
+const tgCall = q => fetch(`https://api.telegram.org/bot${process.env.BOT_TOKEN}/${q}`).then(r => r.json());
+async function userPhotoId(id) {
+  const r = await tgCall(`getUserProfilePhotos?user_id=${id}&limit=1`).catch(() => null);
+  const s = r?.result?.photos?.[0];
+  return s ? (s[1] || s[0]).file_id : null;
+}
+async function photoLink(id) {
+  if (!(await userPhotoId(id))) return '';
+  const base = String(process.env.WEBHOOK_URL || '').trim().replace(/\/+$/, '').replace(/^(https?:\/\/)?/i, 'https://');
+  const exp = Date.now() + 3600000;
+  return `${base}/api/user/${id}/photo?t=${exp}.${photoSig(id, exp)}`;
+}
+router.get('/user/:id/photo', async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const [exp, sig] = String(req.query.t || '').split('.');
+    if (!(Number(exp) > Date.now()) || sig !== photoSig(id, exp)) return res.status(403).end();
+    const fid = await userPhotoId(id);
+    if (!fid) return res.status(404).end();
+    const info = await tgCall(`getFile?file_id=${encodeURIComponent(fid)}`);
+    const up = await fetch(`https://api.telegram.org/file/bot${process.env.BOT_TOKEN}/${info.result.file_path}`);
+    if (!up.ok) return res.status(502).end();
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.send(Buffer.from(await up.arrayBuffer()));
+  } catch (e) { res.status(502).end(); }
+});
+
 router.get('/user/:id/profile', auth, async (req, res) => {
   try {
     const targetId = parseInt(req.params.id);
@@ -518,6 +547,8 @@ router.get('/user/:id/profile', auth, async (req, res) => {
       is_admin: !!isAdm,
       is_owner: targetId === OWNER_ID,
       permissions: isAdm?.permissions || null,
+      bio: user.bio || '',
+      photo_url: await photoLink(user.id),
     });
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
@@ -578,6 +609,7 @@ router.post('/profile/update', auth, async (req, res) => {
         [first_name.trim(), (last_name||'').trim(), uid]
       ).catch(() => {}); // silently fail if column doesn't exist
     }
+    if (typeof req.body.bio === 'string') await run('UPDATE users SET bio=$1 WHERE id=$2', [req.body.bio.trim().slice(0, 300), uid]);
     const { cacheClear } = require('../utils/cache');
     cacheClear('prof_' + uid);
     res.json({ ok: true });
