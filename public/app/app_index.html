@@ -8672,9 +8672,10 @@ function delStudyChallenge(id) {
 
   let _ld = null;
   function ldIsHuman(pi) {
-    if (_ld.mode === 'ai') return pi === 0;
+    if (_ld.mode === 'online') return true;
+    if (_ld.mode === 'p4') return true;
     if (_ld.mode === 'p2') return pi === 0 || pi === 2;
-    return true;
+    return pi === 0;
   }
   function ldActivePlayers() {
     return (_ld.mode === 'p2' || (_ld.mode === 'online' && _ldRoomSize === 2)) ? [0, 2] : [0, 1, 2, 3];
@@ -8914,8 +8915,11 @@ function delStudyChallenge(id) {
       over: _ld.over, msg: _ld.msg, ts
     };
     try { _ldBc?.postMessage(payload); } catch (_) {}
-    if (typeof IS_LIVE_API !== 'undefined' && IS_LIVE_API && typeof API !== 'undefined') {
-      API.post(`/ludo/room/${_ldRoomCode}/move`, payload).catch(() => {});
+    if (typeof IS_LIVE_API !== 'undefined' && IS_LIVE_API) {
+      fetch(`/api/ludo/room/${_ldRoomCode}/move`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(r => { if (_ld) { _ld._netOk = r.ok; } }).catch(() => { if (_ld) _ld._netOk = false; });
     }
   }
   function ldApplyRemote(d) {
@@ -8940,9 +8944,12 @@ function delStudyChallenge(id) {
     if (typeof IS_LIVE_API !== 'undefined' && IS_LIVE_API && typeof API !== 'undefined') {
       _ldPoll = setInterval(() => {
         if (!_ldRoomCode || !_ld || _ld.mode !== 'online') { clearInterval(_ldPoll); return; }
-        API.get(`/ludo/room/${_ldRoomCode}`).then(d => {
-          if (d && d.pos && d.ts && d.ts !== _ld._lastTs) ldApplyRemote(d);
-        }).catch(() => {});
+        fetch(`/api/ludo/room/${_ldRoomCode}`)
+          .then(r => r.json())
+          .then(d => {
+            if (_ld) _ld._netOk = true;
+            if (d && d.pos && d.ts && d.ts !== _ld._lastTs) ldApplyRemote(d);
+          }).catch(() => { if (_ld) _ld._netOk = false; });
       }, 1500);
     }
   }
@@ -8969,7 +8976,8 @@ function delStudyChallenge(id) {
     ldAttachRoom(code);
     if (typeof IS_LIVE_API !== 'undefined' && IS_LIVE_API && typeof API !== 'undefined') {
       try {
-        const d = await API.get(`/ludo/room/${code}`);
+        const r = await fetch(`/api/ludo/room/${code}`);
+        const d = r.ok ? await r.json() : null;
         if (d && d.pos) {
           ldApplyRemote(d);
           if (typeof toast === 'function') toast(`انضممت للغرفة ${code} ✅`, 'ok');
@@ -9042,7 +9050,7 @@ function delStudyChallenge(id) {
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
             <div style="display:flex;align-items:center;gap:6px">
               <span style="font-size:11px;color:#38bdf8;font-weight:800">${_ldRoomSize===2?'⚔️ 1v1':'👥 4P'}</span>
-              <span class="ld-room-code" style="font-size:15px;padding:2px 10px;margin:0">${_ldRoomCode}</span>
+              <span class="ld-room-code" style="font-size:15px;padding:2px 10px;margin:0">${_ldRoomCode}</span><span style="font-size:10px;color:${_ld._netOk===false?'#f87171':'#4ade80'}">${_ld._netOk===false?'🔴':'🟢'}</span>
             </div>
             <div style="display:flex;gap:4px">
               <button type="button" class="em-btn em-btn-sm em-btn-p" onclick="window.ldCopyRoomCode()">📋 نسخ</button>
@@ -9291,7 +9299,7 @@ function delStudyChallenge(id) {
       ldPlaySound('hop');
       left--;
       drawLudo();
-      setTimeout(hop, 230);
+      setTimeout(hop, 165);
     };
     hop();
   }
@@ -9325,7 +9333,7 @@ function delStudyChallenge(id) {
                   : d === 6
                     ? `🔥 ${LD_PLAYERS[pi].emoji} رمى 6! رمية إضافية`
                     : `${LD_PLAYERS[pi].emoji} أنهى دوره`;
-              if (_ld.over) { _ld.busy = false; drawLudo(); return; }
+              if (_ld.over) { _ld.busy = false; ldBroadcastState(); drawLudo(); return; }
               if (!bonus) { _ld.turn = ldNextTurn(_ld.turn); _ld.sixStreak = 0; }
               drawLudo();
               setTimeout(ldBotTurn, 950);
@@ -9348,14 +9356,16 @@ function delStudyChallenge(id) {
     ldRollDiceAnim(d => {
       if (!_ld || _ld.over) return;
       _ld.busy = false; _ld.rolled = true;
+      if (_ld.mode === 'online') ldBroadcastState();
       if (d === 6) {
         _ld.sixStreak++;
         if (_ld.sixStreak >= 3) {
           _ld.msg = '⚠️ ثلاث ستات متتالية! يضيع الدور';
           _ld.sixStreak = 0; _ld.rolled = false;
           _ld.turn = ldNextTurn(_ld.turn);
+          ldBroadcastState();
           drawLudo();
-          if (!ldIsHuman(_ld.turn)) setTimeout(ldBotTurn, 950);
+          if (_ld.mode !== 'online' && !ldIsHuman(_ld.turn)) setTimeout(ldBotTurn, 950);
           return;
         }
       } else _ld.sixStreak = 0;
