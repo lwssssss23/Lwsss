@@ -5819,7 +5819,7 @@ function delStudyChallenge(id) {
     { id: 'sch',   cat: 'logic',  cls: 'vm-g11', ico: '⚡', title: 'جدول شولت للتركيز', sub: 'رتّب الأرقام بأسرع وقت لتقوية الانتباه', unit: 's' },
     { id: 'cmp',   cat: 'logic',  cls: 'vm-g5',  ico: '🐒', title: 'أين اختفى الرقم؟', sub: 'اختبار الشمبانزي الشهير للذاكرة', unit: 'رقم' },
     { id: 'odd',   cat: 'logic',  cls: 'vm-g6',  ico: '👁️', title: 'اكتشف المختلف', sub: 'دقة ملاحظة بصرية وسرعة تمييز', unit: 'نقطة' },
-    { id: 'mem',   cat: 'memory', cls: 'vm-g2',  ico: '🃏', title: 'الذاكرة البصرية 3D', sub: 'طابق أزواج البطاقات بأقل حركات', unit: '★' },
+    { id: 'mem',   cat: 'memory', cls: 'vm-g2',  ico: '🃏', title: 'الذاكرة البصرية 3D', sub: 'مستويات لا نهائية حتى 48 كرت + مؤقت', unit: 'م' },
     { id: 'sim',   cat: 'memory', cls: 'vm-g3',  ico: '💡', title: 'تسلسل الأضواء', sub: 'احفظ وميض الألوان وأعد ترتيبه', unit: 'م' },
     { id: 'pat',   cat: 'memory', cls: 'vm-g4',  ico: '🟦', title: 'مصفوفة الأنماط', sub: 'تذكر مواقع المربعات المضيئة', unit: 'م' },
     { id: 'seq',   cat: 'memory', cls: 'vm-g7',  ico: '🧩', title: 'احفظ الترتيب', sub: 'تذكر تسلسل الرموز وأعد بناءه', unit: 'م' },
@@ -6024,28 +6024,162 @@ function delStudyChallenge(id) {
     drawTTT();
   };
 
-  /* 2. Memory Match 3D */
-  const MEM_ICONS = ['📚', '🧪', '💻', '📐', '🎓', '⚡', '🌍', '🏆'];
-  let _mem = null;
-  function playMemory() {
-    _mem = { deck: [...MEM_ICONS, ...MEM_ICONS].sort(() => Math.random() - 0.5).map((ic, i) => ({ i, ic, open: false, done: false })), pick: [], moves: 0, lock: false };
-    drawMem();
-  }
-  function drawMem() {
-    setHeader('الذاكرة البصرية 3D 🃏', true);
-    if (_mem.deck.every(c => c.done)) {
-      const stars = _mem.moves <= 12 ? 3 : _mem.moves <= 18 ? 2 : 1; best('mem', stars);
-      return render(`<div class="em-card em-hero" style="text-align:center;padding:24px"><div style="font-size:44px">${'⭐'.repeat(stars)}</div><h2>أحسنت!</h2><p>أنهيتها في <b>${_mem.moves}</b> حركة</p><button class="em-btn em-btn-p" onclick="window.arcOpen('mem')">↻ إعادة</button> <button class="em-btn" onclick="PAGES.arcade()">الألعاب</button></div>`);
+  /* 2. Memory Match 3D — Multi-Level Progressive (Infinite Levels) */
+  const MEM_ICONS = [
+    '📚','🧪','💻','📐','🎓','⚡','🌍','🏆',
+    '🚀','🎯','🧠','🔥','💎','🎨','🎵','⚽',
+    '🦁','🐼','🦋','🌟','🍕','🍔','☕','🎮',
+    '🧩','🔬','🛰️','🏆','🎸','📷','🧭','⏰',
+    '🌸','🍀','🐬','🦊','🦉','🐙','🍉','🍓',
+    '♟️','🎲','👑','🪄','🔑','🛡️','⚓','🌈'
+  ];
+  // Deduplicate keeping exact order
+  const MEM_POOL = [...new Set(MEM_ICONS)];
+  let _mem = null, _memTimer = null;
+
+  function memLevelCfg(lvl) {
+    let cols = 4, rows = 4, peek = 1400, timeLimit = 0, maxMoves = 0, flipBack = 500;
+    if (lvl <= 1)       { cols = 3; rows = 2; peek = 1300; flipBack = 580; }
+    else if (lvl <= 3)  { cols = 4; rows = 3; peek = 1400; flipBack = 540; }
+    else if (lvl <= 5)  { cols = 4; rows = 4; peek = 1500; flipBack = 500; }
+    else if (lvl <= 8)  { cols = 5; rows = 4; peek = 1600; timeLimit = 95 - (lvl-6)*8; flipBack = 470; }
+    else if (lvl <= 12) { cols = 4; rows = 6; peek = 1500; timeLimit = 115 - (lvl-9)*7; flipBack = 440; }
+    else if (lvl <= 16) { cols = 5; rows = 6; peek = 1400; timeLimit = 140 - (lvl-13)*8; maxMoves = 48 - (lvl-13)*2; flipBack = 420; }
+    else if (lvl <= 21) { cols = 6; rows = 6; peek = 1250; timeLimit = 165 - (lvl-17)*7; maxMoves = 56 - (lvl-17)*2; flipBack = 390; }
+    else if (lvl <= 26) { cols = 6; rows = 7; peek = 1100; timeLimit = 185 - (lvl-22)*6; maxMoves = 66 - (lvl-22)*2; flipBack = 370; }
+    else {
+      cols = 6; rows = 8;
+      const extra = lvl - 27;
+      peek = Math.max(550, 1000 - extra * 40);
+      timeLimit = Math.max(95, 200 - extra * 5);
+      maxMoves = Math.max(48, 72 - extra);
+      flipBack = Math.max(260, 360 - extra * 10);
     }
-    render(`<div class="em-card"><div class="em-row" style="margin-bottom:10px"><span class="em-badge em-b-info num">الحركات: ${_mem.moves}</span><button class="em-btn em-btn-sm" onclick="window.arcOpen('mem')">↻ إعادة</button></div><div class="mem-grid">${_mem.deck.map(c => `<button type="button" class="mem-card ${c.done?'done':c.open?'open':''}" onclick="window.memFlip(${c.i})">${c.open||c.done?c.ic:'❓'}</button>`).join('')}</div></div><button class="em-btn" style="width:100%;margin-top:10px" onclick="PAGES.arcade()">← الألعاب</button>`);
+    const pairs = (cols * rows) / 2;
+    return { lvl, cols, rows, pairs, total: cols * rows, peek, timeLimit, maxMoves, flipBack };
   }
+
+  function playMemory(targetLvl) {
+    clearInterval(_memTimer);
+    const maxUnlocked = Math.max(1, Number(lsGet('em_mem_maxlvl', 1)) || 1);
+    const lvl = Math.max(1, Number(targetLvl) || maxUnlocked);
+    const cfg = memLevelCfg(lvl);
+    const chosen = MEM_POOL.slice().sort(() => Math.random() - 0.5).slice(0, cfg.pairs);
+    const deck = [...chosen, ...chosen]
+      .sort(() => Math.random() - 0.5)
+      .map((ic, i) => ({ i, ic, open: true, done: false }));
+    _mem = { ...cfg, deck, pick: [], moves: 0, lock: true, peekPhase: true, left: cfg.timeLimit, failed: '', maxUnlocked };
+    drawMem();
+    setT(() => {
+      if (!_mem || _mem.lvl !== lvl) return;
+      _mem.deck.forEach(c => { c.open = false; });
+      _mem.peekPhase = false;
+      _mem.lock = false;
+      drawMem();
+      if (_mem.timeLimit > 0) {
+        clearInterval(_memTimer);
+        _memTimer = setInterval(() => {
+          if (!_mem || _mem.deck.every(c => c.done) || _mem.failed) { clearInterval(_memTimer); return; }
+          _mem.left -= 1;
+          const tEl = document.getElementById('memTimeBadge');
+          if (tEl) tEl.textContent = `⏱ ${_mem.left}s`;
+          if (_mem.left <= 0) {
+            clearInterval(_memTimer);
+            _mem.failed = 'انتهى الوقت!';
+            _mem.lock = true;
+            window._arcRecPlay?.('mem', false, _mem.lvl);
+            drawMem();
+          }
+        }, 1000);
+      }
+    }, cfg.peek);
+  }
+
+  function drawMem() {
+    setHeader(`الذاكرة البصرية 3D · مستوى ${_mem.lvl} 🃏`, true);
+    const doneCount = _mem.deck.filter(c => c.done).length / 2;
+    if (_mem.deck.every(c => c.done)) {
+      clearInterval(_memTimer);
+      const stars = _mem.moves <= Math.ceil(_mem.pairs * 1.45) ? 3 : _mem.moves <= Math.ceil(_mem.pairs * 2.1) ? 2 : 1;
+      const nextLvl = _mem.lvl + 1;
+      const newMax = Math.max(Number(lsGet('em_mem_maxlvl', 1)) || 1, nextLvl);
+      lsSet('em_mem_maxlvl', newMax);
+      best('mem', Math.max(best('mem') || 0, _mem.lvl));
+      window._arcRecPlay?.('mem', true, _mem.lvl);
+      return render(`
+        <div class="em-card em-hero" style="text-align:center;padding:24px">
+          <div style="font-size:44px">${'⭐'.repeat(stars)}</div>
+          <h2>اجتزت المستوى ${_mem.lvl}!</h2>
+          <p style="margin:6px 0">${_mem.total} كرت · أنهيتها في <b>${_mem.moves}</b> حركة</p>
+          <p style="font-size:12px;color:var(--t2)">المستوى التالي: <b>${nextLvl}</b> (${memLevelCfg(nextLvl).total} كرت)</p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+            <button type="button" class="em-btn em-btn-p" onclick="window.memStart(${nextLvl})">⏭️ المستوى ${nextLvl}</button>
+            <button type="button" class="em-btn" onclick="window.memStart(${_mem.lvl})">↻ إعادة</button>
+            <button type="button" class="em-btn" onclick="PAGES.arcade()">الألعاب</button>
+          </div>
+        </div>`);
+    }
+    if (_mem.failed) {
+      clearInterval(_memTimer);
+      return render(`
+        <div class="em-card em-hero" style="text-align:center;padding:24px">
+          <div style="font-size:44px">⏰</div>
+          <h2>${esc(_mem.failed)}</h2>
+          <p>وصلت إلى ${doneCount} / ${_mem.pairs} زوج في المستوى <b>${_mem.lvl}</b></p>
+          <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+            <button type="button" class="em-btn em-btn-p" onclick="window.memStart(${_mem.lvl})">↻ حاول مجدداً</button>
+            <button type="button" class="em-btn" onclick="PAGES.arcade()">الألعاب</button>
+          </div>
+        </div>`);
+    }
+    const maxU = Math.max(_mem.maxUnlocked || 1, Number(lsGet('em_mem_maxlvl', 1)) || 1);
+    const fontSz = _mem.cols >= 6 ? '18px' : _mem.cols === 5 ? '21px' : '25px';
+    const gapSz = _mem.cols >= 6 ? '5px' : '7px';
+    render(`
+      <div class="em-card">
+        <div class="em-row" style="justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px">
+          <div style="display:flex;align-items:center;gap:4px">
+            <button type="button" class="em-btn em-btn-sm" onclick="window.memStart(${_mem.lvl-1})" ${_mem.lvl<=1?'disabled':''}>▶</button>
+            <span class="em-badge em-b-ok num">م${_mem.lvl} · ${_mem.total} كرت</span>
+            <button type="button" class="em-btn em-btn-sm" onclick="window.memStart(${_mem.lvl+1})" ${_mem.lvl>=maxU?'disabled':''}>◀</button>
+          </div>
+          <button type="button" class="em-btn em-btn-sm" onclick="window.memStart(${_mem.lvl})">↻</button>
+        </div>
+        <div class="em-row" style="justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+          <span class="em-badge em-b-info num">الحركات: ${_mem.moves}${_mem.maxMoves?'/'+_mem.maxMoves:''}</span>
+          <span class="em-badge em-b-info num">الأزواج: ${doneCount}/${_mem.pairs}</span>
+          ${_mem.timeLimit>0?`<span class="em-badge em-b-warn num" id="memTimeBadge">⏱ ${_mem.left}s</span>`:''}
+        </div>
+        ${_mem.peekPhase?`<div style="text-align:center;font-size:12px;font-weight:800;color:#f59e0b;margin-bottom:6px">👀 احفظ مواقع الكروت بسرعة!</div>`:''}
+        <div class="mem-grid" style="grid-template-columns:repeat(${_mem.cols},1fr);gap:${gapSz}">
+          ${_mem.deck.map(c => `<button type="button" class="mem-card ${c.done?'done':c.open?'open':''}" style="font-size:${fontSz};aspect-ratio:1;padding:0;min-height:0" onclick="window.memFlip(${c.i})">${c.open||c.done?c.ic:'❓'}</button>`).join('')}
+        </div>
+      </div>
+      <button type="button" class="em-btn" style="width:100%;margin-top:10px" onclick="clearInterval(_memTimer);PAGES.arcade()">← الألعاب</button>`);
+  }
+
+  window.memStart = lvl => playMemory(lvl);
   window.memFlip = idx => {
-    if (_mem.lock) return; const c = _mem.deck[idx]; if (!c || c.open || c.done) return;
+    if (!_mem || _mem.lock || _mem.peekPhase || _mem.failed) return;
+    const c = _mem.deck[idx]; if (!c || c.open || c.done) return;
     c.open = true; _mem.pick.push(c);
     if (_mem.pick.length === 2) {
       _mem.moves += 1; _mem.lock = true; const [a, b] = _mem.pick;
-      if (a.ic === b.ic) { a.done = b.done = true; _mem.pick = []; _mem.lock = false; drawMem(); }
-      else { drawMem(); setT(() => { a.open = b.open = false; _mem.pick = []; _mem.lock = false; drawMem(); }, 520); }
+      if (a.ic === b.ic) {
+        a.done = b.done = true; _mem.pick = []; _mem.lock = false; drawMem();
+      } else {
+        drawMem();
+        setT(() => {
+          if (!_mem) return;
+          a.open = b.open = false; _mem.pick = []; _mem.lock = false;
+          if (_mem.maxMoves && _mem.moves >= _mem.maxMoves && !_mem.deck.every(x => x.done)) {
+            _mem.failed = 'نفدت الحركات!';
+            _mem.lock = true;
+            window._arcRecPlay?.('mem', false, _mem.lvl);
+          }
+          drawMem();
+        }, _mem.flipBack);
+      }
     } else drawMem();
   };
 
