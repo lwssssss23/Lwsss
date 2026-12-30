@@ -2466,6 +2466,75 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   animation: aiPulse 1s ease-in-out infinite;
 }
 
+
+/* ══════════════════════════════════════════════════════════
+   V26 ULTRA POLISH: CHESS PREMIUM BEVEL + LUDO ZERO-GLITCH HOP
+   ══════════════════════════════════════════════════════════ */
+/* Chess Premium Frame & Active Player Glow */
+.ch-shell {
+  background: linear-gradient(180deg, #2b2926 0%, #1d1c19 100%) !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.07) !important;
+}
+.ch-board-wrap .bd-grid {
+  border: 3.5px solid #181714 !important;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 16px 36px rgba(0,0,0,.62) !important;
+}
+.ch-shell .bd-sq.l { background-image: linear-gradient(145deg, rgba(255,255,255,.16), rgba(0,0,0,.03)) !important; }
+.ch-shell .bd-sq.d { background-image: linear-gradient(145deg, rgba(255,255,255,.07), rgba(0,0,0,.16)) !important; }
+.ch-shell .ch-svg-pc {
+  filter: drop-shadow(0 3px 2.2px rgba(0,0,0,.46)) drop-shadow(0 0.5px 0 rgba(255,255,255,.22)) !important;
+}
+.ch-clock.active {
+  box-shadow: 0 0 0 2px #81b64c, 0 4px 12px rgba(129,182,76,.4) !important;
+}
+.ch-player-bar {
+  border-radius: 10px;
+  padding: 6px 8px !important;
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.05);
+}
+
+/* Ludo Ultra Zero-Glitch Hop Arc & Clean Multi-Token Stack */
+.ld-tok.hopping {
+  z-index: 15 !important;
+  animation: ldTokHopArc .19s cubic-bezier(.22,1,.36,1) both !important;
+}
+@keyframes ldTokHopArc {
+  0%   { transform: translateY(0) scale(1); }
+  45%  { transform: translateY(-9px) scale(1.22, .92); }
+  80%  { transform: translateY(1px) scale(.94, 1.08); }
+  100% { transform: translateY(0) scale(1); }
+}
+.ld-tok.cap-hit {
+  z-index: 18 !important;
+  animation: ldCapBurst .36s ease-out !important;
+}
+@keyframes ldCapBurst {
+  0%   { transform: scale(1.45); filter: drop-shadow(0 0 12px #ef4444); }
+  60%  { transform: scale(.92); }
+  100% { transform: scale(1); }
+}
+.ld-stack {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  place-items: center;
+  width: 100%; height: 100%; padding: 0; gap: 0;
+}
+.ld-stack:has(> :only-child) {
+  display: flex !important;
+  align-items: center; justify-content: center;
+}
+.ld-stack .ld-tok {
+  width: 92% !important; height: 92% !important; min-width: 0 !important; min-height: 0 !important;
+}
+.ld-center {
+  box-shadow: inset 0 0 10px rgba(0,0,0,.35) !important;
+}
+.ld-yard-inner {
+  border: 2px solid rgba(15,23,42,.08) !important;
+}
+
 </style>
 </head>
 <body>
@@ -9053,6 +9122,7 @@ function delStudyChallenge(id) {
         _ld.rolling = false;
         _ld.diceLanded = true;
         if (box) { box.className = 'ld-dice-box landed'; box.innerHTML = ldDiceHtml(finalD); }
+        _ld.busy = false;
         ldPlaySound(finalD === 6 ? 'six' : 'dice');
         setTimeout(() => { if (_ld) _ld.diceLanded = false; onDone(finalD); }, 180);
       }
