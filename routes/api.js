@@ -935,6 +935,24 @@ async function pipeTelegramFile(req, res, asDownload) {
 router.get('/file/:id/view', (req, res) => pipeTelegramFile(req, res, false));
 router.get('/file/:id/download', (req, res) => pipeTelegramFile(req, res, true));
 
+router.get('/tg-media', async (req, res) => {
+  try {
+    const fileId = String(req.query.file_id || '').trim();
+    if (!fileId) return res.status(400).send('missing file_id');
+    const info = await fetch(`https://api.telegram.org/bot${process.env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`).then(r => r.json());
+    if (!info.ok || !info.result?.file_path) return res.status(502).send('file error');
+    const ext = info.result.file_path.split('.').pop().toLowerCase();
+    const type = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' }[ext];
+    if (!type) return res.status(403).send('media only');
+    const up = await fetch(`https://api.telegram.org/file/bot${process.env.BOT_TOKEN}/${info.result.file_path}`);
+    if (!up.ok) return res.status(502).send('file error');
+    res.setHeader('Content-Type', type);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(Buffer.from(await up.arrayBuffer()));
+  } catch (e) { res.status(500).send('server error'); }
+});
+
 module.exports = router;
 
 // ── Input length sanitizer (injected fix) ──

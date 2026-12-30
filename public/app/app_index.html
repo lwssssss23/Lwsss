@@ -1451,6 +1451,95 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 #cnt { scroll-behavior: smooth; -webkit-overflow-scrolling: touch; padding-bottom: 112px !important; }
 
 /* ══════════════════════════════════════════════════════════
+   FACEBOOK-STYLE ANNOUNCEMENTS & PUBLICATIONS FEED
+   ══════════════════════════════════════════════════════════ */
+.fb-post {
+  background: var(--surface); border: 1px solid var(--ln);
+  border-radius: 18px; overflow: hidden; margin-bottom: 14px;
+  box-shadow: 0 8px 22px rgba(0,0,0,.18);
+}
+.fb-post.pinned { border-color: rgba(245,158,11,.55); }
+.fb-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 13px 8px;
+}
+.fb-av {
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #fff; font-size: 16px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; border: 2px solid rgba(59,130,246,.35);
+}
+.fb-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fb-meta { flex: 1; min-width: 0; }
+.fb-author {
+  display: flex; align-items: center; gap: 3px;
+  font-size: 13.5px; font-weight: 800; color: var(--t1); line-height: 1.25;
+}
+.fb-time { font-size: 11px; color: var(--t2); margin-top: 2px; }
+.fb-content { padding: 2px 13px 10px; }
+.fb-title { font-size: 15px; font-weight: 800; color: var(--t1); margin-bottom: 4px; line-height: 1.35; }
+.fb-txt {
+  font-size: 13px; line-height: 1.6; color: var(--t1);
+  white-space: pre-line; word-break: break-word; opacity: .94;
+}
+.fb-link-btn {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 8px;
+  padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;
+  background: rgba(37,99,235,.14); color: #60a5fa; border: 1px solid rgba(59,130,246,.3);
+  cursor: pointer;
+}
+.fb-media { width: 100%; background: #0f172a; overflow: hidden; }
+.fb-media img {
+  width: 100%; max-height: 380px; object-fit: cover; display: block;
+  cursor: zoom-in;
+}
+.fb-media video { width: 100%; max-height: 340px; display: block; background: #000; }
+.fb-counts {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 13px 6px; font-size: 11.5px; color: var(--t2);
+  border-bottom: 1px solid var(--ln);
+}
+.fb-actions {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px 6px; gap: 2px;
+}
+.fb-act {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 9px 6px; border-radius: 10px; border: none; background: transparent;
+  color: var(--t2); font-size: 12.5px; font-weight: 700; cursor: pointer;
+  transition: background .12s ease, transform .12s ease, color .12s ease;
+}
+.fb-act:active { transform: scale(.95); background: var(--surface-2); }
+.fb-act.liked { color: #3b82f6; }
+.fb-comments {
+  border-top: 1px solid var(--ln); padding: 10px 12px;
+  background: rgba(0,0,0,.08);
+}
+.fb-cmt-item {
+  display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px;
+}
+.fb-cmt-bub {
+  flex: 1; background: var(--surface-2); border: 1px solid var(--ln);
+  border-radius: 14px; padding: 7px 11px; min-width: 0;
+}
+.fb-cmt-name {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: 11.5px; font-weight: 800; color: var(--t1);
+}
+.fb-cmt-txt { font-size: 12.5px; color: var(--t1); line-height: 1.45; margin-top: 2px; word-break: break-word; }
+.fb-cmt-time { font-size: 10px; color: var(--t2); margin-top: 3px; }
+.fb-cmt-form {
+  display: flex; align-items: center; gap: 7px; margin-top: 6px;
+}
+.fb-cmt-form .inp { margin-bottom: 0; padding: 8px 12px; border-radius: 999px; font-size: 12.5px; }
+.fb-cmt-send {
+  width: 36px; height: 36px; border-radius: 50%; border: none; flex-shrink: 0;
+  background: var(--brand); color: #fff; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* ══════════════════════════════════════════════════════════
    CLASSIC BOARD & STRATEGY GAMES: CHESS, DAMA, LUDO, CONNECT 4
    ══════════════════════════════════════════════════════════ */
 .vm-g13 { background: linear-gradient(145deg, #1c1917, #44403c 55%, #b45309); }
@@ -4026,21 +4115,168 @@ function openAddFileModal() {
 function fillBc(txt) { const el = document.getElementById('bcTxt'); if (el) { el.value = txt; syncBcPreview(txt); } }
 function syncBcPreview(txt) { const el = document.getElementById('bcPrev'); if (el) el.textContent = txt.trim() || 'ستظهر معاينة الرسالة هنا أثناء الكتابة...'; }
 
+function getAdLikesMap() { return STORE.getJSON('em_ad_likes_map', {}); }
+function getAdCommentsMap() { return STORE.getJSON('em_ad_cmts_map', {}); }
+function isAdLiked(id) {
+  const m = getAdLikesMap();
+  const me = getMyUid();
+  return !!(m[String(id)] && m[String(id)].includes(me));
+}
+function getAdLikeCount(a) {
+  const m = getAdLikesMap();
+  const local = Array.isArray(m[String(a.id)]) ? m[String(a.id)].length : 0;
+  return Math.max(Number(a.likes_count || a.likes || 0), local);
+}
+function getAdCommentsList(a) {
+  const m = getAdCommentsMap();
+  const local = Array.isArray(m[String(a.id)]) ? m[String(a.id)] : [];
+  if (Array.isArray(a.comments) && a.comments.length >= local.length) return a.comments;
+  return local;
+}
+function resolveAdMediaUrl(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (/^(https?:|data:|blob:|\/)/.test(s)) return s;
+  // Telegram file_id -> backend proxy route
+  return IS_LIVE_API ? `/api/tg-media?file_id=${encodeURIComponent(s)}` : '';
+}
 function renderAdMediaHtml(a) {
-  const v = a.video_url || '', img = a.image_url || '';
-  if (v && (/^(https?:|data:|blob:)/.test(v))) {
-    return `<video class="ad-media-vid" src="${esc(v)}" controls playsinline preload="metadata"></video>`;
+  const vRaw = a.video_url || '', imgRaw = a.image_url || '';
+  const vUrl = resolveAdMediaUrl(vRaw);
+  const imgUrl = resolveAdMediaUrl(imgRaw);
+  if (vUrl) {
+    return `<div class="fb-media"><video src="${esc(vUrl)}" controls playsinline preload="metadata" onerror="this.parentElement.innerHTML='<div class=ad-media-tg>🎬 الفيديو متاح بعد تفعيل مسار /api/tg-media في السيرفر</div>'"></video></div>`;
   }
-  if (img && (/^(https?:|data:|blob:)/.test(img))) {
-    return `<img class="ad-media" src="${esc(img)}" alt="${esc(a.title||'')}" loading="lazy" onclick='openImageLightbox(${JSON.stringify(img)},${JSON.stringify(a.title||"")})'>`;
+  if (imgUrl) {
+    return `<div class="fb-media"><img src="${esc(imgUrl)}" alt="${esc(a.title||'')}" loading="lazy" onclick='openImageLightbox(${JSON.stringify(imgUrl)},${JSON.stringify(a.title||"")})' onerror="this.parentElement.innerHTML='<div class=ad-media-tg>🖼️ الصورة متاحة بعد تفعيل مسار /api/tg-media في السيرفر</div>'"></div>`;
   }
-  if (v) return `<div class="ad-media-tg">🎬 مرفق فيديو عبر تلغرام (file_id)</div>`;
-  if (img) return `<div class="ad-media-tg">🖼️ مرفق صورة عبر تلغرام (file_id)</div>`;
+  if (vRaw) return `<div class="ad-media-tg" style="margin:0 12px 10px">🎬 مرفق فيديو</div>`;
+  if (imgRaw) return `<div class="ad-media-tg" style="margin:0 12px 10px">🖼️ مرفق صورة</div>`;
   return '';
+}
+function toggleAdLike(id) {
+  const m = getAdLikesMap();
+  const k = String(id), me = getMyUid();
+  m[k] = Array.isArray(m[k]) ? m[k] : [];
+  const idx = m[k].indexOf(me);
+  const nowLiked = idx === -1;
+  if (nowLiked) m[k].push(me); else m[k].splice(idx, 1);
+  STORE.setJSON('em_ad_likes_map', m);
+  if (IS_LIVE_API) API.post(`/ads/${id}/like`, { liked: nowLiked }).catch(() => {});
+  const a = (window._allAds || []).find(x => String(x.id) === k);
+  const btn = document.getElementById('adLikeBtn_' + id);
+  if (btn) { btn.classList.toggle('liked', nowLiked); btn.innerHTML = `${nowLiked?'💙':'👍'} أعجبني`; }
+  const cntEl = document.getElementById('adLikeCnt_' + id);
+  if (cntEl) cntEl.textContent = `👍 ${a ? getAdLikeCount(a) : m[k].length} إعجاب`;
+}
+function toggleAdComments(id) {
+  const box = document.getElementById('adCmtsBox_' + id);
+  if (!box) return;
+  box.classList.toggle('hidden');
+  if (!box.classList.contains('hidden')) {
+    const inp = document.getElementById('adCmtInp_' + id);
+    setTimeout(() => inp?.focus(), 80);
+  }
+}
+function addAdComment(id) {
+  const inp = document.getElementById('adCmtInp_' + id);
+  const text = inp?.value.trim();
+  if (!text) return toast('اكتب تعليقاً أولاً', 'err');
+  inp.value = '';
+  const cmt = {
+    id: Date.now(),
+    user_id: TG_USER?.id || PROFILE?.user?.id || 0,
+    first_name: TG_USER?.first_name || PROFILE?.user?.first_name || 'طالب',
+    photo_url: TG_USER?.photo_url || PROFILE?.user?.photo_url || '',
+    is_owner: IS_OWNER,
+    is_admin: IS_ADMIN,
+    text,
+    created_at: new Date().toISOString()
+  };
+  const m = getAdCommentsMap();
+  const k = String(id);
+  m[k] = Array.isArray(m[k]) ? m[k] : [];
+  m[k].unshift(cmt);
+  STORE.setJSON('em_ad_cmts_map', m);
+  if (IS_LIVE_API) API.post(`/ads/${id}/comment`, { text }).catch(() => {});
+  const listEl = document.getElementById('adCmtList_' + id);
+  if (listEl) {
+    listEl.querySelector('.fb-empty-cmt')?.remove();
+    listEl.insertAdjacentHTML('afterbegin', renderAdCommentItem(cmt));
+  }
+  const cntEl = document.getElementById('adCmtCnt_' + id);
+  if (cntEl) cntEl.textContent = `💬 ${m[k].length} تعليق`;
+  toast('تم نشر تعليقك ✅', 'ok');
+}
+function shareAdPost(id) {
+  const a = (window._allAds || []).find(x => String(x.id) === String(id));
+  if (!a) return;
+  const txt = `${a.title || ''}\n${a.body || ''}${a.link ? '\n' + a.link : ''}\n— EduMaster Pro`.trim();
+  if (navigator.share) {
+    navigator.share({ title: a.title || 'منشور EduMaster Pro', text: txt, url: a.link || undefined }).catch(() => copyText(txt));
+  } else {
+    copyText(txt);
+    toast('تم نسخ المنشور للمشاركة ✅', 'ok');
+  }
+}
+function renderAdCommentItem(c) {
+  const cuid = c.user_id || 0;
+  const ph = /^https:/.test(c.photo_url || '') ? c.photo_url : '';
+  const isVer = !!(c.is_owner || c.is_admin || (cuid && isUserVerified(cuid)));
+  const bdg = isVer ? renderVerifiedBadgeHtml({ vbadgeAnim:'shine', vbadgeTier:'blue' }, { forceBlue:true, forceShow:true, small:true }) : '';
+  const clickAttr = cuid ? `onclick="NAV.go('pubProfile',{userId:${Number(cuid)}},'ملف العضو')"` : '';
+  return `<div class="fb-cmt-item">
+    <div class="cmt-av" style="background:${avColor(cuid||1)};cursor:${cuid?'pointer':'default'}" ${clickAttr}>${ph?`<img src="${esc(ph)}" alt="">`:esc((c.first_name||'ط')[0])}</div>
+    <div class="fb-cmt-bub">
+      <div class="fb-cmt-name" style="cursor:${cuid?'pointer':'default'}" ${clickAttr}><span>${esc(c.first_name||'طالب')}</span>${bdg}</div>
+      <div class="fb-cmt-txt">${esc(c.text)}</div>
+      <div class="fb-cmt-time">${timeAgo(c.created_at)}</div>
+    </div>
+  </div>`;
 }
 function renderAdsList(list) {
   const el = document.getElementById('adsList'); if (!el) return;
-  el.innerHTML = list.map(a => `<article class="adcard${a.is_pinned?' pinned':''}"><div class="adcard-body">${renderAdMediaHtml(a)}<div class="adcard-head"><div class="adcard-title">${esc(a.title)}</div>${a.is_pinned?'<span class="tag tag-gold">مثبت</span>':''}</div><div class="adcard-txt">${esc(a.body||'')}</div><div class="adcard-foot"><span>${timeAgo(a.created_at)}</span>${a.link?`<button class="btn btn-primary btn-pill" type="button" onclick='openExternal(${JSON.stringify(a.link)})'>فتح</button>`:''}</div></div></article>`).join('') || emptyHtml('📢', 'لا إعلانات');
+  const vBadge = renderVerifiedBadgeHtml({ vbadgeAnim:'shine', vbadgeTier:'blue' }, { forceBlue:true, forceShow:true, small:true });
+  el.innerHTML = list.map(a => {
+    const liked = isAdLiked(a.id);
+    const likeCnt = getAdLikeCount(a);
+    const cmts = getAdCommentsList(a);
+    const pubName = a.author_name || 'EduMaster Pro';
+    const pubPhoto = /^https:/.test(a.author_photo || '') ? a.author_photo : '';
+    return `<article class="fb-post${a.is_pinned?' pinned':''}">
+      <div class="fb-head">
+        <div class="fb-av">${pubPhoto?`<img src="${esc(pubPhoto)}" alt="">`:'🎓'}</div>
+        <div class="fb-meta">
+          <div class="fb-author"><span>${esc(pubName)}</span>${vBadge}</div>
+          <div class="fb-time">${timeAgo(a.created_at)}${a.is_pinned?' · 📌 مثبّت':''}</div>
+        </div>
+      </div>
+      <div class="fb-content">
+        ${a.title?`<div class="fb-title">${esc(a.title)}</div>`:''}
+        ${a.body?`<div class="fb-txt">${esc(a.body)}</div>`:''}
+        ${a.link?`<button class="fb-link-btn" type="button" onclick='openExternal(${JSON.stringify(a.link)})'>🔗 فتح الرابط</button>`:''}
+      </div>
+      ${renderAdMediaHtml(a)}
+      <div class="fb-counts num">
+        <span id="adLikeCnt_${a.id}">👍 ${likeCnt} إعجاب</span>
+        <span id="adCmtCnt_${a.id}" style="cursor:pointer" onclick="toggleAdComments(${a.id})">💬 ${cmts.length} تعليق</span>
+      </div>
+      <div class="fb-actions">
+        <button class="fb-act${liked?' liked':''}" id="adLikeBtn_${a.id}" type="button" onclick="toggleAdLike(${a.id})">${liked?'💙':'👍'} أعجبني</button>
+        <button class="fb-act" type="button" onclick="toggleAdComments(${a.id})">💬 تعليق</button>
+        <button class="fb-act" type="button" onclick="shareAdPost(${a.id})">↗️ مشاركة</button>
+      </div>
+      <div class="fb-comments hidden" id="adCmtsBox_${a.id}">
+        <div id="adCmtList_${a.id}">
+          ${cmts.map(renderAdCommentItem).join('') || '<div class="fb-empty-cmt" style="font-size:11.5px;color:var(--t2);text-align:center;padding:4px 0">كن أول من يعلّق على هذا المنشور</div>'}
+        </div>
+        <div class="fb-cmt-form">
+          <input class="inp" id="adCmtInp_${a.id}" placeholder="اكتب تعليقاً..." onkeydown="if(event.key==='Enter')addAdComment(${a.id})">
+          <button class="fb-cmt-send" type="button" onclick="addAdComment(${a.id})">${icon('send','ico-sm')}</button>
+        </div>
+      </div>
+    </article>`;
+  }).join('') || emptyHtml('📢', 'لا إعلانات بعد');
 }
 function filterAds(spId, btn) { setActiveChip(btn); renderAdsList(spId ? (window._allAds||[]).filter(a => !a.specialty_id || String(a.specialty_id) === String(spId)) : (window._allAds||[])); }
 
