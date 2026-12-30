@@ -279,13 +279,13 @@ router.get('/admin/users', auth, requirePerm('view_users'), async (req, res) => 
   const isOwner = _isOwnerUid(uid);
   const q = req.query.q || '';
   const page = parseInt(req.query.page || '0');
-  const limit = 20;
+  const limit = Math.min(parseInt(req.query.limit || '500', 10) || 500, 2000);
   let rows;
   if (q) {
     rows = await all(
       `SELECT *, similarity(first_name, $3) as sim
        FROM users
-       WHERE first_name ILIKE $1 OR username ILIKE $1 OR id::text=$2 OR first_name % $3
+       WHERE first_name ILIKE $1 OR username ILIKE $1 OR id::text ILIKE $1 OR id::text=$2 OR first_name % $3
        ORDER BY sim DESC, joined_at DESC LIMIT $4 OFFSET $5`,
       [`%${q}%`, q, normalizeArabic(q), limit, page * limit]
     );
@@ -387,6 +387,15 @@ router.post('/ludo/room/:code/move', (req, res) => {
 router.get('/ludo/room/:code', (req, res) => {
   const code = String(req.params.code || '').toUpperCase();
   res.json(_ludoRooms.get(code) || {});
+});
+
+
+let _sysConfigState = { maintenance: false, maintenanceMsg: '', botWelcomeMsg: '' };
+router.get('/system/config', (req, res) => res.json(_sysConfigState));
+router.post('/admin/system/config', auth, (req, res) => {
+  if (!_isOwnerUid(parseInt(req.tgUser.id))) return res.status(403).json({ error: 'owner only' });
+  _sysConfigState = { ..._sysConfigState, ...(req.body || {}) };
+  res.json({ ok: true, config: _sysConfigState });
 });
 
 module.exports = router;
