@@ -1794,6 +1794,32 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 }
 .ch-swatch.on { border-color: #fff; transform: scale(1.1); }
 
+/* ── Flicker-Free Slide Piece & Video-Style Capture Ring ── */
+.ch-shell .bd-sq.cap::after {
+  content: ''; position: absolute; inset: 4%;
+  border-radius: 50%; border: 3.5px solid rgba(220, 38, 38, .82);
+  background: radial-gradient(circle, transparent 58%, rgba(220,38,38,.18) 100%);
+  pointer-events: none; z-index: 3;
+}
+.ch-slide-ghost {
+  position: absolute; z-index: 30; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  will-change: transform;
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+.ch-slide-ghost svg { width: 88%; height: 88%; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
+.ch-cap-fade {
+  position: absolute; z-index: 25; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  animation: chCapOut .26s ease-out forwards;
+}
+.ch-cap-fade svg { width: 88%; height: 88%; display: block; }
+@keyframes chCapOut {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(.45); opacity: 0; filter: blur(1px); }
+}
+
+
 /* Fix Promotion Picker Giant SVG Bug */
 .ch-shell .ch-promo {
   display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -7302,8 +7328,8 @@ function delStudyChallenge(id) {
     drawChess();
     chStartClock();
   };
-  window.chSetTheme = t => { _ch.theme = t; lsSet('em_ch_theme', t); drawChess(); };
-  window.chSetDiff = d => { _ch.diff = d; lsSet('em_ch_diff', d); drawChess(); };
+  window.chSetTheme = t => { _ch.theme = t; lsSet('em_ch_theme', t); document.getElementById('chShellLive')?.remove(); drawChess(); };
+  window.chSetDiff = d => { _ch.diff = d; lsSet('em_ch_diff', d); document.getElementById('chShellLive')?.remove(); drawChess(); };
   window.chSetTime = m => {
     _ch.timeMin = m; lsSet('em_ch_time', m);
     window.playChess();
@@ -7330,13 +7356,67 @@ function delStudyChallenge(id) {
     drawChess();
   };
 
+
+  let _chSlideInfo = null;
+  function chTriggerSlide(r1, c1, r2, c2, movedPiece, capturedPiece) {
+    _chSlideInfo = { r1, c1, r2, c2, movedPiece, capturedPiece };
+  }
+  function chRunSlideOverlay(boardEl) {
+    if (!_chSlideInfo || !boardEl) return;
+    const info = _chSlideInfo;
+    _chSlideInfo = null;
+    const { r1, c1, r2, c2, movedPiece, capturedPiece } = info;
+    const mapCoord = (r, c) => {
+      const rr = _ch.flip ? 7 - r : r;
+      const cc = _ch.flip ? 7 - c : c;
+      return [rr, cc];
+    };
+    const [sr, sc] = mapCoord(r1, c1);
+    const [dr, dc] = mapCoord(r2, c2);
+    const sqW = boardEl.clientWidth / 8;
+    const sqH = boardEl.clientHeight / 8;
+    if (!sqW || !sqH) return;
+    boardEl.style.position = 'relative';
+    if (capturedPiece) {
+      const fadeEl = document.createElement('div');
+      fadeEl.className = 'ch-cap-fade';
+      fadeEl.style.left = (dc * sqW) + 'px';
+      fadeEl.style.top = (dr * sqH) + 'px';
+      fadeEl.style.width = sqW + 'px';
+      fadeEl.style.height = sqH + 'px';
+      fadeEl.innerHTML = renderChessSvg(capturedPiece);
+      boardEl.appendChild(fadeEl);
+      setTimeout(() => fadeEl.remove(), 270);
+    }
+    const ghost = document.createElement('div');
+    ghost.className = 'ch-slide-ghost';
+    ghost.style.left = (sc * sqW) + 'px';
+    ghost.style.top = (sr * sqH) + 'px';
+    ghost.style.width = sqW + 'px';
+    ghost.style.height = sqH + 'px';
+    ghost.style.transform = 'translate(0px, 0px)';
+    ghost.innerHTML = renderChessSvg(movedPiece);
+    boardEl.appendChild(ghost);
+    // Hide destination static piece briefly during slide
+    const destIdx = dr * 8 + dc;
+    const destBtn = boardEl.children[destIdx];
+    const destSvg = destBtn?.querySelector('.ch-svg-pc');
+    if (destSvg) destSvg.style.opacity = '0';
+    requestAnimationFrame(() => {
+      ghost.style.transform = `translate(${(dc - sc) * sqW}px, ${(dr - sr) * sqH}px)`;
+    });
+    setTimeout(() => {
+      ghost.remove();
+      if (destSvg) destSvg.style.opacity = '1';
+    }, 235);
+  }
+
   function drawChess() {
     ensureChOpts();
-    setHeader('الشطرنج (Chess.com) ♟️', true);
     const mvMap = {}; _ch.moves.forEach(m => { mvMap[`${m[0]}_${m[1]}`] = m; });
     const chkSide = inCheck(_ch.b, _ch.turn) ? _ch.turn : null;
     const chkKing = chkSide ? findKing(_ch.b, chkSide) : null;
-    const rawEval = -evalChess(_ch.b) / 100; // positive = white winning
+    const rawEval = -evalChess(_ch.b) / 100;
     const clamped = Math.max(-10, Math.min(10, rawEval));
     const blackPct = Math.round(50 - clamped * 4.5);
     const evalTxt = _ch.over ? 'M' : (rawEval >= 0 ? `+${rawEval.toFixed(1)}` : rawEval.toFixed(1));
@@ -7365,20 +7445,64 @@ function delStudyChallenge(id) {
 
     const rowOrder = _ch.flip ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
     const colOrder = _ch.flip ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
-
     const pgnPairs = [];
     for (let i = 0; i < _ch.pgn.length; i += 2) {
       pgnPairs.push(`<span><b>${(i/2)+1}.</b>${_ch.pgn[i]}${_ch.pgn[i+1]?' '+_ch.pgn[i+1]:''}</span>`);
     }
+    const statusInner = _ch.over
+      ? `<span style="font-weight:900;color:#fde047">${_ch.over}</span>`
+      : (_ch.busy ? `<span class="ai-thinking" style="color:#9ca3af">🤖 يفكر EduBot...</span>` : `<span style="color:#9ca3af;font-weight:700">${_ch.turn==='w'?'دور الأبيض':'دور الأسود'}</span>`);
+    const promoInner = _ch.pendingPromo ? `<div class="ch-promo" style="margin:6px auto">${['Q','R','B','N'].map(pc => `<button type="button" onclick="window.chPromote('${pc}')">${renderChessSvg(_ch.turn==='w'?pc:pc.toLowerCase())}</button>`).join('')}</div>` : '';
+    const boardInner = rowOrder.map((r, ri) => colOrder.map((c, ci) => {
+      const p = _ch.b[r][c];
+      const isSel = _ch.sel && _ch.sel[0] === r && _ch.sel[1] === c;
+      const mv = mvMap[`${r}_${c}`];
+      const isCap = mv && (p || mv[2] === 'ep');
+      const isLast = _ch.last && ((_ch.last[0]===r&&_ch.last[1]===c)||(_ch.last[2]===r&&_ch.last[3]===c));
+      const isHint = _ch.hint && ((_ch.hint[0]===r&&_ch.hint[1]===c)||(_ch.hint[2]===r&&_ch.hint[3]===c));
+      const isAnim = _ch.last && _ch.last[2]===r && _ch.last[3]===c;
+      const isChk = chkKing && chkKing[0] === r && chkKing[1] === c;
+      const rankLbl = ci === 7 ? `<span class="bd-coord-r">${8-r}</span>` : '';
+      const fileLbl = ri === 7 ? `<span class="bd-coord-f">${CH_FILES[c]}</span>` : '';
+      const isCapFx = isAnim && _ch.lastCap;
+      return `<button type="button" class="bd-sq ${(r+c)%2?'d':'l'} ${isLast?'last':''} ${isHint?'hint':''} ${isCapFx?'cap-fx':''} ${isSel?'sel':''} ${isChk?'chk':''} ${mv?(isCap?'cap':'mv'):''}" onclick="window.chTap(${r},${c})">${rankLbl}${fileLbl}${renderChessSvg(p)}${isCapFx?`<span class="ch-burst"><span class="ch-burst-ring"></span><span class="ch-shard" style="--dx:-18px;--dy:-18px"></span><span class="ch-shard" style="--dx:18px;--dy:-16px"></span><span class="ch-shard" style="--dx:-20px;--dy:14px"></span><span class="ch-shard" style="--dx:18px;--dy:18px"></span></span>`:''}</button>`;
+    }).join('')).join('');
 
-    const statusHtml = `<div style="text-align:center;min-height:20px;line-height:20px;font-size:12px;margin:2px 0">${
-      _ch.over
-        ? `<span style="font-weight:900;color:#fde047">${_ch.over}</span>`
-        : (_ch.busy ? `<span class="ai-thinking" style="color:#9ca3af">🤖 يفكر EduBot...</span>` : `<span style="color:#9ca3af;font-weight:700">${_ch.turn==='w'?'دور الأبيض':'دور الأسود'}</span>`)
-    }</div>`;
+    const existing = document.getElementById('chShellLive');
+    if (existing) {
+      // IN-PLACE UPDATE: zero flicker, zero DOM rebuild!
+      const stEl = document.getElementById('chStatusHost');
+      if (stEl) stEl.innerHTML = statusInner;
+      const topEl = document.getElementById('chTopBarHost');
+      if (topEl) topEl.innerHTML = pRow(topIsBlack);
+      const botEl = document.getElementById('chBotBarHost');
+      if (botEl) botEl.innerHTML = pRow(!topIsBlack);
+      const prEl = document.getElementById('chPromoHost');
+      if (prEl) prEl.innerHTML = promoInner;
+      const eb = document.getElementById('chEvalBlack');
+      if (eb) eb.style.height = `${blackPct}%`;
+      const elbl = document.getElementById('chEvalLbl');
+      if (elbl) { elbl.textContent = evalTxt; elbl.style.cssText = blackPct > 50 ? 'top:4px;color:#fff' : 'bottom:4px;color:#111'; }
+      const bEl = document.getElementById('chBoardGrid');
+      if (bEl) {
+        bEl.className = `bd-grid ch-theme-${_ch.theme}`;
+        bEl.innerHTML = boardInner;
+        chRunSlideOverlay(bEl);
+      }
+      const pgnEl = document.getElementById('chPgnHost');
+      if (pgnEl) { pgnEl.innerHTML = pgnPairs.join(''); pgnEl.style.display = pgnPairs.length ? 'flex' : 'none'; pgnEl.scrollLeft = pgnEl.scrollWidth; }
+      const undoBtn = document.getElementById('chUndoBtn');
+      if (undoBtn) undoBtn.disabled = !_ch.hist.length;
+      const muteBtn = document.getElementById('chMuteBtn');
+      if (muteBtn) muteBtn.innerHTML = `<span>${lsGet('em_ch_mute',false)?'🔇':'🔊'}</span><span>${lsGet('em_ch_mute',false)?'صامت':'صوت'}</span>`;
+      const hintBtn = document.getElementById('chHintBtn');
+      if (hintBtn) hintBtn.disabled = !!_ch.over;
+      return;
+    }
 
+    setHeader('الشطرنج (Chess.com) ♟️', true);
     render(`
-      <div class="ch-shell">
+      <div class="ch-shell" id="chShellLive">
         <div class="ch-opt-row">
           <button type="button" class="ch-chip ${_ch.mode==='ai'?'on':''}" onclick="window.chMode('ai')">🤖 كمبيوتر</button>
           <button type="button" class="ch-chip ${_ch.mode==='pvp'?'on':''}" onclick="window.chMode('pvp')">👥 لاعبان</button>
@@ -7394,49 +7518,31 @@ function delStudyChallenge(id) {
           <span style="width:6px"></span>
           ${[['green','#739552'],['wood','#b58863'],['blue','#4b7399'],['slate','#475569']].map(([t,col]) => `<button type="button" class="ch-swatch ${_ch.theme===t?'on':''}" style="background:${col}" onclick="window.chSetTheme('${t}')" title="${t}"></button>`).join('')}
         </div>
-        ${statusHtml}
-        ${pRow(topIsBlack)}
-        ${_ch.pendingPromo ? `
-          <div class="ch-promo" style="margin:6px auto">
-            ${['Q','R','B','N'].map(pc => `<button type="button" onclick="window.chPromote('${pc}')">${renderChessSvg(_ch.turn==='w'?pc:pc.toLowerCase())}</button>`).join('')}
-          </div>` : ''}
+        <div id="chStatusHost" style="text-align:center;min-height:20px;line-height:20px;font-size:12px;margin:2px 0">${statusInner}</div>
+        <div id="chTopBarHost">${pRow(topIsBlack)}</div>
+        <div id="chPromoHost">${promoInner}</div>
         <div class="ch-board-wrap">
           <div class="ch-eval-bar" title="التقييم: ${evalTxt}">
-            <div class="ch-eval-black" style="height:${blackPct}%"></div>
+            <div class="ch-eval-black" id="chEvalBlack" style="height:${blackPct}%"></div>
             <div class="ch-eval-white"></div>
-            <span class="ch-eval-lbl" style="${blackPct>50?'top:4px;color:#fff':'bottom:4px;color:#111'}">${evalTxt}</span>
+            <span class="ch-eval-lbl" id="chEvalLbl" style="${blackPct>50?'top:4px;color:#fff':'bottom:4px;color:#111'}">${evalTxt}</span>
           </div>
-          <div class="bd-grid ch-theme-${_ch.theme}">
-            ${rowOrder.map((r, ri) => colOrder.map((c, ci) => {
-              const p = _ch.b[r][c];
-              const isSel = _ch.sel && _ch.sel[0] === r && _ch.sel[1] === c;
-              const mv = mvMap[`${r}_${c}`];
-              const isCap = mv && (p || mv[2] === 'ep');
-              const isLast = _ch.last && ((_ch.last[0]===r&&_ch.last[1]===c)||(_ch.last[2]===r&&_ch.last[3]===c));
-              const isHint = _ch.hint && ((_ch.hint[0]===r&&_ch.hint[1]===c)||(_ch.hint[2]===r&&_ch.hint[3]===c));
-              const isAnim = _ch.last && _ch.last[2]===r && _ch.last[3]===c;
-              const isChk = chkKing && chkKing[0] === r && chkKing[1] === c;
-              const rankLbl = ci === 7 ? `<span class="bd-coord-r">${8-r}</span>` : '';
-              const fileLbl = ri === 7 ? `<span class="bd-coord-f">${CH_FILES[c]}</span>` : '';
-              const isCapFx = isAnim && _ch.lastCap;
-              return `<button type="button" class="bd-sq ${(r+c)%2?'d':'l'} ${isLast?'last':''} ${isHint?'hint':''} ${isCapFx?'cap-fx':(isAnim?'anim':'')} ${isSel?'sel':''} ${isChk?'chk':''} ${mv?(isCap?'cap':'mv'):''}" onclick="window.chTap(${r},${c})">${rankLbl}${fileLbl}${renderChessSvg(p)}${isCapFx?`<span class="ch-burst"><span class="ch-burst-ring"></span><span class="ch-shard" style="--dx:-18px;--dy:-18px"></span><span class="ch-shard" style="--dx:18px;--dy:-16px"></span><span class="ch-shard" style="--dx:-20px;--dy:14px"></span><span class="ch-shard" style="--dx:18px;--dy:18px"></span><span class="ch-shard" style="--dx:0px;--dy:-22px"></span><span class="ch-shard" style="--dx:0px;--dy:22px"></span></span>`:''}</button>`;
-            }).join('')).join('')}
-          </div>
+          <div class="bd-grid ch-theme-${_ch.theme}" id="chBoardGrid">${boardInner}</div>
         </div>
-        ${pRow(!topIsBlack)}
-        ${pgnPairs.length ? `<div class="ch-pgn">${pgnPairs.join('')}</div>` : ''}
+        <div id="chBotBarHost">${pRow(!topIsBlack)}</div>
+        <div class="ch-pgn" id="chPgnHost" style="display:${pgnPairs.length?'flex':'none'}">${pgnPairs.join('')}</div>
         <div class="ch-toolbar">
           <button type="button" class="ch-tbtn primary" onclick="window.playChess()"><span>↻</span><span>جديدة</span></button>
-          <button type="button" class="ch-tbtn" onclick="window.chUndo()" ${_ch.hist.length?'':'disabled'}><span>↩</span><span>تراجع</span></button>
-          <button type="button" class="ch-tbtn" onclick="window.chHint()" ${_ch.over?'disabled':''}><span>💡</span><span>تلميح</span></button>
+          <button type="button" class="ch-tbtn" id="chUndoBtn" onclick="window.chUndo()" ${_ch.hist.length?'':'disabled'}><span>↩</span><span>تراجع</span></button>
+          <button type="button" class="ch-tbtn" id="chHintBtn" onclick="window.chHint()" ${_ch.over?'disabled':''}><span>💡</span><span>تلميح</span></button>
           <button type="button" class="ch-tbtn" onclick="window.chFlip()"><span>⇅</span><span>قلب</span></button>
-          <button type="button" class="ch-tbtn" onclick="window.chToggleMute()"><span>${lsGet('em_ch_mute',false)?'🔇':'🔊'}</span><span>${lsGet('em_ch_mute',false)?'صامت':'صوت'}</span></button>
+          <button type="button" class="ch-tbtn" id="chMuteBtn" onclick="window.chToggleMute()"><span>${lsGet('em_ch_mute',false)?'🔇':'🔊'}</span><span>${lsGet('em_ch_mute',false)?'صامت':'صوت'}</span></button>
         </div>
         <button type="button" class="em-btn" style="width:100%;margin-top:8px;background:#302e2b;color:#e5e7eb;border-color:rgba(255,255,255,.1)" onclick="clearInterval(_chClockTimer);PAGES.arcade()">← العودة للألعاب</button>
       </div>`);
   }
 
-  window.chMode = m => {
+  window.chMode = m => { document.getElementById('chShellLive')?.remove();
     const t = _ch?.theme || 'green', d = _ch?.diff || 'med', tm = _ch?.timeMin || 0;
     resetChess(m);
     _ch.theme = t; _ch.diff = d; _ch.timeMin = tm; _ch.pgn = []; _ch.hint = null;
@@ -7464,6 +7570,7 @@ function delStudyChallenge(id) {
     });
     const p = _ch.b[r1][c1];
     const { nb, captured } = applyMoveRaw(_ch.b, r1, c1, r2, c2, flag, promoPiece);
+    chTriggerSlide(r1, c1, r2, c2, p, captured);
     if (captured) (isW(captured) ? _ch.capW : _ch.capB).push(CH_SYM[captured]);
     _ch.pgn.push(chSan(p, r1, c1, r2, c2, captured, flag));
     _ch.b = nb;
