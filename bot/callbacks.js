@@ -123,7 +123,10 @@ module.exports.registerCallbacks = function(bot, deps) {
       }).catch(err => ctx.reply('❌ تعذّر فتح التطبيق\n' + err.message + '\nالرابط: ' + url).catch(() => {}));
     }],
     ['mg_toggle_app', async ctx => {
-      global._appPublic = !global._appPublic;
+      if (!ctx.isAdmin && String(ctx.from?.id) !== String(process.env.OWNER_ID)) return ctx.answerCbQuery('🚫', { show_alert: true });
+      const _db = require('../database/db');
+      global._appPublic = (await _db.getSetting('app_public')) !== 'true';
+      await _db.setSetting('app_public', String(global._appPublic));
       await ctx.answerCbQuery(global._appPublic ? '✅ App ظاهر للكل' : '🔒 App مخفي', { show_alert: true }).catch(err => { require('../utils/logger').debug("[silent]", err.message); });
       return manage.mainMenu(ctx);
     }],

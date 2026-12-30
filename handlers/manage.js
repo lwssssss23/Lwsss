@@ -128,7 +128,7 @@ async function catNotify(ctx){
 // ══════════════════════════════════════════
 async function catTools(ctx){
   if(!isOwner(ctx.uid) && !ctx.panelOk) return ctx.answerCbQuery('🚫',{show_alert:true}).catch(()=>{});
-  const appVisible = global._appPublic || false;
+  const appVisible = (await require('../database/db').getSetting('app_public')) === 'true';
   const text = '🤖 *الأدوات*\n━━━━━━━━━━━━━━━━━━━━';
   const rows = [
     [btn('🎮 الألعاب','mb_panel'), btn('🏦 Taline Bank','mg_pro_bank_panel')],
