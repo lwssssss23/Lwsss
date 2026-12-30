@@ -2208,6 +2208,91 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   padding: 4px 14px; margin: 4px 0;
 }
 
+
+/* ══════════════════════════════════════════════════════════
+   LUDO KING STYLE: PIN PAWNS, ROYAL BACKDROP & BOTTOM DOCK
+   ══════════════════════════════════════════════════════════ */
+.ld-wrap {
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 18px, transparent 18px 36px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.03) 0 18px, transparent 18px 36px),
+    linear-gradient(180deg, #134e9b 0%, #0a2d61 55%, #061c3d 100%) !important;
+  border: 2px solid rgba(251,191,36,.55) !important;
+  box-shadow: 0 14px 36px rgba(0,0,0,.55) !important;
+}
+.ld-tok {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  width: 100% !important; height: 100% !important;
+  min-width: 16px !important; min-height: 16px !important;
+  display: inline-flex; align-items: center; justify-content: center;
+  overflow: visible;
+}
+.ld-pin-svg {
+  width: 96%; height: 108%;
+  display: block; transform: translateY(-10%);
+  filter: drop-shadow(0 2.5px 2px rgba(0,0,0,.52));
+  pointer-events: none;
+}
+.ld-tok.can {
+  box-shadow: none !important;
+  animation: ldPinBounce .62s ease-in-out infinite alternate !important;
+}
+.ld-tok.can .ld-pin-svg {
+  filter: drop-shadow(0 0 6px #fde047) drop-shadow(0 3px 3px rgba(0,0,0,.55));
+}
+@keyframes ldPinBounce {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-4px) scale(1.2); }
+}
+.ld-lk-dock {
+  position: relative;
+  display: grid; grid-template-columns: 1fr auto 1fr;
+  align-items: center; gap: 6px;
+  margin: 14px auto 8px; max-width: 356px;
+  background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+  border: 2.5px solid #f59e0b;
+  border-radius: 14px; padding: 6px 10px;
+  box-shadow: 0 8px 20px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.ld-lk-side {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 14px; font-weight: 900; color: #fde047;
+  text-shadow: 0 1px 3px rgba(0,0,0,.7);
+  min-width: 0;
+}
+.ld-lk-side.left { justify-content: flex-end; }
+.ld-lk-side.right { justify-content: flex-start; }
+.ld-lk-side.active-turn {
+  color: #fff;
+  filter: drop-shadow(0 0 6px rgba(253,224,71,.75));
+}
+.ld-lk-dice-slot {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+}
+.ld-lk-arrow {
+  position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+  font-size: 15px; color: #facc15; pointer-events: none;
+  text-shadow: 0 2px 4px rgba(0,0,0,.7);
+  animation: ldArrowBob .65s ease-in-out infinite alternate;
+}
+@keyframes ldArrowBob {
+  0% { transform: translateX(-50%) translateY(0); }
+  100% { transform: translateX(-50%) translateY(4px); }
+}
+.ld-lk-undo {
+  position: absolute; top: -38px; left: 50%; transform: translateX(-50%);
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #111827; border: 2px solid #fff; border-radius: 999px;
+  padding: 2px 10px; font-size: 10.5px; font-weight: 900; cursor: pointer;
+  white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.45);
+  z-index: 12;
+}
+.ld-lk-pin-mini { width: 22px; height: 24px; flex-shrink: 0; }
+
 /* Worldwide Classic 15x15 Ludo Board */
 .ld-wrap { text-align: center; }
 .ld-board-outer {
@@ -8480,7 +8565,7 @@ function delStudyChallenge(id) {
       const can = movableSet.has(`${pi}_${k}`);
       const isHop = _ld.hopTok && _ld.hopTok[0] === pi && _ld.hopTok[1] === k;
       const isHit = _ld.capHit && _ld.capHit[0] === pi && _ld.capHit[1] === k;
-      return `<button type="button" class="ld-tok ${isMulti?'multi':''} ${can?'can':''} ${isHop?'hopping':''} ${isHit?'cap-hit':''}" style="background:${pl.col}" ${can ? `onclick="window.ldMove(${k})"` : 'disabled'} title="${pl.shortName} ${k+1}"></button>`;
+      return `<button type="button" class="ld-tok ${isMulti?'multi':''} ${can?'can':''} ${isHop?'hopping':''} ${isHit?'cap-hit':''}"  ${can ? `onclick="window.ldMove(${k})"` : 'disabled'} title="${pl.shortName} ${k+1}">${ldPinSvg(pl.col)}</button>`;
     };
 
     const cells = [];
@@ -8691,6 +8776,22 @@ function delStudyChallenge(id) {
     if (typeof toast === 'function') toast(`تم نسخ كود الغرفة: ${_ldRoomCode} 📋`, 'ok');
   };
 
+
+  function ldPinSvg(color) {
+    return `<svg class="ld-pin-svg" viewBox="0 0 28 34" aria-hidden="true">
+      <path d="M14 2C7.4 2 2.5 7 2.5 13.5c0 8.2 11.5 18.5 11.5 18.5s11.5-10.3 11.5-18.5C25.5 7 20.6 2 14 2z" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <circle cx="14" cy="13.2" r="6.8" fill="${color}" stroke="#0f172a" stroke-width="1.3"/>
+      <ellipse cx="11.5" cy="10.4" rx="2.3" ry="1.4" fill="rgba(255,255,255,.72)" transform="rotate(-25 11.5 10.4)"/>
+    </svg>`;
+  }
+  window.ldUndoDice = () => {
+    if (!_ld || !_ld.canUndoDice || _ld.over || _ld.busy) return;
+    _ld.canUndoDice = false;
+    _ld.rolled = false;
+    _ld.msg = '↺ تراجعت عن النرد! ارمِ من جديد';
+    drawLudo();
+  };
+
   function drawLudo() {
     const curPl = LD_PLAYERS[_ld.turn];
     const isHuman = _ld.mode === 'online' ? true : ldIsHuman(_ld.turn);
@@ -8769,12 +8870,23 @@ function delStudyChallenge(id) {
         <div id="ldMsg" style="font-size:12.5px;font-weight:800;margin-bottom:4px;min-height:20px;color:${_ld.over?'#10b981':'var(--t1)'}">${_ld.over || _ld.msg}</div>
         <div id="ldOnlineHost">${onlineBoxHtml}</div><div class="ld-hud" id="ldHud">${hudHtml}</div>
         <div id="ldBoardHost">${buildLudoBoardHtml()}</div>
-        <div class="ld-dice-bar">
-          <button type="button" id="ldDiceBox" class="ld-dice-box ${_ld.rolling?'rolling':(_ld.diceLanded?'landed':'')}" style="border-color:${curPl.col}" ${(_ld.over || _ld.busy || !isHuman || _ld.rolled || _ld.rolling) ? 'disabled' : ''} onclick="window.ldRoll()">
-            ${ldDiceHtml(_ld.dice)}
-          </button>
-          <div id="ldDiceInfo" style="text-align:right;font-size:11.5px;line-height:1.5;max-width:190px">${diceInfoHtml}</div>
+        <div class="ld-lk-dock">
+          <div class="ld-lk-side right ${_ld.turn===0&&!_ld.over?'active-turn':''}">
+            <span class="ld-lk-pin-mini">${ldPinSvg(LD_PLAYERS[0].col)}</span>
+            <span>أنت</span>
+          </div>
+          <div class="ld-lk-dice-slot">
+            ${_ld.canUndoDice && isHuman && _ld.rolled && !_ld.over ? `<button type="button" class="ld-lk-undo" onclick="window.ldUndoDice()">↺ إعادة الرمي</button>` : (isHuman && !_ld.rolled && !_ld.over && !_ld.rolling ? `<span class="ld-lk-arrow">▼</span>` : '')}
+            <button type="button" id="ldDiceBox" class="ld-dice-box ${_ld.rolling?'rolling':(_ld.diceLanded?'landed':'')}" style="border-color:${curPl.col}" ${(_ld.over || _ld.busy || !isHuman || _ld.rolled || _ld.rolling) ? 'disabled' : ''} onclick="window.ldRoll()">
+              ${ldDiceHtml(_ld.dice)}
+            </button>
+          </div>
+          <div class="ld-lk-side left ${_ld.turn!==0&&!_ld.over?'active-turn':''}">
+            <span>${curPl.shortName === 'أحمر' ? 'الكمبيوتر' : curPl.shortName}</span>
+            <span class="ld-lk-pin-mini">${ldPinSvg(_ld.turn!==0?curPl.col:LD_PLAYERS[1].col)}</span>
+          </div>
         </div>
+        <div id="ldDiceInfo" style="text-align:center;font-size:11.5px;color:#cbd5e1;margin-bottom:6px">${diceInfoHtml}</div>
         <div id="ldPawnsHost">${pawnsHtml}</div>
         <div class="em-g2">
           <button class="em-btn em-btn-p" onclick="window.playLudo()">↻ لعبة جديدة</button>
