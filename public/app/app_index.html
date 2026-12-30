@@ -1996,6 +1996,7 @@ const bcHtml = items => `<div class="bc">${items.map((it, i) => {
   return `<span class="bc-i${last ? ' on' : (clk ? ' link' : '')}" ${clk}>${esc(lbl)}</span>${last ? '' : '<span class="bc-s">›</span>'}`;
 }).join('')}</div>`;
 
+window.addEventListener('unhandledrejection', e => { if (document.querySelector('#cnt .skel')) render(emptyHtml('⚠️', 'تعذر التحميل', e.reason?.message || String(e.reason))); });
 const NAV = {
   tab(name) {
     _tab = name; STACK = [];
