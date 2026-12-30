@@ -1907,14 +1907,35 @@ const DEFAULT_PROF_CUSTOM = {
   pinnedBadges: ['أول خطوة', 'نشيط'],
   privacy: { stats: true, specialty: true, streak: true, activity: true }
 };
+function getMyUid() {
+  return String(TG_USER?.id || PROFILE?.user?.id || 'guest');
+}
+function getProfCustomKey() { return 'em_prof_custom_' + getMyUid(); }
+function getBioKey() { return 'em_bio_' + getMyUid(); }
+function getUserBio(fallback) {
+  const serverBio = PROFILE?.user?.bio;
+  if (serverBio !== undefined && serverBio !== null && String(serverBio).trim() !== '') return String(serverBio);
+  return STORE.get(getBioKey(), fallback !== undefined ? fallback : 'أتعلم كل يوم خطوة جديدة نحو التميز.');
+}
+function saveUserBio(val) {
+  STORE.set(getBioKey(), val);
+  if (PROFILE && PROFILE.user) PROFILE.user.bio = val;
+}
 function getProfCustom() {
-  const s = STORE.getJSON('em_prof_custom', null);
-  return { ...DEFAULT_PROF_CUSTOM, ...(s || {}), privacy: { ...DEFAULT_PROF_CUSTOM.privacy, ...(s?.privacy || {}) } };
+  const s = STORE.getJSON(getProfCustomKey(), null);
+  const u = PROFILE?.user || {};
+  return {
+    ...DEFAULT_PROF_CUSTOM,
+    ...(s || {}),
+    university: (s?.university ?? u.university ?? ''),
+    social: (s?.social ?? u.social ?? ''),
+    privacy: { ...DEFAULT_PROF_CUSTOM.privacy, ...(s?.privacy || {}) }
+  };
 }
 function saveProfCustom(patch) {
   const cur = getProfCustom();
   const next = { ...cur, ...patch, privacy: { ...cur.privacy, ...(patch.privacy || {}) } };
-  STORE.setJSON('em_prof_custom', next);
+  STORE.setJSON(getProfCustomKey(), next);
   return next;
 }
 const BOT_GROUP_CMDS = [
@@ -2578,7 +2599,7 @@ const PAGES = {
     const tpts = pts.total_points || 0, lv = getLvl(tpts), pct = xpPct(tpts), myRank = rank.rank || 999;
     const nextLv = LEVELS[Math.min(lv.idx + 1, LEVELS.length - 1)];
     const needed = lv.idx < LEVELS.length - 1 ? Math.max(0, nextLv.min - tpts) : 0;
-    const bio = STORE.get('em_bio', 'أتعلم كل يوم خطوة جديدة نحو التميز.');
+    const bio = getUserBio('أتعلم كل يوم خطوة جديدة نحو التميز.');
     const curAcc = STORE.get('em_accent', 'teal');
     const custom = getProfCustom();
     const bannerCss = (PROF_BANNERS[custom.banner] || PROF_BANNERS.ocean).css;
@@ -2814,8 +2835,9 @@ const PAGES = {
     const lv = getLvl(tpts), pct = xpPct(tpts);
     const nextLv = LEVELS[Math.min(lv.idx + 1, LEVELS.length - 1)];
     const needed = lv.idx < LEVELS.length - 1 ? Math.max(0, nextLv.min - tpts) : 0;
-    const bio = u.bio || (isSelf ? STORE.get('em_bio', 'أتعلم كل يوم خطوة جديدة نحو التميز.') : 'طالب في منصة EduMaster Pro.');
+    const bio = u.bio || (isSelf ? getUserBio('أتعلم كل يوم خطوة جديدة نحو التميز.') : 'طالب في منصة EduMaster Pro.');
     const uni = u.university || (isSelf ? (getProfCustom().university || '') : '');
+    const social = u.social || (isSelf ? (getProfCustom().social || '') : '');
     const custom = isSelf ? getProfCustom() : { vbadgeAnim: 'shine', vbadgeTier: 'blue', banner: 'ocean', frame: 'none' };
     const bannerCss = (PROF_BANNERS[custom.banner] || PROF_BANNERS.ocean).css;
     const rolePill = u.is_owner ? 'مالك المنصة' : (u.is_admin ? 'مشرف' : lv.n);
@@ -2853,7 +2875,7 @@ const PAGES = {
             <div class="ig-bio"><span>${esc(bio)}</span></div>
             <div class="ig-meta-row">
               ${uni ? `<span>🏛️ ${esc(uni)}</span>` : ''}
-              ${u.social ? `<span class="ig-handle">🔗 ${esc(u.social)}</span>` : ''}
+              ${social ? `<span class="ig-handle">🔗 ${esc(social)}</span>` : ''}
             </div>
           </div>
 
@@ -3824,10 +3846,23 @@ function delTask(id) { TASKS = TASKS.filter(x => x.id !== id); STORE.setJSON('em
 
 function editBio() {
   openModal({
-    title: 'تعديل النبذة الشخصية', body: 'تظهر في أعلى ملفك الشخصي.',
-    extraHtml: `<input class="inp" id="bioInp" maxlength="80" value="${esc(STORE.get('em_bio', ''))}" placeholder="مثال: طالب إعلام آلي · أحب الخوارزميات">`,
+    title: 'تعديل النبذة الشخصية', body: 'تظهر في أعلى ملفك الشخصي لكل من يزور حسابك.',
+    extraHtml: `<textarea class="inp" id="bioInp" maxlength="160" rows="3" placeholder="مثال: طالب إعلام آلي · أحب الخوارزميات">${esc(getUserBio(''))}</textarea>`,
     confirmText: 'حفظ',
-    onConfirm() { STORE.set('em_bio', document.getElementById('bioInp')?.value.trim() || ''); toast('تم حفظ النبذة', 'ok'); PAGES.profile(); return true; }
+    onConfirm() {
+      const val = document.getElementById('bioInp')?.value.trim() || '';
+      saveUserBio(val);
+      const custom = getProfCustom();
+      API.post('/profile/update', {
+        bio: val,
+        university: custom.university || '',
+        social: custom.social || '',
+        photo_url: TG_USER?.photo_url || PROFILE?.user?.photo_url || ''
+      }).then(() => bust('prof')).catch(() => {});
+      toast('تم حفظ النبذة', 'ok');
+      PAGES.profile();
+      return true;
+    }
   });
 }
 
@@ -4231,9 +4266,15 @@ async function saveFullProfile() {
   const bio = document.getElementById('pfBio')?.value.trim() || '';
   const university = document.getElementById('pfUni')?.value.trim() || '';
   const social = document.getElementById('pfSoc')?.value.trim() || '';
-  if (first_name) await API.post('/profile/update', { first_name, last_name }).catch(() => {});
-  STORE.set('em_bio', bio || 'أتعلم كل يوم خطوة جديدة نحو التميز.');
+  saveUserBio(bio);
   saveProfCustom({ university, social });
+  await API.post('/profile/update', {
+    ...(first_name ? { first_name, last_name } : {}),
+    bio,
+    university,
+    social,
+    photo_url: TG_USER?.photo_url || PROFILE?.user?.photo_url || ''
+  }).catch(() => {});
   bust('prof');
   toast('تم حفظ تخصيص البروفايل بنجاح', 'ok');
   PAGES.profile();
@@ -4974,8 +5015,8 @@ function delStudyChallenge(id) {
     const lmd = calcSummary(getLmd());
     const prof = (typeof PROFILE !== 'undefined' && PROFILE) || {};
     const u = prof.user || {};
-    const custom = lsGet('em_prof_custom', {});
-    const bio = lsGet('em_bio', '');
+    const custom = getProfCustom();
+    const bio = getUserBio('');
     // Profile completeness (real user fields only)
     const checks = [
       Boolean(u.first_name || (typeof TG_USER !== 'undefined' && TG_USER?.first_name)),
