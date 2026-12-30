@@ -1020,6 +1020,7 @@ const API = {
   get: p => API.req('GET', p),
   post: (p, b) => API.req('POST', p, b)
 };
+const CACHE = {};
 async function cached(k, fn, ttl = 180000) { const c = CACHE[k]; if (c && Date.now() - c.t < ttl) return c.v; const v = await fn(); CACHE[k] = { v, t: Date.now() }; return v; }
 function bust(pre = '') { Object.keys(CACHE).forEach(k => { if (!pre || k.startsWith(pre)) delete CACHE[k]; }); }
 
