@@ -2535,6 +2535,93 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   border: 2px solid rgba(15,23,42,.08) !important;
 }
 
+
+/* ══════════════════════════════════════════════════════════
+   V27: LUDO 2/3/4 MULTI-TOKEN CLUSTERS + 60FPS GPU SMOOTH
+   ══════════════════════════════════════════════════════════ */
+/* Exact 2, 3 (triangle pyramid), and 4 (diamond 2x2) stack layouts */
+.ld-stack {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  place-items: center;
+  width: 100%; height: 100%;
+  padding: 1px; gap: 0;
+  overflow: visible;
+  box-sizing: border-box;
+}
+.ld-stack .ld-pin-svg {
+  transform: translateY(0) !important;
+  width: 100% !important;
+  height: 100% !important;
+  filter: drop-shadow(0 1px 1.2px rgba(0,0,0,.55)) !important;
+}
+/* 1 token: centered full pin */
+.ld-stack:has(> .ld-tok:only-child) {
+  display: flex !important;
+  align-items: center; justify-content: center;
+}
+.ld-stack:has(> .ld-tok:only-child) .ld-tok {
+  width: 96% !important; height: 96% !important;
+}
+.ld-stack:has(> .ld-tok:only-child) .ld-pin-svg {
+  transform: translateY(-10%) !important;
+}
+/* 2 tokens: sleek side-by-side */
+.ld-stack:has(> .ld-tok:nth-child(2):last-child) {
+  display: flex !important;
+  align-items: center; justify-content: center;
+}
+.ld-stack:has(> .ld-tok:nth-child(2):last-child) .ld-tok {
+  width: 58% !important; height: 78% !important;
+  margin: 0 -4%;
+}
+/* 3 tokens: clean triangle pyramid (1 top center, 2 bottom) */
+.ld-stack:has(> .ld-tok:nth-child(3):last-child) .ld-tok:first-child {
+  grid-column: 1 / -1;
+  width: 60% !important; height: 104% !important;
+  z-index: 6;
+}
+.ld-stack:has(> .ld-tok:nth-child(3):last-child) .ld-tok:nth-child(2),
+.ld-stack:has(> .ld-tok:nth-child(3):last-child) .ld-tok:nth-child(3) {
+  width: 98% !important; height: 104% !important;
+  z-index: 7;
+}
+/* 4 tokens: crisp symmetrical 2x2 cluster */
+.ld-stack:has(> .ld-tok:nth-child(4)) .ld-tok {
+  width: 96% !important; height: 98% !important;
+  z-index: 6;
+}
+.ld-stack:has(> .ld-tok:nth-child(4))::after {
+  content: '4';
+  position: absolute; bottom: -2px; right: -2px; z-index: 12;
+  width: 11px; height: 11px; border-radius: 50%;
+  background: #0f172a; color: #fde047; border: 1px solid #f59e0b;
+  font-size: 7px; font-weight: 900; line-height: 9px; text-align: center;
+  pointer-events: none;
+}
+
+/* 60fps Hardware Compositing for Ultra-Smooth Chess & Ludo */
+.ch-board-wrap .bd-grid,
+.ch-shell .ch-svg-pc,
+.ch-slide-ghost,
+.ch-pro-ring,
+.ch-pro-spark,
+.ch-pro-vanish,
+.ld-board-outer,
+.ld-tok {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.ch-shell .bd-sq {
+  touch-action: manipulation;
+}
+.ld-sq .ld-tok {
+  touch-action: manipulation;
+}
+
 </style>
 </head>
 <body>
