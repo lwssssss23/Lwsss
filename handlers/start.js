@@ -61,7 +61,8 @@ async function startHandler(ctx) {
     if (ctx.chat?.type === 'private' && (await require('../database/db').getSetting('app_public')) === 'true') {
       const _b = String(process.env.WEBHOOK_URL || '').trim().replace(/\/+$/, '');
       const url = /^https?:\/\//i.test(_b) ? _b.replace(/^http:/i, 'https:') : 'https://' + _b;
-      rows.unshift([{ text: '📱 فتح EduMaster App', web_app: { url } }]);
+      const { callback_data, ...red } = rows[0][0];
+      rows[0] = [{ ...red, web_app: { url } }];
     }
     const replyOpts = {
       parse_mode: _rich ? 'HTML' : 'Markdown',
