@@ -1547,6 +1547,66 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .vm-g15 { background: linear-gradient(145deg, #1d4ed8, #dc2626 50%, #16a34a); }
 .vm-g16 { background: linear-gradient(145deg, #172554, #1e40af 58%, #f59e0b); }
 
+.vm-g17 { background: linear-gradient(145deg, #92400e, #d97706 58%, #fde047); }
+.vm-g18 { background: linear-gradient(145deg, #0f172a, #0e7490 58%, #38bdf8); }
+.vm-g19 { background: linear-gradient(145deg, #4c1d95, #7c3aed 58%, #f472b6); }
+
+/* ── Arcade Pro Hub, Filters & Stats Dashboard ── */
+.arc-kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+.arc-kpi { background: var(--s1); border: 1px solid var(--bd); border-radius: 12px; padding: 8px 4px; text-align: center; }
+.arc-kpi-v { font-size: 16px; font-weight: 900; color: var(--t0); line-height: 1.1; }
+.arc-kpi-l { font-size: 9.5px; color: var(--t2); margin-top: 2px; font-weight: 700; }
+.arc-cats { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none; }
+.arc-cats::-webkit-scrollbar { display: none; }
+.arc-cat-btn { flex-shrink: 0; border: 1px solid var(--bd); background: var(--s1); color: var(--t1); border-radius: 999px; padding: 6px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer; transition: .18s; }
+.arc-cat-btn.on { background: var(--p); color: #fff; border-color: var(--p); }
+.arc-stats-cta { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: linear-gradient(135deg, rgba(99,102,241,.16), rgba(16,185,129,.14)); border: 1px solid rgba(99,102,241,.35); border-radius: 14px; padding: 10px 14px; margin-bottom: 10px; color: var(--t0); font-weight: 800; font-size: 12.5px; cursor: pointer; }
+.arc-stat-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: var(--s2); border: 1px solid var(--bd); margin-bottom: 7px; }
+.arc-stat-ico { font-size: 20px; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--s1); flex-shrink: 0; }
+.arc-stat-bar { height: 5px; border-radius: 999px; background: rgba(148,163,184,.2); overflow: hidden; margin-top: 4px; }
+.arc-stat-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #10b981); }
+
+/* ── 2048 الذكية ── */
+.g2048-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: rgba(15,23,42,.85); padding: 10px; border-radius: 14px; max-width: 310px; margin: 10px auto; touch-action: none; user-select: none; }
+.g2048-cell { aspect-ratio: 1; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; background: rgba(255,255,255,.07); color: #e2e8f0; transition: transform .14s ease, background .14s ease; }
+.g2048-cell.pop { animation: g2pop .18s ease; }
+@keyframes g2pop { 0% { transform: scale(.72); } 65% { transform: scale(1.1); } 100% { transform: scale(1); } }
+.g2048-2 { background:#334155; color:#f8fafc; }
+.g2048-4 { background:#475569; color:#fef08a; }
+.g2048-8 { background:#ea580c; color:#fff; }
+.g2048-16 { background:#c2410c; color:#fff; }
+.g2048-32 { background:#dc2626; color:#fff; }
+.g2048-64 { background:#b91c1c; color:#fff; }
+.g2048-128 { background:#ca8a04; color:#fff; font-size:17px; }
+.g2048-256 { background:#a16207; color:#fff; font-size:17px; }
+.g2048-512 { background:#059669; color:#fff; font-size:17px; }
+.g2048-1024 { background:#2563eb; color:#fff; font-size:15px; }
+.g2048-2048 { background:linear-gradient(135deg,#7c3aed,#f59e0b); color:#fff; font-size:15px; box-shadow:0 0 14px rgba(245,158,11,.55); }
+.g2048-dpad { display: grid; grid-template-columns: repeat(3, 52px); gap: 6px; justify-content: center; margin: 8px auto 0; }
+.g2048-dpad button { height: 42px; border-radius: 10px; border: 1px solid var(--bd); background: var(--s2); color: var(--t0); font-size: 16px; font-weight: 900; cursor: pointer; }
+
+/* ── سودوكو 4×4 ── */
+.sdk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 260px; margin: 10px auto; background: var(--bd); padding: 5px; border-radius: 12px; }
+.sdk-cell { aspect-ratio: 1; border: none; border-radius: 7px; font-size: 22px; font-weight: 900; background: var(--s1); color: var(--t0); cursor: pointer; transition: .12s; }
+.sdk-cell.fixed { background: var(--s2); color: #38bdf8; cursor: default; }
+.sdk-cell.sel { outline: 2.5px solid #6366f1; background: rgba(99,102,241,.22); }
+.sdk-cell.err { background: rgba(239,68,68,.26); color: #fca5a5; }
+.sdk-cell:nth-child(4n+2) { margin-left: 3px; }
+.sdk-cell:nth-child(n+9):nth-child(-n+12) { margin-top: 3px; }
+.sdk-nums { display: flex; gap: 6px; justify-content: center; margin-top: 10px; }
+.sdk-nums button { width: 46px; height: 42px; border-radius: 10px; border: 1px solid var(--bd); background: var(--s2); color: var(--t0); font-size: 17px; font-weight: 900; cursor: pointer; }
+
+/* ── سباق الحساب السريع ── */
+.mr-bar-wrap { width: 100%; height: 8px; border-radius: 999px; background: rgba(148,163,184,.2); overflow: hidden; margin: 8px 0 12px; }
+.mr-bar { height: 100%; background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981); transition: width .25s linear; }
+.mr-q { font-size: 32px; font-weight: 900; letter-spacing: 1px; margin: 14px 0; color: var(--t0); direction: ltr; }
+.mr-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 300px; margin: 0 auto; }
+.mr-opts button { padding: 14px; border-radius: 12px; border: 1px solid var(--bd); background: var(--s2); color: var(--t0); font-size: 20px; font-weight: 900; cursor: pointer; transition: transform .12s, background .12s; direction: ltr; }
+.mr-opts button:active { transform: scale(.94); }
+.mr-opts button.ok { background: #10b981; color: #fff; border-color: #10b981; }
+.mr-opts button.bad { background: #ef4444; color: #fff; border-color: #ef4444; }
+
+
 /* Chess & Dama 8x8 */
 .bd-grid {
   display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -5508,46 +5568,183 @@ function delStudyChallenge(id) {
   /* ══════════════════════════════════════════════════════════
      2. VISUAL MEMORY ARCADE HUB (XO + 7 VISUAL MEMORY GAMES)
      ══════════════════════════════════════════════════════════ */
-  function renderArcadeHub() {
+  const ARC_CATALOG = [
+    { id: 'chs',   cat: 'board',  cls: 'vm-g13', ico: '♟️', title: 'الشطرنج (Chess)', sub: 'رقعة 8×8 كاملة · ضد الذكاء أو لاعبين', unit: 'فوز' },
+    { id: 'dam',   cat: 'board',  cls: 'vm-g14', ico: '🟤', title: 'الضاما (Dama)', sub: 'أكل القطع + التتويج ملكاً 👑', unit: 'فوز' },
+    { id: 'lud',   cat: 'board',  cls: 'vm-g15', ico: '🎲', title: 'لودو (Ludo)', sub: 'سباق 4 لاعبين بالنرد ضد البوتات', unit: 'فوز' },
+    { id: 'c4',    cat: 'board',  cls: 'vm-g16', ico: '🔴', title: 'الأربع في صف', sub: 'إسقاط الأقراص 7×6 ضد ذكاء اصطناعي', unit: 'فوز' },
+    { id: 'ttt',   cat: 'board',  cls: 'vm-g1',  ico: '⭕', title: 'إكس-أو الذكية (XO)', sub: 'ضد ذكاء اصطناعي لا يُقهر أو لاعبين', unit: 'فوز' },
+    { id: 'g2048', cat: 'logic',  cls: 'vm-g17', ico: '🧮', title: '2048 الذكية', sub: 'ادمج الأرقام للوصول إلى 2048 · تراجع + لمس', unit: 'نقطة' },
+    { id: 'sdk',   cat: 'logic',  cls: 'vm-g18', ico: '🔢', title: 'سودوكو 4×4', sub: 'ألغاز ذكاء سريعة بـ 3 مستويات وتلميحات', unit: 'فوز' },
+    { id: 'mth',   cat: 'logic',  cls: 'vm-g19', ico: '🚀', title: 'سباق الحساب السريع', sub: '45 ثانية من الحساب الذهني ومضاعف الكومبو', unit: 'نقطة' },
+    { id: 'sch',   cat: 'logic',  cls: 'vm-g11', ico: '⚡', title: 'جدول شولت للتركيز', sub: 'رتّب الأرقام بأسرع وقت لتقوية الانتباه', unit: 's' },
+    { id: 'cmp',   cat: 'logic',  cls: 'vm-g5',  ico: '🐒', title: 'أين اختفى الرقم؟', sub: 'اختبار الشمبانزي الشهير للذاكرة', unit: 'رقم' },
+    { id: 'odd',   cat: 'logic',  cls: 'vm-g6',  ico: '👁️', title: 'اكتشف المختلف', sub: 'دقة ملاحظة بصرية وسرعة تمييز', unit: 'نقطة' },
+    { id: 'mem',   cat: 'memory', cls: 'vm-g2',  ico: '🃏', title: 'الذاكرة البصرية 3D', sub: 'طابق أزواج البطاقات بأقل حركات', unit: '★' },
+    { id: 'sim',   cat: 'memory', cls: 'vm-g3',  ico: '💡', title: 'تسلسل الأضواء', sub: 'احفظ وميض الألوان وأعد ترتيبه', unit: 'م' },
+    { id: 'pat',   cat: 'memory', cls: 'vm-g4',  ico: '🟦', title: 'مصفوفة الأنماط', sub: 'تذكر مواقع المربعات المضيئة', unit: 'م' },
+    { id: 'seq',   cat: 'memory', cls: 'vm-g7',  ico: '🧩', title: 'احفظ الترتيب', sub: 'تذكر تسلسل الرموز وأعد بناءه', unit: 'م' },
+    { id: 'spa',   cat: 'memory', cls: 'vm-g8',  ico: '🧭', title: 'ذاكرة الاتجاهات', sub: 'احفظ الشكل واتجاهه وموضعه', unit: 'نقطة' },
+    { id: 'mis',   cat: 'memory', cls: 'vm-g9',  ico: '🕵️', title: 'الشكل المفقود', sub: 'اكتشف الرمز الذي اختفى بعد الخلط', unit: 'نقطة' },
+    { id: 'dgs',   cat: 'memory', cls: 'vm-g10', ico: '🧠', title: 'ذاكرة الأرقام (Digit Span)', sub: 'توليد لانهائي للأرقام — عادي وعكسي', unit: 'خانات' },
+    { id: 'pth',   cat: 'memory', cls: 'vm-g12', ico: '🗺️', title: 'المتاهة العقلية', sub: 'احفظ مسار الضوء وأعد تتبعه من ذاكرتك', unit: 'م' }
+  ];
+
+  window._arcRecPlay = (id, isWin = false, scoreVal = null) => {
+    const st = lsGet('em_vm_stats', {});
+    const cur = st[id] || { plays: 0, wins: 0, best: 0, streak: 0, bestStreak: 0 };
+    cur.plays += 1;
+    if (isWin) {
+      cur.wins += 1;
+      cur.streak += 1;
+      cur.bestStreak = Math.max(cur.bestStreak || 0, cur.streak);
+    } else {
+      cur.streak = 0;
+    }
+    if (typeof scoreVal === 'number' && Number.isFinite(scoreVal)) {
+      if (id === 'sch') cur.best = cur.best ? Math.min(cur.best, scoreVal) : scoreVal;
+      else cur.best = Math.max(cur.best || 0, scoreVal);
+    }
+    st[id] = cur;
+    lsSet('em_vm_stats', st);
+  };
+
+  function fmtArcBest(g, b) {
+    const v = b[g.id];
+    if (!v) return 'جديد';
+    if (g.unit === 'م') return 'م' + v;
+    if (g.unit === 's') return v + 's';
+    if (g.unit === '★') return v + '★';
+    return v + ' ' + g.unit;
+  }
+
+  let _arcCat = 'all';
+  window.arcSetCat = c => { _arcCat = c; renderArcadeHub(c); };
+
+  function renderArcadeHub(cat) {
     clrTimers();
-    setHeader('ألعاب الذاكرة البصرية 🧠', true);
+    if (typeof cat === 'string' && cat) _arcCat = cat;
+    setHeader('صالة الألعاب والذكاء 🧠', true);
     const b = lsGet('em_vm_best', {});
-    const games = [
-      { id: 'chs', cls: 'vm-g13', ico: '♟️', title: 'الشطرنج (Chess)', sub: 'رقعة 8×8 كاملة · ضد الذكاء أو لاعبين', best: b.chs ? b.chs + ' فوز' : 'جديد' },
-      { id: 'dam', cls: 'vm-g14', ico: '🟤', title: 'الضاما (Dama)', sub: 'أكل القطع + التتويج ملكاً 👑', best: b.dam ? b.dam + ' فوز' : 'جديد' },
-      { id: 'lud', cls: 'vm-g15', ico: '🎲', title: 'لودو (Ludo)', sub: 'سباق 4 لاعبين بالنرد ضد البوتات', best: b.lud ? b.lud + ' فوز' : 'جديد' },
-      { id: 'c4',  cls: 'vm-g16', ico: '🔴', title: 'الأربع في صف', sub: 'إسقاط الأقراص 7×6 ضد ذكاء اصطناعي', best: b.c4 ? b.c4 + ' فوز' : 'جديد' },
-      { id: 'ttt', cls: 'vm-g1', ico: '⭕', title: 'إكس-أو الذكية (XO)', sub: 'ضد ذكاء اصطناعي لا يُقهر أو لاعبين', best: b.ttt ? b.ttt + ' فوز' : 'جديد' },
-      { id: 'mem', cls: 'vm-g2', ico: '🃏', title: 'الذاكرة البصرية 3D', sub: 'طابق أزواج البطاقات بأقل حركات', best: b.mem ? b.mem + '★' : 'جديد' },
-      { id: 'sim', cls: 'vm-g3', ico: '💡', title: 'تسلسل الأضواء', sub: 'احفظ وميض الألوان وأعد ترتيبه', best: b.sim ? 'م' + b.sim : 'جديد' },
-      { id: 'pat', cls: 'vm-g4', ico: '🟦', title: 'مصفوفة الأنماط', sub: 'تذكر مواقع المربعات المضيئة', best: b.pat ? 'م' + b.pat : 'جديد' },
-      { id: 'cmp', cls: 'vm-g5', ico: '🔢', title: 'أين اختفى الرقم؟', sub: 'اختبار الشمبانزي الشهير للذاكرة', best: b.cmp ? b.cmp + ' رقم' : 'جديد' },
-      { id: 'odd', cls: 'vm-g6', ico: '👁️', title: 'اكتشف المختلف', sub: 'دقة ملاحظة بصرية وسرعة تمييز', best: b.odd ? b.odd + ' نقطة' : 'جديد' },
-      { id: 'seq', cls: 'vm-g7', ico: '🧩', title: 'احفظ الترتيب', sub: 'تذكر تسلسل الرموز وأعد بناءه', best: b.seq ? 'م' + b.seq : 'جديد' },
-      { id: 'spa', cls: 'vm-g8', ico: '🧭', title: 'ذاكرة الاتجاهات', sub: 'احفظ الشكل واتجاهه وموضعه', best: b.spa ? b.spa + ' نقطة' : 'جديد' },
-      { id: 'mis', cls: 'vm-g9', ico: '🕵️', title: 'الشكل المفقود', sub: 'اكتشف الرمز الذي اختفى بعد الخلط', best: b.mis ? b.mis + ' نقطة' : 'جديد' },
-      { id: 'dgs', cls: 'vm-g10', ico: '🔢', title: 'ذاكرة الأرقام (Digit Span)', sub: 'توليد لانهائي للأرقام — عادي وعكسي', best: b.dgs ? b.dgs + ' خانات' : 'جديد' },
-      { id: 'sch', cls: 'vm-g11', ico: '⚡', title: 'جدول شولت للتركيز', sub: 'رتّب الأرقام بأسرع وقت لتقوية الانتباه', best: b.sch ? b.sch + 's' : 'جديد' },
-      { id: 'pth', cls: 'vm-g12', ico: '🗺️', title: 'المتاهة العقلية', sub: 'احفظ مسار الضوء وأعد تتبعه من ذاكرتك', best: b.pth ? 'م' + b.pth : 'جديد' }
-    ];
+    const st = lsGet('em_vm_stats', {});
+    const totalPlays = Object.values(st).reduce((s, x) => s + (x.plays || 0), 0);
+    const totalWins = Object.values(st).reduce((s, x) => s + (x.wins || 0), 0);
+    const winRate = totalPlays ? Math.round((totalWins / totalPlays) * 100) : 0;
+    const playedGames = Object.keys(st).filter(k => (st[k]?.plays || 0) > 0 || b[k]).length;
+
+    const list = _arcCat === 'all' ? ARC_CATALOG : ARC_CATALOG.filter(g => g.cat === _arcCat);
     render(`
       <div class="arc-hero">
-        <div style="font-size:17px;font-weight:900">🧠 صالة XO والذاكرة البصرية</div>
-        <div style="font-size:11.5px;color:var(--t1);margin-top:4px">16 لعبة: الشطرنج، الضاما، لودو، الأربع في صف، و12 لعبة ذكاء وذاكرة!</div>
+        <div style="font-size:17px;font-weight:900">🧠 صالة الألعاب والذكاء (${ARC_CATALOG.length} لعبة)</div>
+        <div style="font-size:11.5px;color:var(--t1);margin-top:4px">طاولة كلاسيكية، 2048، سودوكو 4×4، سباق الحساب، وألعاب الذاكرة البصرية!</div>
+      </div>
+      <div class="arc-kpi-strip">
+        <div class="arc-kpi"><div class="arc-kpi-v num">${totalPlays}</div><div class="arc-kpi-l">جولة لعبت</div></div>
+        <div class="arc-kpi"><div class="arc-kpi-v num" style="color:#10b981">${totalWins}</div><div class="arc-kpi-l">انتصار</div></div>
+        <div class="arc-kpi"><div class="arc-kpi-v num" style="color:#f59e0b">${winRate}%</div><div class="arc-kpi-l">نسبة الفوز</div></div>
+        <div class="arc-kpi"><div class="arc-kpi-v num" style="color:#6366f1">${playedGames}/${ARC_CATALOG.length}</div><div class="arc-kpi-l">مجرّبة</div></div>
+      </div>
+      <button type="button" class="arc-stats-cta" onclick="window.renderGameStatsPage()">
+        <span>📊 إحصائيات الألعاب والأرقام القياسية</span>
+        <span style="font-size:11px;opacity:.85">عرض الكل ←</span>
+      </button>
+      <div class="arc-cats">
+        <button type="button" class="arc-cat-btn ${_arcCat==='all'?'on':''}" onclick="window.arcSetCat('all')">الكل (${ARC_CATALOG.length})</button>
+        <button type="button" class="arc-cat-btn ${_arcCat==='board'?'on':''}" onclick="window.arcSetCat('board')">♟️ الطاولة (5)</button>
+        <button type="button" class="arc-cat-btn ${_arcCat==='logic'?'on':''}" onclick="window.arcSetCat('logic')">🧩 الذكاء والأرقام (6)</button>
+        <button type="button" class="arc-cat-btn ${_arcCat==='memory'?'on':''}" onclick="window.arcSetCat('memory')">🧠 الذاكرة (8)</button>
       </div>
       <div class="arc-grid">
-        ${games.map(g => `
+        ${list.map(g => `
           <button type="button" class="arc-card ${g.cls}" onclick="window.arcOpen('${g.id}')">
-            <span class="arc-best num">${esc(g.best)}</span>
+            <span class="arc-best num">${esc(fmtArcBest(g, b))}</span>
             <div class="arc-ico">${g.ico}</div>
             <div><div class="arc-title">${g.title}</div><div class="arc-sub">${g.sub}</div></div>
           </button>`).join('')}
       </div>`);
   }
 
+  window.renderGameStatsPage = function () {
+    clrTimers();
+    setHeader('إحصائيات الألعاب 📊', true);
+    const b = lsGet('em_vm_best', {});
+    const st = lsGet('em_vm_stats', {});
+    const rows = ARC_CATALOG.map(g => {
+      const s = st[g.id] || {};
+      const plays = s.plays || (b[g.id] ? 1 : 0);
+      const wins = s.wins || 0;
+      const rate = plays ? Math.round((wins / plays) * 100) : 0;
+      return { ...g, plays, wins, rate, bestTxt: fmtArcBest(g, b), bestStreak: s.bestStreak || 0 };
+    });
+    const totalPlays = rows.reduce((a, r) => a + r.plays, 0);
+    const totalWins = rows.reduce((a, r) => a + r.wins, 0);
+    const avgRate = totalPlays ? Math.round((totalWins / totalPlays) * 100) : 0;
+    const maxStreak = rows.reduce((a, r) => Math.max(a, r.bestStreak), 0);
+    const sorted = [...rows].sort((a, c) => (c.plays - a.plays) || (c.wins - a.wins));
+    const maxPlays = Math.max(1, ...sorted.map(r => r.plays));
+    render(`
+      <div class="arc-hero">
+        <div style="font-size:17px;font-weight:900">📊 لوحة إحصائيات الألعاب الشاملة</div>
+        <div style="font-size:11.5px;color:var(--t1);margin-top:4px">ملخص أدائك، أعلى السكورات، ونسب الفوز في جميع الـ ${ARC_CATALOG.length} لعبة</div>
+      </div>
+      <div class="arc-kpi-strip">
+        <div class="arc-kpi"><div class="arc-kpi-v num">${totalPlays}</div><div class="arc-kpi-l">إجمالي الجولات</div></div>
+        <div class="arc-kpi"><div class="arc-kpi-v num" style="color:#10b981">${totalWins}</div><div class="arc-kpi-l">إجمالي الفوز</div></div>
+        <div class="arc-kpi"><div class="arc-kpi-v num" style="color:#f59e0b">${avgRate}%</div><div class="arc-kpi-l">معدل الفوز</div></div>
+        <div class="arc-kpi"><div class="arc-kpi-v num" style="color:#38bdf8">${maxStreak}</div><div class="arc-kpi-l">أطول سلسلة</div></div>
+      </div>
+      <div class="em-card">
+        <div style="font-weight:900;font-size:13.5px;margin-bottom:10px">🏆 ترتيب الألعاب حسب النشاط وأعلى سكور</div>
+        ${sorted.map(r => `
+          <div class="arc-stat-row">
+            <div class="arc-stat-ico">${r.ico}</div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <span style="font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.title}</span>
+                <span class="em-badge em-b-info num" style="flex-shrink:0">${esc(r.bestTxt)}</span>
+              </div>
+              <div style="font-size:10.5px;color:var(--t2);margin-top:2px" class="num">
+                ${r.plays} جولة · ${r.wins} فوز · ${r.rate}%${r.bestStreak ? ` · سلسلة ${r.bestStreak}` : ''}
+              </div>
+              <div class="arc-stat-bar"><i style="width:${Math.round((r.plays / maxPlays) * 100)}%"></i></div>
+            </div>
+          </div>`).join('')}
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button type="button" class="em-btn em-btn-p" style="flex:1" onclick="PAGES.arcade()">← العودة للألعاب</button>
+          <button type="button" class="em-btn" style="color:#ef4444" onclick="window.resetGameStats(this)">🗑️ تصفير</button>
+        </div>
+      </div>`);
+  };
+
+  let _rstArmed = false;
+  window.resetGameStats = (btn) => {
+    if (!_rstArmed) {
+      _rstArmed = true;
+      if (btn) { btn.textContent = 'تأكيد التصفير؟'; btn.style.background = 'rgba(239,68,68,.18)'; }
+      setTimeout(() => {
+        _rstArmed = false;
+        if (btn && btn.isConnected) { btn.textContent = '🗑️ تصفير'; btn.style.background = ''; }
+      }, 3500);
+      return;
+    }
+    _rstArmed = false;
+    lsSet('em_vm_stats', {});
+    lsSet('em_vm_best', {});
+    window.renderGameStatsPage();
+  };
+
   window.arcOpen = id => {
     clrTimers();
-    const map = { chs: () => window.playChess?.(), dam: () => window.playDama?.(), lud: () => window.playLudo?.(), c4: () => window.playConnect4?.(), ttt: playTTT, mem: playMemory, sim: playSimon, pat: playPattern, cmp: playChimp, odd: playOdd, seq: playSeq, spa: playSpatial, mis: playMissing, dgs: playDigitSpan, sch: playSchulte, pth: playPath };
+    const map = {
+      chs: () => window.playChess?.(),
+      dam: () => window.playDama?.(),
+      lud: () => window.playLudo?.(),
+      c4:  () => window.playConnect4?.(),
+      g2048: () => window.play2048?.(),
+      sdk: () => window.playSudoku?.(),
+      mth: () => window.playMathRace?.(),
+      ttt: playTTT, mem: playMemory, sim: playSimon, pat: playPattern, cmp: playChimp, odd: playOdd, seq: playSeq, spa: playSpatial, mis: playMissing, dgs: playDigitSpan, sch: playSchulte, pth: playPath
+    };
     map[id]?.();
   };
 
@@ -5916,7 +6113,322 @@ function delStudyChallenge(id) {
 
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
-  const addWin = g => { const b = lsGet('em_vm_best', {}); b[g] = (b[g] || 0) + 1; lsSet('em_vm_best', b); };
+  const addWin = g => { const b = lsGet('em_vm_best', {}); b[g] = (b[g] || 0) + 1; lsSet('em_vm_best', b); window._arcRecPlay?.(g, true, b[g]); };
+
+
+  /* ══════════════════════════════════════════════════════════
+     17. 2048 الذكية (Swipe + Keyboard + D-Pad + Undo)
+     ══════════════════════════════════════════════════════════ */
+  let _g2 = null;
+  function g2Spawn(grid) {
+    const empty = [];
+    for (let i = 0; i < 16; i++) if (!grid[i]) empty.push(i);
+    if (!empty.length) return -1;
+    const idx = empty[Math.floor(Math.random() * empty.length)];
+    grid[idx] = Math.random() < 0.9 ? 2 : 4;
+    return idx;
+  }
+  function g2CanMove(grid) {
+    if (grid.includes(0)) return true;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+      const v = grid[r*4+c];
+      if (c < 3 && grid[r*4+c+1] === v) return true;
+      if (r < 3 && grid[(r+1)*4+c] === v) return true;
+    }
+    return false;
+  }
+  function g2SlideLine(line) {
+    const arr = line.filter(Boolean);
+    let gain = 0;
+    for (let i = 0; i < arr.length - 1; i++) {
+      if (arr[i] === arr[i+1]) { arr[i] *= 2; gain += arr[i]; arr.splice(i+1, 1); }
+    }
+    while (arr.length < 4) arr.push(0);
+    return { arr, gain };
+  }
+  function g2SaveBest(sc) {
+    const b = lsGet('em_vm_best', {});
+    if (sc > (b.g2048 || 0)) { b.g2048 = sc; lsSet('em_vm_best', b); }
+  }
+  function draw2048() {
+    setHeader('2048 الذكية 🧮', true);
+    const b = lsGet('em_vm_best', {});
+    render(`
+      <div class="em-card" style="text-align:center">
+        <div class="em-row" style="justify-content:space-between;margin-bottom:6px">
+          <span class="em-badge em-b-info num">النقاط: ${_g2.score}</span>
+          <span class="em-badge em-b-ok num">الأفضل: ${Math.max(b.g2048||0, _g2.score)}</span>
+        </div>
+        ${_g2.over ? `<div style="color:#ef4444;font-weight:900;margin:4px 0">انتهت الحركات!</div>` : (_g2.won && !_g2.kept ? `<div style="color:#f59e0b;font-weight:900;margin:4px 0">🏆 وصلت إلى 2048!</div>` : `<div style="font-size:11.5px;color:var(--t2)">اسحب على اللوحة أو استخدم الأسهم</div>`)}
+        <div class="g2048-grid" id="g2Grid">
+          ${_g2.grid.map((v, i) => `<div class="g2048-cell ${v ? 'g2048-'+Math.min(v,2048) : ''} ${_g2.popIdx===i?'pop':''}">${v||''}</div>`).join('')}
+        </div>
+        <div class="g2048-dpad">
+          <div></div><button type="button" onclick="window.g2Move('u')">▲</button><div></div>
+          <button type="button" onclick="window.g2Move('r')">◄</button>
+          <button type="button" onclick="window.g2Move('d')">▼</button>
+          <button type="button" onclick="window.g2Move('l')">►</button>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+          <button type="button" class="em-btn em-btn-sm" onclick="window.g2Undo()" ${_g2.prev?'':'disabled'}>↩️ تراجع</button>
+          <button type="button" class="em-btn em-btn-p" onclick="window.play2048()">↻ جديدة</button>
+          <button type="button" class="em-btn" onclick="PAGES.arcade()">الألعاب</button>
+        </div>
+      </div>`);
+    const gEl = document.getElementById('g2Grid');
+    if (gEl) {
+      let sx = 0, sy = 0;
+      gEl.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+      gEl.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+        if (Math.abs(dx) > Math.abs(dy)) window.g2Move(dx > 0 ? 'l' : 'r');
+        else window.g2Move(dy > 0 ? 'd' : 'u');
+      }, { passive: true });
+    }
+  }
+  window.play2048 = function () {
+    const grid = Array(16).fill(0);
+    g2Spawn(grid);
+    const popIdx = g2Spawn(grid);
+    _g2 = { grid, score: 0, prev: null, popIdx, over: false, won: false, kept: false };
+    draw2048();
+  };
+  window.g2Undo = function () {
+    if (!_g2 || !_g2.prev) return;
+    _g2.grid = _g2.prev.grid.slice();
+    _g2.score = _g2.prev.score;
+    _g2.prev = null;
+    _g2.over = false;
+    draw2048();
+  };
+  window.g2Move = function (dir) {
+    if (!_g2 || _g2.over) return;
+    const old = _g2.grid.slice();
+    const ng = Array(16).fill(0);
+    let totalGain = 0;
+    for (let i = 0; i < 4; i++) {
+      let line = [];
+      for (let j = 0; j < 4; j++) {
+        if (dir === 'l') line.push(old[i*4+j]);
+        else if (dir === 'r') line.push(old[i*4+(3-j)]);
+        else if (dir === 'u') line.push(old[j*4+i]);
+        else line.push(old[(3-j)*4+i]);
+      }
+      const { arr, gain } = g2SlideLine(line);
+      totalGain += gain;
+      for (let j = 0; j < 4; j++) {
+        if (dir === 'l') ng[i*4+j] = arr[j];
+        else if (dir === 'r') ng[i*4+(3-j)] = arr[j];
+        else if (dir === 'u') ng[j*4+i] = arr[j];
+        else ng[(3-j)*4+i] = arr[j];
+      }
+    }
+    if (ng.every((v, k) => v === old[k])) return;
+    _g2.prev = { grid: old, score: _g2.score };
+    _g2.grid = ng;
+    _g2.score += totalGain;
+    _g2.popIdx = g2Spawn(_g2.grid);
+    g2SaveBest(_g2.score);
+    if (_g2.grid.includes(2048) && !_g2.won) {
+      _g2.won = true;
+      window._arcRecPlay?.('g2048', true, _g2.score);
+    }
+    if (!g2CanMove(_g2.grid)) {
+      _g2.over = true;
+      window._arcRecPlay?.('g2048', false, _g2.score);
+    }
+    draw2048();
+  };
+  document.addEventListener('keydown', e => {
+    if (!_g2 || !document.getElementById('g2Grid')) return;
+    const map = { ArrowUp:'u', ArrowDown:'d', ArrowLeft:'r', ArrowRight:'l' };
+    if (map[e.key]) { e.preventDefault(); window.g2Move(map[e.key]); }
+  });
+
+  /* ══════════════════════════════════════════════════════════
+     18. سودوكو 4×4 (3 مستويات + تلميحات + كشف الأخطاء)
+     ══════════════════════════════════════════════════════════ */
+  const SDK_PUZZLES = [
+    [1,2,3,4, 3,4,1,2, 2,1,4,3, 4,3,2,1],
+    [2,4,1,3, 1,3,2,4, 4,2,3,1, 3,1,4,2],
+    [3,1,4,2, 4,2,3,1, 1,3,2,4, 2,4,1,3],
+    [4,3,2,1, 2,1,4,3, 3,4,1,2, 1,2,3,4]
+  ];
+  let _sdk = null;
+  function sdkErrSet(grid) {
+    const err = new Set();
+    for (let i = 0; i < 16; i++) {
+      const v = grid[i]; if (!v) continue;
+      const r = Math.floor(i/4), c = i%4, br = Math.floor(r/2)*2, bc = Math.floor(c/2)*2;
+      for (let j = 0; j < 16; j++) {
+        if (i === j || grid[j] !== v) continue;
+        const r2 = Math.floor(j/4), c2 = j%4;
+        if (r === r2 || c === c2 || (Math.floor(r2/2)*2 === br && Math.floor(c2/2)*2 === bc)) err.add(i);
+      }
+    }
+    return err;
+  }
+  function drawSudoku() {
+    setHeader('سودوكو 4×4 🔢', true);
+    const err = sdkErrSet(_sdk.grid);
+    const sec = Math.floor((Date.now() - _sdk.start) / 1000);
+    render(`
+      <div class="em-card" style="text-align:center">
+        <div class="em-row" style="justify-content:center;gap:6px;margin-bottom:8px">
+          ${[['easy','سهل'],['med','متوسط'],['hard','صعب']].map(([k,l])=>`<button type="button" class="em-btn em-btn-sm ${_sdk.diff===k?'em-btn-p':''}" onclick="window.playSudoku('${k}')">${l}</button>`).join('')}
+        </div>
+        <div class="em-row" style="justify-content:space-between;margin-bottom:6px">
+          <span class="em-badge em-b-info num">تلميحات: ${_sdk.hints}</span>
+          <span class="em-badge em-b-ok num">الوقت: ${sec}s</span>
+        </div>
+        ${_sdk.won ? `<div style="font-size:15px;font-weight:900;color:#10b981;margin:8px 0">🎉 أحسنت! حلّلت السودوكو في ${sec} ثانية!</div>` : ''}
+        <div class="sdk-grid">
+          ${_sdk.grid.map((v, i) => `<button type="button" class="sdk-cell ${_sdk.fixed[i]?'fixed':''} ${_sdk.sel===i?'sel':''} ${err.has(i)?'err':''}" onclick="window.sdkSel(${i})">${v||''}</button>`).join('')}
+        </div>
+        <div class="sdk-nums">
+          ${[1,2,3,4].map(n => `<button type="button" onclick="window.sdkPut(${n})">${n}</button>`).join('')}
+          <button type="button" onclick="window.sdkPut(0)">⌫</button>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+          <button type="button" class="em-btn em-btn-sm" onclick="window.sdkHint()" ${_sdk.hints&&!_sdk.won?'':'disabled'}>💡 تلميح</button>
+          <button type="button" class="em-btn em-btn-p" onclick="window.playSudoku('${_sdk.diff}')">↻ جديدة</button>
+          <button type="button" class="em-btn" onclick="PAGES.arcade()">الألعاب</button>
+        </div>
+      </div>`);
+  }
+  window.playSudoku = function (diff = 'med') {
+    const base = SDK_PUZZLES[Math.floor(Math.random() * SDK_PUZZLES.length)].slice();
+    const map = [1,2,3,4].sort(() => Math.random() - 0.5);
+    const sol = base.map(x => map[x-1]);
+    const hideCount = diff === 'easy' ? 5 : diff === 'hard' ? 10 : 7;
+    const grid = sol.slice();
+    const idxs = [...Array(16).keys()].sort(() => Math.random() - 0.5).slice(0, hideCount);
+    idxs.forEach(i => grid[i] = 0);
+    _sdk = { diff, sol, grid, fixed: grid.map(v => v > 0), sel: idxs[0] ?? -1, hints: 2, start: Date.now(), won: false };
+    drawSudoku();
+  };
+  window.sdkSel = i => { if (!_sdk || _sdk.fixed[i] || _sdk.won) return; _sdk.sel = i; drawSudoku(); };
+  window.sdkPut = n => {
+    if (!_sdk || _sdk.sel < 0 || _sdk.fixed[_sdk.sel] || _sdk.won) return;
+    _sdk.grid[_sdk.sel] = n;
+    if (_sdk.grid.every(Boolean) && sdkErrSet(_sdk.grid).size === 0) {
+      _sdk.won = true;
+      addWin('sdk');
+    }
+    drawSudoku();
+  };
+  window.sdkHint = () => {
+    if (!_sdk || !_sdk.hints || _sdk.won) return;
+    const empties = [];
+    for (let i = 0; i < 16; i++) if (_sdk.grid[i] !== _sdk.sol[i]) empties.push(i);
+    if (!empties.length) return;
+    const pick = empties[Math.floor(Math.random() * empties.length)];
+    _sdk.grid[pick] = _sdk.sol[pick];
+    _sdk.sel = pick;
+    _sdk.hints -= 1;
+    if (_sdk.grid.every(Boolean) && sdkErrSet(_sdk.grid).size === 0) {
+      _sdk.won = true;
+      addWin('sdk');
+    }
+    drawSudoku();
+  };
+
+  /* ══════════════════════════════════════════════════════════
+     19. سباق الحساب السريع (45 ثانية + كومبو مضاعف)
+     ══════════════════════════════════════════════════════════ */
+  let _mr = null, _mrTick = null;
+  function mrNewQ() {
+    const ops = ['+','-','×'];
+    const op = ops[Math.floor(Math.random() * ops.length)];
+    let a = 2 + Math.floor(Math.random() * 14);
+    let b = 2 + Math.floor(Math.random() * 12);
+    if (op === '-' && b > a) [a, b] = [b, a];
+    if (op === '×') { a = 2 + Math.floor(Math.random() * 10); b = 2 + Math.floor(Math.random() * 10); }
+    const ans = op === '+' ? a + b : op === '-' ? a - b : a * b;
+    const opts = new Set([ans]);
+    while (opts.size < 4) {
+      const d = (Math.floor(Math.random() * 9) + 1) * (Math.random() < 0.5 ? 1 : -1);
+      if (ans + d >= 0) opts.add(ans + d);
+    }
+    return { text: `${a} ${op} ${b} = ?`, ans, opts: [...opts].sort(() => Math.random() - 0.5) };
+  }
+  function drawMathRace(flash) {
+    setHeader('سباق الحساب السريع 🚀', true);
+    const b = lsGet('em_vm_best', {});
+    if (_mr.done) {
+      const best = Math.max(b.mth || 0, _mr.score);
+      if (_mr.score > (b.mth || 0)) { b.mth = _mr.score; lsSet('em_vm_best', b); }
+      render(`
+        <div class="em-card em-hero" style="text-align:center;padding:24px">
+          <div style="font-size:46px">🚀</div>
+          <h2>انتهى الوقت!</h2>
+          <p style="font-size:16px;font-weight:900;color:#10b981;margin:8px 0">النقاط: ${_mr.score} نقطة</p>
+          <p style="font-size:12px;color:var(--t2)">أعلى رقم: ${best} · إجابات صحيحة: ${_mr.okCount} · أقصى كومبو: x${_mr.maxCombo}</p>
+          <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+            <button type="button" class="em-btn em-btn-p" onclick="window.playMathRace()">↻ العب مجدداً</button>
+            <button type="button" class="em-btn" onclick="PAGES.arcade()">الألعاب</button>
+          </div>
+        </div>`);
+      return;
+    }
+    const pct = Math.max(0, Math.min(100, (_mr.left / 45) * 100));
+    render(`
+      <div class="em-card" style="text-align:center">
+        <div class="em-row" style="justify-content:space-between">
+          <span class="em-badge em-b-info num">النقاط: ${_mr.score}</span>
+          <span class="em-badge em-b-ok num">🔥 x${_mr.combo}</span>
+          <span class="em-badge em-b-warn num">${_mr.left}s</span>
+        </div>
+        <div class="mr-bar-wrap"><div class="mr-bar" style="width:${pct}%"></div></div>
+        <div class="mr-q">${_mr.q.text}</div>
+        <div class="mr-opts">
+          ${_mr.q.opts.map(o => `<button type="button" class="${flash && flash.v===o ? (flash.ok?'ok':'bad') : ''}" onclick="window.mrAns(${o})">${o}</button>`).join('')}
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+          <button type="button" class="em-btn em-btn-sm" onclick="PAGES.arcade()">← الألعاب</button>
+        </div>
+      </div>`);
+  }
+  window.playMathRace = function () {
+    clearInterval(_mrTick);
+    _mr = { score: 0, combo: 1, maxCombo: 1, okCount: 0, left: 45, q: mrNewQ(), done: false, busy: false };
+    drawMathRace();
+    _mrTick = setInterval(() => {
+      if (!_mr || _mr.done) { clearInterval(_mrTick); return; }
+      _mr.left -= 1;
+      if (_mr.left <= 0) {
+        _mr.left = 0; _mr.done = true; clearInterval(_mrTick);
+        window._arcRecPlay?.('mth', _mr.score >= 100, _mr.score);
+        drawMathRace();
+      } else {
+        const bar = document.querySelector('.mr-bar');
+        const tBadge = document.querySelector('.em-badge.em-b-warn.num');
+        if (bar) bar.style.width = `${Math.max(0, (_mr.left/45)*100)}%`;
+        if (tBadge) tBadge.textContent = `${_mr.left}s`;
+      }
+    }, 1000);
+  };
+  window.mrAns = function (val) {
+    if (!_mr || _mr.done || _mr.busy) return;
+    _mr.busy = true;
+    const ok = val === _mr.q.ans;
+    if (ok) {
+      _mr.score += 10 * _mr.combo;
+      _mr.okCount += 1;
+      _mr.combo = Math.min(5, _mr.combo + 1);
+      _mr.maxCombo = Math.max(_mr.maxCombo, _mr.combo);
+    } else {
+      _mr.combo = 1;
+    }
+    drawMathRace({ v: val, ok });
+    setTimeout(() => {
+      if (!_mr || _mr.done) return;
+      _mr.q = mrNewQ();
+      _mr.busy = false;
+      drawMathRace();
+    }, 190);
+  };
 
   /* ══════════════════════════════════════════════════════════
      13. CHESS (8x8 — Full Legal Rules, Check/Mate/Stalemate, Castling, En Passant, Promotion & AI)
