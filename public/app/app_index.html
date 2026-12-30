@@ -4371,15 +4371,21 @@ async function loadAdminTab(sub) {
         </div>
       `);
     } else if (sub === 'users') {
-      const users = await API.get('/admin/users');
-      window._adminUsers = users; window._uFlt = 'all';
+      const users = await API.get('/admin/users?limit=500').catch(() => []);
+      window._adminUsers = Array.isArray(users) ? users : (users?.users || []);
+      window._uFlt = 'all';
       setAb(`
-        <div class="srchw"><span style="color:var(--t2)">${icon('search','ico-sm')}</span><input class="srchinp" placeholder="ابحث بالاسم أو ID..." oninput="paintAdminUsers(this.value)"></div>
-        <div class="chips-row">
-          <button class="chip on" type="button" onclick="window._uFlt='all';setActiveChip(this);paintAdminUsers()">الكل</button>
-          <button class="chip" type="button" onclick="window._uFlt='admin';setActiveChip(this);paintAdminUsers()">المشرفون</button>
-          <button class="chip" type="button" onclick="window._uFlt='banned';setActiveChip(this);paintAdminUsers()">المحظورون</button>
+        <div class="srchw">
+          <span style="color:var(--t2)">${icon('search','ico-sm')}</span>
+          <input class="srchinp" id="adminUserSrch" placeholder="ابحث بالاسم، اليوزرنيم، أو ID..." oninput="searchAdminUsersLive(this.value)">
+          <button class="btn btn-ghost btn-sm" type="button" onclick="PAGES.admin({sub:'users'})" title="تحديث">↻</button>
         </div>
+        <div class="chips-row" style="align-items:center">
+          <button class="chip on" type="button" onclick="window._uFlt='all';setActiveChip(this);paintAdminUsers(document.getElementById('adminUserSrch')?.value||'')">الكل (<span class="num">${window._adminUsers.length}</span>)</button>
+          <button class="chip" type="button" onclick="window._uFlt='admin';setActiveChip(this);paintAdminUsers(document.getElementById('adminUserSrch')?.value||'')">المشرفون</button>
+          <button class="chip" type="button" onclick="window._uFlt='banned';setActiveChip(this);paintAdminUsers(document.getElementById('adminUserSrch')?.value||'')">المحظورون</button>
+        </div>
+        <div id="adminUsersCount" style="font-size:11px;color:var(--t2);margin:4px 2px 8px"></div>
         <div id="adminUsersList"></div>
       `);
       paintAdminUsers('');
@@ -4741,6 +4747,26 @@ async function likeCmt(id, btn) {
   const r = await API.post(`/comment/${id}/like`);
   btn.classList.toggle('on', !!r.liked);
   const sp = btn.querySelector('span'); if (sp && r.likes !== undefined) sp.textContent = String(r.likes);
+}
+
+
+let _admSrchT = null;
+function searchAdminUsersLive(q) {
+  paintAdminUsers(q);
+  clearTimeout(_admSrchT);
+  const trimmed = String(q || '').trim();
+  if (!trimmed || !IS_LIVE_API) return;
+  _admSrchT = setTimeout(async () => {
+    try {
+      const res = await API.get('/admin/users?limit=500&q=' + encodeURIComponent(trimmed));
+      const arr = Array.isArray(res) ? res : (res?.users || []);
+      if (arr.length) {
+        const seen = new Set((window._adminUsers || []).map(x => String(x.id)));
+        arr.forEach(u => { if (!seen.has(String(u.id))) window._adminUsers.push(u); });
+        paintAdminUsers(trimmed);
+      }
+    } catch (_) {}
+  }, 320);
 }
 
 function paintAdminUsers(q = '') {
@@ -5584,7 +5610,13 @@ function saveSysMsgs() {
   cfg.maintenanceMsg = document.getElementById('sysMaintMsg')?.value.trim() || '';
   cfg.botWelcomeMsg = document.getElementById('sysWelcMsg')?.value.trim() || '';
   STORE.setJSON('em_sys_cfg', cfg);
-  toast('تم حفظ رسائل النظام', 'ok');
+  if (IS_LIVE_API) {
+    API.post('/admin/system/config', cfg)
+      .then(() => toast('تم حفظ رسائل النظام على السيرفر للجميع ✅', 'ok'))
+      .catch(() => toast('حُفظت محلياً — فعّل /api/admin/system/config لتطبيقها للجميع', 'info'));
+  } else {
+    toast('تم حفظ رسائل النظام', 'ok');
+  }
 }
 function resetSysCfg() {
   openModal({
