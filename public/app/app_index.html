@@ -1794,6 +1794,45 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 }
 .ch-swatch.on { border-color: #fff; transform: scale(1.1); }
 
+/* ── Pro Shatter/Break Capture FX + Wood Texture + Board Shake ── */
+.ch-shell .bd-grid {
+  border: 3px solid #1b1a17 !important;
+  box-shadow: 0 12px 30px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.08) !important;
+}
+.ch-shell .bd-sq.l { background-image: linear-gradient(135deg, rgba(255,255,255,.14), rgba(0,0,0,.04)) !important; }
+.ch-shell .bd-sq.d { background-image: linear-gradient(135deg, rgba(255,255,255,.06), rgba(0,0,0,.14)) !important; }
+.ch-shell .ch-svg-pc { filter: drop-shadow(0 2.5px 2px rgba(0,0,0,.42)) !important; }
+.bd-grid.ch-shake { animation: chBoardShake .22s ease-out; }
+@keyframes chBoardShake {
+  0%,100% { transform: translate(0,0); }
+  20% { transform: translate(-2.5px, 1.5px); }
+  45% { transform: translate(2.5px, -1.5px); }
+  70% { transform: translate(-1.5px, 1px); }
+}
+.ch-shatter-piece {
+  position: absolute; z-index: 26; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  will-change: transform, opacity;
+  animation: chPieceBreak var(--dur, .44s) cubic-bezier(.16,.8,.36,1) forwards;
+}
+.ch-shatter-piece svg { width: 88%; height: 88%; display: block; }
+@keyframes chPieceBreak {
+  0%   { transform: translate(0,0) rotate(0deg) scale(1); opacity: 1; }
+  25%  { opacity: .95; }
+  100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(.72); opacity: 0; }
+}
+.ch-crack-flash {
+  position: absolute; z-index: 28; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,255,255,.85) 0%, rgba(253,224,71,.5) 35%, transparent 72%);
+  border-radius: 50%;
+  animation: chCrackPop .32s ease-out forwards;
+}
+@keyframes chCrackPop {
+  0% { transform: scale(.2); opacity: 1; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+
 /* ── Flicker-Free Slide Piece & Video-Style Capture Ring ── */
 .ch-shell .bd-sq.cap::after {
   content: ''; position: absolute; inset: 4%;
@@ -7378,15 +7417,36 @@ function delStudyChallenge(id) {
     if (!sqW || !sqH) return;
     boardEl.style.position = 'relative';
     if (capturedPiece) {
-      const fadeEl = document.createElement('div');
-      fadeEl.className = 'ch-cap-fade';
-      fadeEl.style.left = (dc * sqW) + 'px';
-      fadeEl.style.top = (dr * sqH) + 'px';
-      fadeEl.style.width = sqW + 'px';
-      fadeEl.style.height = sqH + 'px';
-      fadeEl.innerHTML = renderChessSvg(capturedPiece);
-      boardEl.appendChild(fadeEl);
-      setTimeout(() => fadeEl.remove(), 270);
+      // Real 4-quadrant shatter + crack flash + micro board shake
+      boardEl.classList.remove('ch-shake');
+      void boardEl.offsetWidth;
+      boardEl.classList.add('ch-shake');
+      const flash = document.createElement('div');
+      flash.className = 'ch-crack-flash';
+      flash.style.left = (dc * sqW) + 'px'; flash.style.top = (dr * sqH) + 'px';
+      flash.style.width = sqW + 'px'; flash.style.height = sqH + 'px';
+      boardEl.appendChild(flash);
+      setTimeout(() => flash.remove(), 340);
+
+      const clips = [
+        { clip: 'polygon(0 0, 54% 0, 48% 52%, 0 48%)',     tx: '-18px', ty: '-18px', rot: '-26deg' },
+        { clip: 'polygon(52% 0, 100% 0, 100% 54%, 46% 50%)', tx: '20px',  ty: '-16px', rot: '28deg'  },
+        { clip: 'polygon(0 46%, 50% 50%, 44% 100%, 0 100%)', tx: '-16px', ty: '22px',  rot: '-22deg' },
+        { clip: 'polygon(48% 48%, 100% 52%, 100% 100%, 42% 100%)', tx: '20px', ty: '20px', rot: '24deg' }
+      ];
+      clips.forEach(cfg => {
+        const pieceFrag = document.createElement('div');
+        pieceFrag.className = 'ch-shatter-piece';
+        pieceFrag.style.left = (dc * sqW) + 'px'; pieceFrag.style.top = (dr * sqH) + 'px';
+        pieceFrag.style.width = sqW + 'px'; pieceFrag.style.height = sqH + 'px';
+        pieceFrag.style.clipPath = cfg.clip;
+        pieceFrag.style.setProperty('--tx', cfg.tx);
+        pieceFrag.style.setProperty('--ty', cfg.ty);
+        pieceFrag.style.setProperty('--rot', cfg.rot);
+        pieceFrag.innerHTML = renderChessSvg(capturedPiece);
+        boardEl.appendChild(pieceFrag);
+        setTimeout(() => pieceFrag.remove(), 460);
+      });
     }
     const ghost = document.createElement('div');
     ghost.className = 'ch-slide-ghost';
@@ -7634,38 +7694,59 @@ function delStudyChallenge(id) {
       if (!_chAudioCtx) _chAudioCtx = new AC();
       if (_chAudioCtx.state === 'suspended') _chAudioCtx.resume();
       const now = _chAudioCtx.currentTime;
-      const osc = _chAudioCtx.createOscillator();
-      const gain = _chAudioCtx.createGain();
-      osc.connect(gain); gain.connect(_chAudioCtx.destination);
+      const ctx = _chAudioCtx;
+      const noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.14), ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.025));
+
+      const playWoodKnock = (freqStart, freqEnd, vol, delay, dur, bpFreq, q) => {
+        const t = now + (delay || 0);
+        // Filtered noise transient (real wood surface contact)
+        const ns = ctx.createBufferSource(); ns.buffer = noiseBuf;
+        const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = bpFreq; flt.Q.value = q;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(vol * 1.15, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        ns.connect(flt); flt.connect(ng); ng.connect(ctx.destination);
+        ns.start(t); ns.stop(t + dur + 0.02);
+        // Warm hollow wooden body resonance
+        const osc = ctx.createOscillator(); osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freqStart, t);
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+        const og = ctx.createGain();
+        og.gain.setValueAtTime(vol, t);
+        og.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.015);
+        osc.connect(og); og.connect(ctx.destination);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      };
+
       if (kind === 'move') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(195, now);
-        osc.frequency.exponentialRampToValueAtTime(75, now + 0.065);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
-        osc.start(now); osc.stop(now + 0.08);
+        playWoodKnock(165, 68, 0.28, 0, 0.055, 920, 1.8);
       } else if (kind === 'capture') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(260, now);
-        osc.frequency.exponentialRampToValueAtTime(60, now + 0.11);
-        gain.gain.setValueAtTime(0.22, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.start(now); osc.stop(now + 0.125);
+        // Sharp wooden snap + heavier shatter thud
+        playWoodKnock(240, 58, 0.36, 0, 0.085, 1850, 1.1);
+        playWoodKnock(130, 46, 0.26, 0.032, 0.11, 620, 1.4);
       } else if (kind === 'check') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(660, now);
-        osc.frequency.exponentialRampToValueAtTime(440, now + 0.14);
-        gain.gain.setValueAtTime(0.16, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        osc.start(now); osc.stop(now + 0.17);
+        [698, 932].forEach((f, i) => {
+          const osc = ctx.createOscillator(); osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + i * 0.07);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.14, now + i * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.22);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.24);
+        });
       } else if (kind === 'win') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(523, now);
-        osc.frequency.setValueAtTime(659, now + 0.09);
-        osc.frequency.setValueAtTime(784, now + 0.18);
-        gain.gain.setValueAtTime(0.16, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-        osc.start(now); osc.stop(now + 0.36);
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const osc = ctx.createOscillator(); osc.type = 'triangle';
+          const t = now + i * 0.085;
+          osc.frequency.setValueAtTime(f, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.16, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t); osc.stop(t + 0.38);
+        });
       }
     } catch (_) {}
   }
