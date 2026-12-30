@@ -6129,47 +6129,68 @@ function delStudyChallenge(id) {
   }
 
   function drawLudo() {
-    setHeader('لودو الكلاسيكية (Ludo) 🎲', true);
     const curPl = LD_PLAYERS[_ld.turn];
     const isHuman = ldIsHuman(_ld.turn);
     const active = ldActivePlayers();
     const movable = (_ld.rolled && isHuman && !_ld.over) ? ldMovableTokens(_ld.turn, _ld.dice) : [];
+    const modeHtml = `
+      <button class="em-btn em-btn-sm ${_ld.mode==='ai'?'em-btn-p':''}" onclick="window.ldSetMode('ai')">🤖 ضد 3 بوتات</button>
+      <button class="em-btn em-btn-sm ${_ld.mode==='p2'?'em-btn-p':''}" onclick="window.ldSetMode('p2')">👥 لاعبان</button>
+      <button class="em-btn em-btn-sm ${_ld.mode==='p4'?'em-btn-p':''}" onclick="window.ldSetMode('p4')">👨‍👩‍👧‍👦 4 محلي</button>`;
+    const hudHtml = LD_PLAYERS.map((pl, pi) => {
+      const isAct = active.includes(pi);
+      const done = _ld.pos[pi].filter(s => s >= 56).length;
+      const rank = _ld.winners.indexOf(pi);
+      return `<div class="ld-pl-pill ${pi===_ld.turn && !_ld.over ? 'active' : ''}" style="border-color:${pi===_ld.turn?pl.col:'var(--ln)'};opacity:${isAct?1:0.35}">
+        <span>${pl.emoji} ${pl.shortName}</span>
+        <span class="num" style="font-size:9.5px">${rank !== -1 ? `🏅 #${rank+1}` : `${done}/4`}</span>
+      </div>`;
+    }).join('');
+    const diceInfoHtml = `
+      <div style="font-weight:800;color:${curPl.col}">${curPl.emoji} دور: ${curPl.name}</div>
+      <div style="color:var(--t2)">${_ld.over ? 'انتهت المباراة' : (_ld.rolling ? 'جارٍ رمي النرد...' : (isHuman && !_ld.rolled ? 'اضغط النرد للرمي' : (isHuman && _ld.rolled ? 'اضغط قطعة متوهجة على الرقعة' : 'دور البوت...')))}</div>`;
+    const pawnsHtml = movable.length ? `
+      <div class="em-g2" style="gap:5px;margin-bottom:8px">
+        ${movable.map(k => {
+          const s = _ld.pos[_ld.turn][k];
+          return `<button class="ld-pawn" style="background:${curPl.col}" onclick="window.ldMove(${k})">قطعة ${k+1} (${s===-1?'خروج للبدء':s>=51?`طريق الفوز ${s-50}/5`:`${s}/56`})</button>`;
+        }).join('')}
+      </div>` : '';
+
+    // In-place surgical DOM update: ZERO page re-render, ZERO flicker, ZERO scroll reset!
+    const stage = document.getElementById('ldStage');
+    if (stage) {
+      const mr = document.getElementById('ldModeRow'); if (mr) mr.innerHTML = modeHtml;
+      const msgEl = document.getElementById('ldMsg');
+      if (msgEl) { msgEl.style.color = _ld.over ? '#10b981' : 'var(--t1)'; msgEl.innerHTML = _ld.over || _ld.msg; }
+      const hudEl = document.getElementById('ldHud'); if (hudEl) hudEl.innerHTML = hudHtml;
+      const bh = document.getElementById('ldBoardHost'); if (bh) bh.innerHTML = buildLudoBoardHtml();
+      const db = document.getElementById('ldDiceBox');
+      if (db) {
+        db.className = `ld-dice-box ${_ld.rolling?'rolling':(_ld.diceLanded?'landed':'')}`;
+        db.style.borderColor = curPl.col;
+        db.disabled = !!(_ld.over || _ld.busy || !isHuman || _ld.rolled || _ld.rolling);
+        db.innerHTML = ldDiceHtml(_ld.dice);
+      }
+      const di = document.getElementById('ldDiceInfo'); if (di) di.innerHTML = diceInfoHtml;
+      const ph = document.getElementById('ldPawnsHost'); if (ph) ph.innerHTML = pawnsHtml;
+      return;
+    }
+
+    setHeader('لودو الكلاسيكية (Ludo) 🎲', true);
     render(`
-      <div class="em-card ld-wrap">
-        <div class="em-row" style="justify-content:center;gap:6px;margin-bottom:6px">
-          <button class="em-btn em-btn-sm ${_ld.mode==='ai'?'em-btn-p':''}" onclick="window.ldSetMode('ai')">🤖 ضد 3 بوتات</button>
-          <button class="em-btn em-btn-sm ${_ld.mode==='p2'?'em-btn-p':''}" onclick="window.ldSetMode('p2')">👥 لاعبان</button>
-          <button class="em-btn em-btn-sm ${_ld.mode==='p4'?'em-btn-p':''}" onclick="window.ldSetMode('p4')">👨‍👩‍👧‍👦 4 محلي</button>
-        </div>
-        <div style="font-size:12.5px;font-weight:800;margin-bottom:4px;min-height:20px;color:${_ld.over?'#10b981':'var(--t1)'}">${_ld.over || _ld.msg}</div>
-        <div class="ld-hud">
-          ${LD_PLAYERS.map((pl, pi) => {
-            const isAct = active.includes(pi);
-            const done = _ld.pos[pi].filter(s => s >= 56).length;
-            const rank = _ld.winners.indexOf(pi);
-            return `<div class="ld-pl-pill ${pi===_ld.turn && !_ld.over ? 'active' : ''}" style="border-color:${pi===_ld.turn?pl.col:'var(--ln)'};opacity:${isAct?1:0.35}">
-              <span>${pl.emoji} ${pl.shortName}</span>
-              <span class="num" style="font-size:9.5px">${rank !== -1 ? `🏅 #${rank+1}` : `${done}/4`}</span>
-            </div>`;
-          }).join('')}
-        </div>
-        ${buildLudoBoardHtml()}
+      <div class="em-card ld-wrap" id="ldStage">
+        <div class="em-row" id="ldModeRow" style="justify-content:center;gap:6px;margin-bottom:6px">${modeHtml}</div>
+        <div id="ldMsg" style="font-size:12.5px;font-weight:800;margin-bottom:4px;min-height:20px;color:${_ld.over?'#10b981':'var(--t1)'}">${_ld.over || _ld.msg}</div>
+        <div class="ld-hud" id="ldHud">${hudHtml}</div>
+        <div id="ldBoardHost">${buildLudoBoardHtml()}</div>
         <div class="ld-dice-bar">
-          <button type="button" class="ld-dice-box ${_ld.rolling?'rolling':(_ld.diceLanded?'landed':'')}" style="border-color:${curPl.col}" ${(_ld.over || _ld.busy || !isHuman || _ld.rolled || _ld.rolling) ? 'disabled' : ''} onclick="window.ldRoll()">
+          <button type="button" id="ldDiceBox" class="ld-dice-box ${_ld.rolling?'rolling':(_ld.diceLanded?'landed':'')}" style="border-color:${curPl.col}" ${(_ld.over || _ld.busy || !isHuman || _ld.rolled || _ld.rolling) ? 'disabled' : ''} onclick="window.ldRoll()">
             ${ldDiceHtml(_ld.dice)}
           </button>
-          <div style="text-align:right;font-size:11.5px;line-height:1.5;max-width:190px">
-            <div style="font-weight:800;color:${curPl.col}">${curPl.emoji} دور: ${curPl.name}</div>
-            <div style="color:var(--t2)">${_ld.over ? 'انتهت المباراة' : (_ld.rolling ? 'جارٍ رمي النرد...' : (isHuman && !_ld.rolled ? 'اضغط النرد للرمي' : (isHuman && _ld.rolled ? 'اضغط قطعة متوهجة على الرقعة' : 'دور البوت...')))}</div>
-          </div>
+          <div id="ldDiceInfo" style="text-align:right;font-size:11.5px;line-height:1.5;max-width:190px">${diceInfoHtml}</div>
         </div>
-        ${movable.length ? `
-          <div class="em-g2" style="gap:5px;margin-bottom:8px">
-            ${movable.map(k => {
-              const s = _ld.pos[_ld.turn][k];
-              return `<button class="ld-pawn" style="background:${curPl.col}" onclick="window.ldMove(${k})">قطعة ${k+1} (${s===-1?'خروج للبدء':s>=51?`طريق الفوز ${s-50}/5`:`${s}/56`})</button>`;
-            }).join('')}
-          </div>` : ''}
+        <div id="ldPawnsHost">${pawnsHtml}</div>
         <div class="em-g2">
           <button class="em-btn em-btn-p" onclick="window.playLudo()">↻ لعبة جديدة</button>
           <button class="em-btn" onclick="PAGES.arcade()">الألعاب</button>
@@ -6244,12 +6265,29 @@ function delStudyChallenge(id) {
 
   function ldRollDiceAnim(onDone) {
     if (!_ld || _ld.over) return;
-    const finalD = 1 + Math.floor(Math.random() * 6);
-    _ld.dice = finalD;
-    _ld.rolling = false;
-    _ld.diceLanded = false;
-    drawLudo();
-    onDone(finalD);
+    _ld.rolling = true; _ld.diceLanded = false;
+    const db = document.getElementById('ldDiceBox');
+    if (db) { db.className = 'ld-dice-box rolling'; db.disabled = true; }
+    let ticks = 0;
+    const maxTicks = 6;
+    const tick = () => {
+      if (!_ld || _ld.over) return;
+      _ld.dice = 1 + Math.floor(Math.random() * 6);
+      const box = document.getElementById('ldDiceBox');
+      if (box) box.innerHTML = ldDiceHtml(_ld.dice);
+      ticks++;
+      if (ticks < maxTicks) {
+        setTimeout(tick, 65);
+      } else {
+        const finalD = 1 + Math.floor(Math.random() * 6);
+        _ld.dice = finalD;
+        _ld.rolling = false;
+        _ld.diceLanded = true;
+        if (box) { box.className = 'ld-dice-box landed'; box.innerHTML = ldDiceHtml(finalD); }
+        setTimeout(() => { if (_ld) _ld.diceLanded = false; onDone(finalD); }, 180);
+      }
+    };
+    tick();
   }
 
   function ldAnimateMove(pi, k, d, onDone) {
