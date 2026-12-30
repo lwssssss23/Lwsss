@@ -6101,8 +6101,21 @@ function delStudyChallenge(id) {
 (function () {
   'use strict';
 
-  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+  const _emScopeUid = () => {
+    try {
+      const id = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || (typeof TG_USER !== 'undefined' && TG_USER?.id) || (typeof PROFILE !== 'undefined' && PROFILE?.user?.id) || 'anon';
+      return String(id);
+    } catch (_) { return 'anon'; }
+  };
+  const _emScopedKey = k => {
+    if (typeof k !== 'string') return k;
+    if (/^em_(vm_best|vm_stats|mem_maxlvl|chp_pts|chp_idx|ch_theme|ch_diff|ch_time|ch_mute|ld_mute)$/.test(k)) {
+      return `${k}_${_emScopeUid()}`;
+    }
+    return k;
+  };
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(_emScopedKey(k)); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(_emScopedKey(k), JSON.stringify(v)); } catch (_) {} };
   const uid = () => `m_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
 
   /* ── 1. LMD GPA CALCULATOR (Configurable Policy per University) ── */
@@ -6416,8 +6429,21 @@ function delStudyChallenge(id) {
 (function () {
   'use strict';
 
-  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+  const _emScopeUid = () => {
+    try {
+      const id = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || (typeof TG_USER !== 'undefined' && TG_USER?.id) || (typeof PROFILE !== 'undefined' && PROFILE?.user?.id) || 'anon';
+      return String(id);
+    } catch (_) { return 'anon'; }
+  };
+  const _emScopedKey = k => {
+    if (typeof k !== 'string') return k;
+    if (/^em_(vm_best|vm_stats|mem_maxlvl|chp_pts|chp_idx|ch_theme|ch_diff|ch_time|ch_mute|ld_mute)$/.test(k)) {
+      return `${k}_${_emScopeUid()}`;
+    }
+    return k;
+  };
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(_emScopedKey(k)); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(_emScopedKey(k), JSON.stringify(v)); } catch (_) {} };
   const best = (g, val) => {
     const b = lsGet('em_vm_best', {});
     if (val !== undefined && val > (b[g] || 0)) { b[g] = val; lsSet('em_vm_best', b); }
@@ -7180,8 +7206,21 @@ function delStudyChallenge(id) {
 (function () {
   'use strict';
 
-  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
-  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+  const _emScopeUid = () => {
+    try {
+      const id = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || (typeof TG_USER !== 'undefined' && TG_USER?.id) || (typeof PROFILE !== 'undefined' && PROFILE?.user?.id) || 'anon';
+      return String(id);
+    } catch (_) { return 'anon'; }
+  };
+  const _emScopedKey = k => {
+    if (typeof k !== 'string') return k;
+    if (/^em_(vm_best|vm_stats|mem_maxlvl|chp_pts|chp_idx|ch_theme|ch_diff|ch_time|ch_mute|ld_mute)$/.test(k)) {
+      return `${k}_${_emScopeUid()}`;
+    }
+    return k;
+  };
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(_emScopedKey(k)); return v ? JSON.parse(v) : d; } catch (_) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(_emScopedKey(k), JSON.stringify(v)); } catch (_) {} };
   const addWin = g => { const b = lsGet('em_vm_best', {}); b[g] = (b[g] || 0) + 1; lsSet('em_vm_best', b); window._arcRecPlay?.(g, true, b[g]); };
 
 
