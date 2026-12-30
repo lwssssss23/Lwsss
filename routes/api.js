@@ -865,6 +865,44 @@ router.use((err, req, res, next) => {
 
 try { require('./security_ops_routes').mount(router, { auth, requirePerm, requireOwner }); } catch (e) { console.error('[SecOps] routes not mounted:', e.message); } // SECOPS-P3:routes
 require('./group_api').mount(router, { auth, requirePerm });
+// ── معاينة وتحميل الملفات بروابط موقعة صالحة ساعة ──
+const nodeCrypto = require('crypto');
+const fileSig = (id, exp) => nodeCrypto.createHmac('sha256', 'file:' + process.env.BOT_TOKEN).update(id + '.' + exp).digest('hex');
+router.get('/file/:id/link', auth, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const f = await filesDb.getFile(id);
+    if (!f?.file_id || f.is_deleted || f.file_type === 'link' || f.file_size > 20 * 1024 * 1024) return res.json({});
+    const exp = Date.now() + 3600000;
+    res.json({ t: exp + '.' + fileSig(id, exp) });
+  } catch (e) { res.status(500).json({ error: 'Server error' }); }
+});
+async function pipeTelegramFile(req, res, asDownload) {
+  try {
+    const id = parseInt(req.params.id);
+    const [exp, sig] = String(req.query.t || '').split('.');
+    const good = fileSig(id, exp);
+    if (!(Number(exp) > Date.now()) || !sig || sig.length !== good.length || !nodeCrypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return res.status(403).json({ error: 'Forbidden' });
+    const f = await filesDb.getFile(id);
+    if (!f?.file_id || f.is_deleted) return res.status(404).json({ error: 'Not found' });
+    const info = await fetch(`https://api.telegram.org/bot${process.env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(f.file_id)}`).then(r => r.json());
+    if (!info.ok || !info.result?.file_path) return res.status(502).json({ error: 'Cannot fetch file' });
+    const up = await fetch(`https://api.telegram.org/file/bot${process.env.BOT_TOKEN}/${info.result.file_path}`);
+    if (!up.ok) return res.status(502).json({ error: 'Cannot fetch file' });
+    const ext = (info.result.file_path.split('.').pop() || '').toLowerCase();
+    const type = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', mp3: 'audio/mpeg' }[ext];
+    let name = String(f.file_name || f.title || 'file').replace(/["\r\n\/\\]/g, '');
+    if (ext && !name.toLowerCase().endsWith('.' + ext)) name += '.' + ext;
+    res.setHeader('Content-Type', type || 'application/octet-stream');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Access-Control-Allow-Origin', 'https://web.telegram.org');
+    res.setHeader('Content-Disposition', `${asDownload || !type ? 'attachment' : 'inline'}; filename="file.${ext}"; filename*=UTF-8''${encodeURIComponent(name)}`);
+    res.send(Buffer.from(await up.arrayBuffer()));
+  } catch (e) { res.status(500).json({ error: 'Server error' }); }
+}
+router.get('/file/:id/view', (req, res) => pipeTelegramFile(req, res, false));
+router.get('/file/:id/download', (req, res) => pipeTelegramFile(req, res, true));
+
 module.exports = router;
 
 // ── Input length sanitizer (injected fix) ──

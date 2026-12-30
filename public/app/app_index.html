@@ -1373,6 +1373,50 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 }
 
 /* ══════════════════════════════════════════════════════════
+   IN-APP FILE VIEWER (DIRECT PREVIEW & DOWNLOAD)
+   ══════════════════════════════════════════════════════════ */
+.fv-box {
+  background: var(--surface); border: 1px solid var(--ln); border-radius: 18px;
+  overflow: hidden; margin: 10px 0 12px;
+  box-shadow: 0 8px 22px rgba(0,0,0,.18);
+}
+.fv-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 12px; background: var(--surface-2); border-bottom: 1px solid var(--ln);
+  font-size: 12px; font-weight: 800; color: var(--t1);
+}
+.fv-stage {
+  position: relative; width: 100%; background: #0f172a;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 220px; max-height: 440px; overflow: hidden;
+}
+.fv-stage iframe { width: 100%; height: 420px; border: none; background: #fff; display: block; }
+.fv-stage img { max-width: 100%; max-height: 420px; object-fit: contain; display: block; cursor: zoom-in; }
+.fv-stage video { width: 100%; max-height: 360px; background: #000; display: block; }
+.fv-fallback {
+  padding: 20px 14px; text-align: center; color: #cbd5e1; font-size: 12.5px; line-height: 1.6;
+}
+.fv-meta-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px; margin-bottom: 10px;
+}
+.fv-meta-pill {
+  background: var(--surface); border: 1px solid var(--ln); border-radius: 12px;
+  padding: 7px 6px; text-align: center; font-size: 10.5px; color: var(--t2);
+}
+.fv-meta-pill b { display: block; font-size: 12.5px; color: var(--t1); margin-bottom: 2px; }
+.fv-modal-frame {
+  position: fixed; inset: 0; z-index: 9998; background: #020617;
+  display: flex; flex-direction: column;
+}
+.fv-modal-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; background: #0f172a; border-bottom: 1px solid rgba(255,255,255,.12);
+  color: #fff; font-size: 13px; font-weight: 700;
+}
+.fv-modal-frame iframe { flex: 1; width: 100%; border: none; background: #fff; }
+
+/* ══════════════════════════════════════════════════════════
    CLASSIC BOARD & STRATEGY GAMES: CHESS, DAMA, LUDO, CONNECT 4
    ══════════════════════════════════════════════════════════ */
 .vm-g13 { background: linear-gradient(145deg, #1c1917, #44403c 55%, #b45309); }
@@ -2318,9 +2362,29 @@ const PAGES = {
     showSkel(3);
     const [f, cr] = await Promise.all([API.get('/file/' + fileId), API.get('/comments/' + fileId).catch(() => ({ comments: [] }))]);
     const cmts = Array.isArray(cr) ? cr : (cr.comments || []), ft = ftype(f.file_type), ur = f.rating?.user || 0;
+    const directUrl = getDirectFileUrl(f);
+    const vt = !directUrl && IS_LIVE_API ? (await API.get(`/file/${f.id}/link`).catch(() => ({}))).t : '';
+    const viewUrl = directUrl || (vt ? `/api/file/${f.id}/view?t=${vt}` : '');
+    const dlUrl = directUrl || (vt ? `/api/file/${f.id}/download?t=${vt}` : '');
+    const fileExt = (f.file_name || f.title || '').includes('.') ? (f.file_name || f.title).split('.').pop().toUpperCase().slice(0, 5) : (f.file_type === 'photo' ? 'IMG' : f.file_type === 'video' ? 'MP4' : f.file_type === 'link' ? 'LINK' : 'PDF');
+    window._curPreviewFile = { ...f, _viewUrl: viewUrl, _dlUrl: dlUrl, _directUrl: directUrl };
+
     render(`<div class="pvhero"><div class="pv-ico">${icon(ft.ico,'ico-xl')}</div><div class="pvtitle">${esc(f.title)}</div>${f.description?`<div class="pvdesc">${esc(f.description)}</div>`:''}<div class="pvstats num"><span class="pvstat">${icon('dl','ico-sm')} ${f.downloads||0}</span><span class="pvstat">${cmts.length} تعليق</span>${f.rating?.avg?`<span class="pvstat">★ ${Number(f.rating.avg).toFixed(1)}</span>`:''}</div></div>
-      <button class="btn btn-primary" type="button" onclick="sendFile(${f.id},this)">${icon('dl','ico-sm')} تحميل عبر البوت</button>
-      <div class="btn-row"><button class="btn btn-soft-gold${f.fav?' on':''}" id="favBtn_${f.id}" type="button" onclick="toggleFav(${f.id})">${icon('star','ico-sm')} ${f.fav?'محفوظ':'حفظ'}</button><button class="btn btn-ghost" type="button" onclick='copyText(${JSON.stringify(f.title)})'>${icon('share','ico-sm')} مشاركة</button></div>
+      <div class="fv-meta-grid">
+        <div class="fv-meta-pill"><b>${esc(fileExt)}</b>النوع</div>
+        <div class="fv-meta-pill"><b class="num">${f.file_size ? fmtSize(f.file_size) : '—'}</b>الحجم</div>
+        <div class="fv-meta-pill"><b class="num">${f.downloads||0}</b>التحميلات</div>
+      </div>
+      <div class="btn-row" style="margin-bottom:8px">
+        <button class="btn btn-primary" type="button" onclick="toggleInlineFileViewer()">👁️ معاينة المحتوى</button>
+        <button class="btn btn-soft-gold" type="button" onclick="downloadFileDirect(${f.id},this)">${icon('dl','ico-sm')} تحميل للجهاز</button>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px">
+        <button class="btn btn-ghost" type="button" onclick="sendFile(${f.id},this)">✈️ إرسال عبر البوت</button>
+        <button class="btn btn-soft-gold${f.fav?' on':''}" id="favBtn_${f.id}" type="button" onclick="toggleFav(${f.id})">${icon('star','ico-sm')} ${f.fav?'محفوظ':'حفظ'}</button>
+        <button class="btn btn-ghost" type="button" onclick='copyText(${JSON.stringify(f.title)})'>${icon('share','ico-sm')} مشاركة</button>
+      </div>
+      <div id="inlineFvHost"></div>
       <div class="rate-card"><div style="font-size:13px;font-weight:700">قيّم هذا الملف</div><div class="strow">${[1,2,3,4,5].map(i=>`<button class="stb${i<=ur?' on':''}" id="st_${f.id}_${i}" type="button" onclick="rateFile(${f.id},${i})">★</button>`).join('')}</div></div>
       <div class="sh"><div class="sh-title"><span class="sh-bar"></span>التعليقات (<span id="cmtCount_${f.id}">${cmts.length}</span>)</div><button class="sh-link" type="button" onclick="openReportModal(${f.id})">${icon('flag','ico-sm')} إبلاغ</button></div>
       <div class="cmtbox"><textarea class="inp" id="cin_${f.id}" rows="1" placeholder="شارك رأيك..."></textarea><button class="cmtsend" type="button" onclick="addCmt(${f.id})">${icon('send','ico-sm')}</button></div>
@@ -3904,6 +3968,85 @@ async function runSearch(q) {
 }
 function clearSearch() { const si = document.getElementById('si'); if (si) si.value = ''; document.getElementById('sClear')?.classList.add('hidden'); const sr = document.getElementById('sr'); if (sr) sr.innerHTML = emptyHtml('🔍', 'ابدأ بالبحث'); }
 
+function getDirectFileUrl(f) {
+  if (!f) return '';
+  const cand = f.file_url || f.download_url || f.media_url || f.url || f.link || '';
+  return /^(https?:|data:|blob:)/.test(String(cand)) ? String(cand) : '';
+}
+function fmtSize(bytes) {
+  const b = Number(bytes || 0);
+  if (!b) return '—';
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(0) + ' KB';
+  return (b / 1048576).toFixed(1) + ' MB';
+}
+function closeFullFvModal() {
+  document.getElementById('emFvModal')?.remove();
+}
+function openFullFvModal(url, title) {
+  closeFullFvModal();
+  const el = document.createElement('div');
+  el.id = 'emFvModal';
+  el.className = 'fv-modal-frame';
+  el.innerHTML = `<div class="fv-modal-bar"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(title||'معاينة الملف')}</span><div style="display:flex;gap:6px"><button class="btn btn-primary btn-sm" type="button" onclick='openExternal(${JSON.stringify(url)})'>فتح خارجياً</button><button class="btn btn-ghost btn-sm" type="button" onclick="closeFullFvModal()">✕ إغلاق</button></div></div><iframe src="${esc(url)}" allowfullscreen></iframe>`;
+  document.body.appendChild(el);
+}
+function toggleInlineFileViewer() {
+  const host = document.getElementById('inlineFvHost');
+  const f = window._curPreviewFile;
+  if (!host || !f) return;
+  if (host.innerHTML.trim()) { host.innerHTML = ''; return; }
+  const url = f._viewUrl || '';
+  if (!url) {
+    host.innerHTML = `<div class="fv-box"><div class="fv-stage"><div class="fv-fallback">📄 هذا الملف متاح عبر البوت أو بعد تفعيل رابط المعاينة المباشرة من السيرفر.<br><button class="btn btn-primary btn-sm" style="margin-top:10px" type="button" onclick="sendFile(${f.id},this)">✈️ إرسال عبر البوت</button></div></div></div>`;
+    return;
+  }
+  const type = f.file_type || 'document';
+  let body = '';
+  if (type === 'photo') {
+    body = `<img src="${esc(url)}" alt="${esc(f.title||'')}" onclick='openImageLightbox(${JSON.stringify(url)},${JSON.stringify(f.title||"")})' onerror="this.outerHTML='<div class=fv-fallback>تعذر عرض الصورة مباشرة — جرّب التحميل أو الإرسال عبر البوت.</div>'">`;
+  } else if (type === 'video') {
+    body = `<video src="${esc(url)}" controls playsinline preload="metadata" onerror="this.outerHTML='<div class=fv-fallback>تعذر تشغيل الفيديو مباشرة — جرّب التحميل أو الإرسال عبر البوت.</div>'"></video>`;
+  } else if (type === 'link') {
+    body = `<div class="fv-fallback">🔗 رابط خارجي:<br><b style="direction:ltr;display:inline-block;margin:6px 0;word-break:break-all">${esc(url)}</b><br><button class="btn btn-primary btn-sm" style="margin-top:8px" type="button" onclick='openExternal(${JSON.stringify(url)})'>فتح الرابط</button></div>`;
+  } else {
+    body = window.Telegram?.WebApp?.platform === 'android' ? `<div class="fv-fallback"><button class="btn btn-primary" type="button" onclick='openExternal(${JSON.stringify(new URL(url, location.href).href)})'>📄 فتح الملف</button></div>` : `<iframe src="${esc(url)}" title="${esc(f.title||'معاينة')}" loading="lazy"></iframe>`;
+  }
+  host.innerHTML = `<div class="fv-box"><div class="fv-head"><span>👁️ معاينة مباشرة: ${esc(f.title||'')}</span><div style="display:flex;gap:5px">${type==='document'?`<button class="btn btn-ghost btn-sm" type="button" onclick='openFullFvModal(${JSON.stringify(url)},${JSON.stringify(f.title||"")})'>ملء الشاشة</button>`:''}<button class="btn btn-ghost btn-sm" type="button" onclick="document.getElementById('inlineFvHost').innerHTML=''">✕</button></div></div><div class="fv-stage">${body}</div></div>`;
+}
+async function downloadFileDirect(id, btn) {
+  const f = window._curPreviewFile;
+  if (!f) return;
+  if (f.file_type === 'link' && f._directUrl) { openExternal(f._directUrl); return; }
+  const dlUrl = f._dlUrl || '';
+  if (!dlUrl) { toast('الرابط المباشر غير متوفر — جاري الإرسال عبر البوت', 'info'); return sendFile(id, btn); }
+  if (!f._directUrl && window.Telegram?.WebApp?.isVersionAtLeast?.('8.0')) { window.Telegram.WebApp.downloadFile({ url: location.origin + dlUrl, file_name: f.file_name || (f.title || 'file') + (f.file_type === 'photo' ? '.jpg' : f.file_type === 'video' ? '.mp4' : '.pdf') }); return; }
+  const oldTxt = btn?.innerHTML;
+  if (btn) { btn.disabled = true; btn.textContent = 'جاري التحميل...'; }
+  try {
+    if (f._directUrl) {
+      const a = document.createElement('a');
+      a.href = f._directUrl; a.download = f.file_name || f.title || 'file'; a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('بدأ تحميل الملف إلى جهازك ✅', 'ok');
+    } else {
+      const res = await fetch(dlUrl, { headers: { 'x-init-data': ID_DATA } });
+      if (!res.ok) throw new Error('direct_unavailable');
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl; a.download = f.file_name || (f.title || 'file') + (f.file_type === 'photo' ? '.jpg' : f.file_type === 'video' ? '.mp4' : '.pdf');
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+      toast('تم تحميل الملف إلى جهازك ✅', 'ok');
+    }
+  } catch {
+    toast('مسار التحميل المباشر غير مفعّل في السيرفر بعد — أرسلناه للبوت', 'info');
+    if (btn) { btn.disabled = false; btn.innerHTML = oldTxt; }
+    return sendFile(id, btn);
+  }
+  if (btn) { btn.disabled = false; btn.innerHTML = oldTxt; }
+}
 async function sendFile(id, btn) { btn.disabled = true; btn.textContent = 'جاري الإرسال...'; await API.post('/send/' + id); toast('تم إرسال الملف للبوت', 'ok'); bust('mypts'); btn.textContent = 'تم الإرسال'; setTimeout(() => { btn.disabled = false; btn.innerHTML = `${icon('dl','ico-sm')} تحميل عبر البوت`; }, 2000); }
 async function sendBundle(id, btn) { btn.disabled = true; await API.post('/send-bundle/' + id); toast('تم إرسال الحزمة (+20 XP)', 'ok'); bust('mypts'); btn.disabled = false; }
 async function toggleFav(id) { const r = await API.post('/fav/' + id); const b = document.getElementById('favBtn_' + id); if (b) { b.classList.toggle('on', !!r.fav); b.innerHTML = `${icon('star','ico-sm')} ${r.fav ? 'محفوظ' : 'حفظ'}`; } bust('prof'); toast(r.fav ? 'أُضيف للمفضلة' : 'أُزيل من المفضلة', r.fav ? 'gold' : 'info'); }
