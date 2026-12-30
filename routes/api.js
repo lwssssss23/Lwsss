@@ -375,7 +375,21 @@ router.post('/admin/removeadmin/:id', auth, requireOwner(), async (req, res) => 
   res.json({ ok: true });
 });
 // ══════════════════════════════════════════════════════════════════
-// أضف هذا كاملاً في routes/api.js قبل سطر module.exports = router;
+// أضف هذا كاملاً في routes/api.js قبل سطر 
+const _ludoRooms = new Map();
+router.post('/ludo/room/:code/move', (req, res) => {
+  const code = String(req.params.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (!code) return res.status(400).json({ error: 'bad code' });
+  const data = { ...req.body, code, ts: Date.now() };
+  _ludoRooms.set(code, data);
+  res.json({ ok: true, ts: data.ts });
+});
+router.get('/ludo/room/:code', (req, res) => {
+  const code = String(req.params.code || '').toUpperCase();
+  res.json(_ludoRooms.get(code) || {});
+});
+
+module.exports = router;
 // ══════════════════════════════════════════════════════════════════
 
 // ─── رفع صورة/فيديو من الجهاز مباشرة ────────────────────────────

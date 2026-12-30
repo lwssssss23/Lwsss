@@ -2130,6 +2130,84 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   display: flex; align-items: center; justify-content: center;
 }
 
+
+/* ══════════════════════════════════════════════════════════
+   LUDO PRO — 3D LUXURY BOARD, GLOSSY TOKENS & ONLINE LOBBY
+   ══════════════════════════════════════════════════════════ */
+.ld-wrap {
+  background: radial-gradient(circle at top, #1e293b 0%, #0f172a 70%) !important;
+  border: 1px solid rgba(251,191,36,.28) !important;
+  border-radius: 18px !important;
+  padding: 12px 10px 14px !important;
+  color: #f8fafc;
+}
+.ld-board-outer {
+  border: 4px solid #f59e0b !important;
+  border-radius: 16px !important;
+  box-shadow: 0 16px 38px rgba(0,0,0,.62), 0 0 0 2px rgba(15,23,42,.9), 0 0 22px rgba(245,158,11,.22) !important;
+  contain: layout paint;
+}
+.ld-sq {
+  border: 0.5px solid rgba(148,163,184,.55) !important;
+  background: linear-gradient(145deg, #ffffff, #f1f5f9) !important;
+}
+.ld-yard {
+  box-shadow: inset 0 0 18px rgba(0,0,0,.22), inset 0 2px 6px rgba(255,255,255,.22) !important;
+}
+.ld-yard-inner {
+  border-radius: 16px !important;
+  box-shadow: inset 0 3px 10px rgba(0,0,0,.18), 0 2px 8px rgba(0,0,0,.22) !important;
+  background: linear-gradient(145deg, #ffffff, #f8fafc) !important;
+}
+.ld-base {
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.18), 0 1px 0 rgba(255,255,255,.9) !important;
+}
+.ld-tok {
+  background-image: radial-gradient(circle at 30% 25%, rgba(255,255,255,.65) 0%, rgba(255,255,255,.15) 28%, rgba(0,0,0,.18) 85%) !important;
+  border: 2.2px solid #fff !important;
+  box-shadow: 0 4px 8px rgba(0,0,0,.48), inset 0 -3px 4px rgba(0,0,0,.28), inset 0 2px 4px rgba(255,255,255,.65) !important;
+  will-change: transform;
+}
+.ld-tok.can {
+  box-shadow: 0 0 0 2.5px #0f172a, 0 0 14px 4px #fde047, 0 4px 8px rgba(0,0,0,.5) !important;
+  animation: ldTokProPulse .68s ease-in-out infinite alternate !important;
+}
+@keyframes ldTokProPulse {
+  0% { transform: scale(1) translateY(0); }
+  100% { transform: scale(1.26) translateY(-2px); }
+}
+.ld-dice-box {
+  border: 3px solid #f59e0b !important;
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, #ffffff 0%, #e2e8f0 70%, #cbd5e1 100%) !important;
+  box-shadow: 0 10px 22px rgba(0,0,0,.48), inset 0 -3px 6px rgba(0,0,0,.18), inset 0 2px 4px rgba(255,255,255,.9) !important;
+}
+.ld-pl-pill {
+  background: rgba(30,41,59,.88) !important;
+  border-radius: 12px !important;
+  padding: 6px 4px !important;
+}
+.ld-pl-pill.active {
+  background: rgba(15,23,42,.95) !important;
+  box-shadow: 0 0 0 1.5px rgba(250,204,21,.45), 0 6px 14px rgba(0,0,0,.38) !important;
+}
+.ld-online-box {
+  background: rgba(15,23,42,.82);
+  border: 1px solid rgba(56,189,248,.35);
+  border-radius: 12px;
+  padding: 10px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.ld-room-code {
+  display: inline-block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 20px; font-weight: 900; letter-spacing: 3px;
+  color: #fde047; background: rgba(251,191,36,.12);
+  border: 1.5px dashed #f59e0b; border-radius: 10px;
+  padding: 4px 14px; margin: 4px 0;
+}
+
 /* Worldwide Classic 15x15 Ludo Board */
 .ld-wrap { text-align: center; }
 .ld-board-outer {
@@ -8481,15 +8559,149 @@ function delStudyChallenge(id) {
     return `<div class="ld-board-outer"><div class="ld-grid">${cells.join('')}</div></div>`;
   }
 
+
+  /* ── Ludo Pro Web Audio SFX ── */
+  let _ldAudioCtx = null;
+  function ldPlaySound(kind) {
+    if (lsGet('em_ld_mute', false)) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!_ldAudioCtx) _ldAudioCtx = new AC();
+      if (_ldAudioCtx.state === 'suspended') _ldAudioCtx.resume();
+      const ctx = _ldAudioCtx, now = ctx.currentTime;
+      if (kind === 'dice') {
+        for (let i = 0; i < 4; i++) {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = 'triangle';
+          const t = now + i * 0.055;
+          osc.frequency.setValueAtTime(180 + Math.random()*140, t);
+          osc.frequency.exponentialRampToValueAtTime(90, t + 0.035);
+          g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t); osc.stop(t + 0.045);
+        }
+      } else if (kind === 'hop') {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.055);
+        g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.075);
+      } else if (kind === 'six') {
+        [523, 659, 784].forEach((f, i) => {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = 'triangle';
+          const t = now + i * 0.05;
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.13, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t); osc.stop(t + 0.18);
+        });
+      } else if (kind === 'capture') {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+        g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.25);
+      } else if (kind === 'win') {
+        [523, 659, 784, 1046].forEach((f, i) => {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = 'triangle';
+          const t = now + i * 0.09;
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t); osc.stop(t + 0.37);
+        });
+      }
+    } catch (_) {}
+  }
+  window.ldToggleMute = () => {
+    lsSet('em_ld_mute', !lsGet('em_ld_mute', false));
+    drawLudo();
+  };
+
+  /* ── Ludo Online Room Sync (BroadcastChannel + Live API Ready) ── */
+  let _ldRoomCode = '';
+  let _ldBc = null;
+  let _ldPoll = null;
+  function ldBroadcastState() {
+    if (!_ldRoomCode || !_ld) return;
+    const payload = { code: _ldRoomCode, pos: _ld.pos, turn: _ld.turn, dice: _ld.dice, rolled: _ld.rolled, winners: _ld.winners, over: _ld.over, msg: _ld.msg, ts: Date.now() };
+    try { _ldBc?.postMessage(payload); } catch (_) {}
+    if (typeof IS_LIVE_API !== 'undefined' && IS_LIVE_API && typeof API !== 'undefined') {
+      API.post(`/ludo/room/${_ldRoomCode}/move`, payload).catch(() => {});
+    }
+  }
+  function ldAttachRoom(code) {
+    _ldRoomCode = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    try { _ldBc?.close(); } catch (_) {}
+    if (typeof BroadcastChannel !== 'undefined') {
+      _ldBc = new BroadcastChannel('em_ludo_' + _ldRoomCode);
+      _ldBc.onmessage = e => {
+        const d = e.data;
+        if (!d || d.code !== _ldRoomCode || !_ld) return;
+        _ld.pos = d.pos; _ld.turn = d.turn; _ld.dice = d.dice;
+        _ld.rolled = d.rolled; _ld.winners = d.winners || [];
+        _ld.over = d.over || ''; _ld.msg = d.msg || _ld.msg;
+        drawLudo();
+      };
+    }
+    clearInterval(_ldPoll);
+    if (typeof IS_LIVE_API !== 'undefined' && IS_LIVE_API && typeof API !== 'undefined') {
+      _ldPoll = setInterval(() => {
+        if (!_ldRoomCode || !_ld || _ld.mode !== 'online') { clearInterval(_ldPoll); return; }
+        API.get(`/ludo/room/${_ldRoomCode}`).then(d => {
+          if (d && d.pos && d.ts && d.ts !== _ld._lastTs) {
+            _ld._lastTs = d.ts;
+            _ld.pos = d.pos; _ld.turn = d.turn; _ld.dice = d.dice;
+            _ld.rolled = d.rolled; _ld.winners = d.winners || [];
+            _ld.over = d.over || ''; _ld.msg = d.msg || _ld.msg;
+            drawLudo();
+          }
+        }).catch(() => {});
+      }, 1800);
+    }
+  }
+  window.ldCreateOnlineRoom = () => {
+    const code = 'LD' + Math.floor(100 + Math.random() * 899);
+    _ld.mode = 'online';
+    ldAttachRoom(code);
+    ldBroadcastState();
+    drawLudo();
+    try { navigator.clipboard?.writeText(code); } catch (_) {}
+    if (typeof toast === 'function') toast(`تم إنشاء الغرفة ${code} ونسخ الكود ✅`, 'ok');
+  };
+  window.ldJoinOnlineRoom = () => {
+    const inp = document.getElementById('ldRoomInp');
+    const code = (inp?.value || '').trim().toUpperCase();
+    if (code.length < 3) { if (typeof toast === 'function') toast('اكتب كود الغرفة أولاً', 'err'); return; }
+    _ld.mode = 'online';
+    ldAttachRoom(code);
+    drawLudo();
+    if (typeof toast === 'function') toast(`انضممت للغرفة ${code} 🌐`, 'ok');
+  };
+  window.ldCopyRoomCode = () => {
+    if (!_ldRoomCode) return;
+    try { navigator.clipboard?.writeText(_ldRoomCode); } catch (_) {}
+    if (typeof toast === 'function') toast(`تم نسخ كود الغرفة: ${_ldRoomCode} 📋`, 'ok');
+  };
+
   function drawLudo() {
     const curPl = LD_PLAYERS[_ld.turn];
-    const isHuman = ldIsHuman(_ld.turn);
+    const isHuman = _ld.mode === 'online' ? true : ldIsHuman(_ld.turn);
     const active = ldActivePlayers();
     const movable = (_ld.rolled && isHuman && !_ld.over) ? ldMovableTokens(_ld.turn, _ld.dice) : [];
     const modeHtml = `
       <button class="em-btn em-btn-sm ${_ld.mode==='ai'?'em-btn-p':''}" onclick="window.ldSetMode('ai')">🤖 ضد 3 بوتات</button>
       <button class="em-btn em-btn-sm ${_ld.mode==='p2'?'em-btn-p':''}" onclick="window.ldSetMode('p2')">👥 لاعبان</button>
-      <button class="em-btn em-btn-sm ${_ld.mode==='p4'?'em-btn-p':''}" onclick="window.ldSetMode('p4')">👨‍👩‍👧‍👦 4 محلي</button>`;
+      <button class="em-btn em-btn-sm ${_ld.mode==='p4'?'em-btn-p':''}" onclick="window.ldSetMode('p4')">👨‍👩‍👧‍👦 4</button>
+      <button class="em-btn em-btn-sm ${_ld.mode==='online'?'em-btn-p':''}" style="${_ld.mode==='online'?'background:#0284c7;color:#fff':''}" onclick="window.ldSetMode('online')">🌐 أونلاين</button>
+      <button class="em-btn em-btn-sm" onclick="window.ldToggleMute()">${lsGet('em_ld_mute',false)?'🔇':'🔊'}</button>`;
     const hudHtml = LD_PLAYERS.map((pl, pi) => {
       const isAct = active.includes(pi);
       const done = _ld.pos[pi].filter(s => s >= 56).length;
@@ -8502,6 +8714,25 @@ function delStudyChallenge(id) {
     const diceInfoHtml = `
       <div style="font-weight:800;color:${curPl.col}">${curPl.emoji} دور: ${curPl.name}</div>
       <div style="color:var(--t2)">${_ld.over ? 'انتهت المباراة' : (_ld.rolling ? 'جارٍ رمي النرد...' : (isHuman && !_ld.rolled ? 'اضغط النرد للرمي' : (isHuman && _ld.rolled ? 'اضغط قطعة متوهجة على الرقعة' : 'دور البوت...')))}</div>`;
+    const onlineBoxHtml = _ld.mode === 'online' ? `
+      <div class="ld-online-box">
+        ${_ldRoomCode ? `
+          <div style="font-size:11px;color:#cbd5e1">كود الغرفة (أرسله لصديقك على تلغرام):</div>
+          <div class="ld-room-code">${_ldRoomCode}</div>
+          <div style="display:flex;gap:6px;justify-content:center;margin-top:4px">
+            <button type="button" class="em-btn em-btn-sm em-btn-p" onclick="window.ldCopyRoomCode()">📋 نسخ الكود</button>
+            <button type="button" class="em-btn em-btn-sm" onclick="window.ldCreateOnlineRoom()">↻ غرفة جديدة</button>
+          </div>
+        ` : `
+          <div style="font-size:11.5px;font-weight:800;margin-bottom:6px;color:#38bdf8">🌐 العب لودو أونلاين مع صديقك</div>
+          <div style="display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap">
+            <button type="button" class="em-btn em-btn-sm em-btn-p" onclick="window.ldCreateOnlineRoom()">➕ إنشاء غرفة</button>
+            <input id="ldRoomInp" placeholder="كود الغرفة" style="width:104px;padding:6px 8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;text-align:center;text-transform:uppercase">
+            <button type="button" class="em-btn em-btn-sm" onclick="window.ldJoinOnlineRoom()">دخول</button>
+          </div>
+        `}
+      </div>` : '';
+
     const pawnsHtml = movable.length ? `
       <div class="em-g2" style="gap:5px;margin-bottom:8px">
         ${movable.map(k => {
@@ -8516,6 +8747,7 @@ function delStudyChallenge(id) {
       const mr = document.getElementById('ldModeRow'); if (mr) mr.innerHTML = modeHtml;
       const msgEl = document.getElementById('ldMsg');
       if (msgEl) { msgEl.style.color = _ld.over ? '#10b981' : 'var(--t1)'; msgEl.innerHTML = _ld.over || _ld.msg; }
+      const obEl = document.getElementById('ldOnlineHost'); if (obEl) obEl.innerHTML = onlineBoxHtml;
       const hudEl = document.getElementById('ldHud'); if (hudEl) hudEl.innerHTML = hudHtml;
       const bh = document.getElementById('ldBoardHost'); if (bh) bh.innerHTML = buildLudoBoardHtml();
       const db = document.getElementById('ldDiceBox');
@@ -8535,7 +8767,7 @@ function delStudyChallenge(id) {
       <div class="em-card ld-wrap" id="ldStage">
         <div class="em-row" id="ldModeRow" style="justify-content:center;gap:6px;margin-bottom:6px">${modeHtml}</div>
         <div id="ldMsg" style="font-size:12.5px;font-weight:800;margin-bottom:4px;min-height:20px;color:${_ld.over?'#10b981':'var(--t1)'}">${_ld.over || _ld.msg}</div>
-        <div class="ld-hud" id="ldHud">${hudHtml}</div>
+        <div id="ldOnlineHost">${onlineBoxHtml}</div><div class="ld-hud" id="ldHud">${hudHtml}</div>
         <div id="ldBoardHost">${buildLudoBoardHtml()}</div>
         <div class="ld-dice-bar">
           <button type="button" id="ldDiceBox" class="ld-dice-box ${_ld.rolling?'rolling':(_ld.diceLanded?'landed':'')}" style="border-color:${curPl.col}" ${(_ld.over || _ld.busy || !isHuman || _ld.rolled || _ld.rolling) ? 'disabled' : ''} onclick="window.ldRoll()">
@@ -8578,7 +8810,8 @@ function delStudyChallenge(id) {
       finished = true;
       if (_ld.pos[pi].every(s => s >= 56) && !_ld.winners.includes(pi)) {
         _ld.winners.push(pi);
-        if (pi === 0 && _ld.winners.length === 1) addWin('lud');
+        ldPlaySound('win');
+            if (pi === 0 && _ld.winners.length === 1) addWin('lud');
         const active = ldActivePlayers();
         if (_ld.winners.length >= active.length - 1 || (active.length === 2 && _ld.winners.length >= 1)) {
           const w0 = LD_PLAYERS[_ld.winners[0]];
@@ -8637,6 +8870,7 @@ function delStudyChallenge(id) {
         _ld.rolling = false;
         _ld.diceLanded = true;
         if (box) { box.className = 'ld-dice-box landed'; box.innerHTML = ldDiceHtml(finalD); }
+        ldPlaySound(finalD === 6 ? 'six' : 'dice');
         setTimeout(() => { if (_ld) _ld.diceLanded = false; onDone(finalD); }, 180);
       }
     };
@@ -8651,12 +8885,13 @@ function delStudyChallenge(id) {
     if (startPos === -1) {
       _ld.pos[pi][k] = 0;
       _ld.hopTok = [pi, k];
+      ldPlaySound('hop');
       drawLudo();
       setTimeout(() => {
         if (!_ld) return;
         _ld.hopTok = null;
         onDone({ captured: false, finished: false });
-      }, 380);
+      }, 280);
       return;
     }
     // Step-by-step hopping walk along the board
@@ -8686,6 +8921,7 @@ function delStudyChallenge(id) {
           finished = true;
           if (_ld.pos[pi].every(s => s >= 56) && !_ld.winners.includes(pi)) {
             _ld.winners.push(pi);
+            ldPlaySound('win');
             if (pi === 0 && _ld.winners.length === 1) addWin('lud');
             const active = ldActivePlayers();
             if (_ld.winners.length >= active.length - 1 || (active.length === 2 && _ld.winners.length >= 1)) {
@@ -8696,6 +8932,7 @@ function delStudyChallenge(id) {
         }
         if (captured) {
           _ld.capHit = [pi, k];
+          ldPlaySound('capture');
           drawLudo();
           setTimeout(() => {
             if (!_ld) return;
@@ -8703,13 +8940,15 @@ function delStudyChallenge(id) {
             onDone({ captured, finished });
           }, 480);
         } else {
+          ldBroadcastState();
           drawLudo();
-          setTimeout(() => { if (_ld) onDone({ captured, finished }); }, 220);
+          setTimeout(() => { if (_ld) onDone({ captured, finished }); }, 190);
         }
         return;
       }
       _ld.pos[pi][k] += 1;
       _ld.hopTok = [pi, k];
+      ldPlaySound('hop');
       left--;
       drawLudo();
       setTimeout(hop, 230);
