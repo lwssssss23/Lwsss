@@ -58,6 +58,11 @@ async function startHandler(ctx) {
       [btn('👥 قروباتي', 'gp_mylist')],
       [{ text: '➕ أضف البوت لمجموعتك', url: 'https://t.me/' + BOT_UN + '?startgroup=true' }]
     ];
+    if (ctx.chat?.type === 'private' && (await require('../database/db').getSetting('app_public')) === 'true') {
+      const _b = String(process.env.WEBHOOK_URL || '').trim().replace(/\/+$/, '');
+      const url = /^https?:\/\//i.test(_b) ? _b.replace(/^http:/i, 'https:') : 'https://' + _b;
+      rows.unshift([{ text: '📱 فتح EduMaster App', web_app: { url } }]);
+    }
     const replyOpts = {
       parse_mode: _rich ? 'HTML' : 'Markdown',
       reply_markup: { inline_keyboard: rows }
