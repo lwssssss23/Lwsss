@@ -1697,7 +1697,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   pointer-events: none; line-height: 1;
 }
 .ch-board-wrap .bd-grid {
-  flex: 1; width: auto; max-width: none; margin: 0;
+  flex: 1 1 0%; width: 0; min-width: 0; max-width: none; margin: 0;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1 / 1;
   border-radius: 5px; overflow: hidden; border: none;
   box-shadow: 0 6px 20px rgba(0,0,0,.45);
 }
@@ -1710,7 +1714,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .ch-theme-blue .bd-sq.d  { background: #4b7399 !important; color: #eae9d2; }
 .ch-theme-slate .bd-sq.l { background: #cbd5e1 !important; color: #475569; }
 .ch-theme-slate .bd-sq.d { background: #475569 !important; color: #cbd5e1; }
-.ch-shell .bd-sq { position: relative; padding: 0; border: none; }
+.ch-shell .bd-sq {
+  position: relative; padding: 0; margin: 0; border: none;
+  width: 100%; height: 100%; min-width: 0; min-height: 0;
+  aspect-ratio: 1 / 1;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; box-sizing: border-box;
+}
 .ch-shell .bd-sq.last::before {
   content: ''; position: absolute; inset: 0;
   background: rgba(246, 246, 105, .52); pointer-events: none; z-index: 1;
@@ -1741,7 +1751,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   background: transparent; pointer-events: none; z-index: 3;
 }
 .ch-shell .ch-svg-pc {
-  position: relative; z-index: 2; width: 88%; height: 88%;
+  position: absolute; inset: 6%; z-index: 2; width: 88%; height: 88%;
   display: block; pointer-events: none;
   filter: drop-shadow(0 1.5px 1.2px rgba(0,0,0,.32));
   transition: transform .14s ease;
@@ -7268,9 +7278,11 @@ function delStudyChallenge(id) {
       pgnPairs.push(`<span><b>${(i/2)+1}.</b>${_ch.pgn[i]}${_ch.pgn[i+1]?' '+_ch.pgn[i+1]:''}</span>`);
     }
 
-    const statusHtml = _ch.over
-      ? `<div style="text-align:center;font-size:13px;font-weight:900;color:#fde047;margin:4px 0">${_ch.over}</div>`
-      : (_ch.busy ? `<div style="text-align:center;font-size:11.5px;color:#9ca3af;margin:2px 0"><span class="ai-thinking">🤖 يفكر EduBot...</span></div>` : '');
+    const statusHtml = `<div style="text-align:center;min-height:20px;line-height:20px;font-size:12px;margin:2px 0">${
+      _ch.over
+        ? `<span style="font-weight:900;color:#fde047">${_ch.over}</span>`
+        : (_ch.busy ? `<span class="ai-thinking" style="color:#9ca3af">🤖 يفكر EduBot...</span>` : `<span style="color:#9ca3af;font-weight:700">${_ch.turn==='w'?'دور الأبيض':'دور الأسود'}</span>`)
+    }</div>`;
 
     render(`
       <div class="ch-shell">
