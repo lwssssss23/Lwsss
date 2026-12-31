@@ -2660,6 +2660,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .ig-u-row{display:flex;align-items:center;gap:9px;padding:7px 4px;border-bottom:1px solid rgba(148,163,184,.12)}
 .ig-u-btn{padding:5px 11px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;border:none}
 
+
+.ig-badge-mut{font-size:9.5px;font-weight:800;padding:1.5px 6px;border-radius:6px;background:rgba(56,189,248,.16);color:#38bdf8;margin-inline-start:4px}
+.ig-u-meta{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ig-skel{height:48px;border-radius:12px;margin:6px 0;background:linear-gradient(90deg,rgba(148,163,184,.08),rgba(148,163,184,.2),rgba(148,163,184,.08));background-size:200% 100%;animation:igSkel 1.1s infinite linear}
+@keyframes igSkel{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.ig-u-row{transition:background .15s;border-radius:10px;padding:7px 6px}
+.ig-u-row:active{background:rgba(148,163,184,.12)}
+
 </style>
 </head>
 <body>
@@ -9679,6 +9687,113 @@ window._syncFollowStats = async (uid) => {
       btn.textContent = r.is_following ? 'متابَع ✓' : 'متابعة';
     }
   } catch (_) {}
+};
+
+
+window._igMyFollowerIds = window._igMyFollowerIds || new Set();
+window._igRenderModRows = function(){
+  const st = window._igModState;
+  const box = document.getElementById('igModListBox');
+  if (!box || !st) return;
+  if (st.loading) {
+    box.innerHTML = '<div class="ig-skel"></div><div class="ig-skel"></div><div class="ig-skel"></div>';
+    return;
+  }
+  const q = (st.q || '').trim().toLowerCase();
+  const me = String(getMyUid());
+  const isMyList = String(st.uid) === me;
+  const list = (st.users || []).filter(u => !q || `${u.first_name||''} ${u.last_name||''} ${u.username||''} ${u.id||''}`.toLowerCase().includes(q));
+  if (!list.length) {
+    const emptyTxt = q ? 'لا توجد نتائج مطابقة للبحث' : st.mode === 'followers' ? 'لا يوجد متابعون بعد' : st.mode === 'following' ? 'لا يتابع أي حساب بعد' : 'لا يوجد مشتركون بعد';
+    box.innerHTML = emptyHtml(q ? '🔍' : '👥', emptyTxt);
+    return;
+  }
+  box.innerHTML = list.map(u => {
+    const uid = Number(u.id) || 0;
+    const ph = /^https:/.test(u.photo_url || '') ? u.photo_url : '';
+    const nm = `${u.first_name || 'مستخدم'} ${u.last_name || ''}`.trim();
+    const isV = !!(u.is_owner || u.is_admin || isUserVerified(u));
+    const bdg = isV ? renderVerifiedBadgeHtml({vbadgeAnim:'shine',vbadgeTier:'blue'},{forceBlue:true,forceShow:true,small:true}) : '';
+    const roleTag = u.is_owner ? '<span class="ig-badge-mut" style="background:rgba(245,158,11,.18);color:#fbbf24">مالك</span>' : u.is_admin ? '<span class="ig-badge-mut" style="background:rgba(168,85,247,.18);color:#c084fc">إدارة</span>' : '';
+    const followsMe = window._igMyFollowerIds.has(String(uid)) || (isMyList && st.mode === 'followers');
+    const mutTag = (String(uid) !== me && followsMe) ? '<span class="ig-badge-mut">يتابعك</span>' : '';
+    const fol = isFollowingUser(uid);
+    const rmBtn = (isMyList && st.mode === 'followers')
+      ? `<button type="button" class="ig-u-btn" style="background:rgba(239,68,68,.16);color:#f87171;margin-inline-end:4px" onclick='event.stopPropagation();removeFollowerUser(${uid},${JSON.stringify(nm)})'>إزالة</button>`
+      : (isMyList && st.mode === 'subscribers')
+      ? `<button type="button" class="ig-u-btn" style="background:rgba(239,68,68,.16);color:#f87171;margin-inline-end:4px" onclick='event.stopPropagation();removeSubscriberUser(${uid},${JSON.stringify(nm)})'>إزالة</button>`
+      : '';
+    const fBtn = (String(uid) === me) ? '' : `${rmBtn}<button type="button" class="ig-u-btn ${fol?'ig-btn-following':'ig-btn-follow'}" onclick='event.stopPropagation();toggleFollowUser(${uid},${JSON.stringify(nm)},this)'>${fol?'متابَع ✓':(followsMe?'ردّ المتابعة':'متابعة')}</button>`;
+    return `<div class="ig-u-row" style="cursor:pointer" onclick="closeModal();NAV.go('pubProfile',{userId:${uid}},'ملف العضو');setTimeout(()=>window._syncFollowStats?.(${uid}),350)">
+      <div class="av av-sm" style="background:${avColor(uid||1)}">${ph?`<img src="${esc(ph)}" alt="">`:esc((nm||'م')[0])}</div>
+      <div class="fcb" style="min-width:0;flex:1">
+        <div class="fct" style="display:flex;align-items:center;gap:3px">${esc(nm)}${bdg}${roleTag}</div>
+        <div class="ig-u-meta"><span>${u.username?'@'+esc(u.username):'ID: '+esc(uid)}</span>${mutTag}</div>
+      </div>
+      ${fBtn}
+    </div>`;
+  }).join('');
+};
+
+window.openFollowListModal = async function(uid, mode, ownerName){
+  const m = mode || 'followers';
+  const nm = ownerName || 'الحساب';
+  window._igModState = { uid, mode: m, ownerName: nm, users: [], q: '', loading: true };
+  const fC = getFollowersCountLocal(uid), gC = getFollowingCountLocal(uid), sC = getSubscribersCountLocal(uid);
+  openModal({
+    title: nm,
+    body: '',
+    extraHtml: `<div class="ig-mod-tabs">
+      <button type="button" id="igTabF_${uid}" class="ig-mod-tab ${m==='followers'?'on':''}" onclick="window.openFollowListModal(${uid},'followers',${JSON.stringify(nm)})">متابعون (${fC})</button>
+      <button type="button" id="igTabG_${uid}" class="ig-mod-tab ${m==='following'?'on':''}" onclick="window.openFollowListModal(${uid},'following',${JSON.stringify(nm)})">يتابع (${gC})</button>
+      <button type="button" id="igTabS_${uid}" class="ig-mod-tab ${m==='subscribers'?'on':''}" onclick="window.openFollowListModal(${uid},'subscribers',${JSON.stringify(nm)})">مشتركون (${sC})</button>
+    </div>
+    <input type="text" class="ig-mod-search" placeholder="🔍 ابحث بالاسم أو @اليوزر أو ID..." oninput="window._igModState.q=this.value;window._igRenderModRows()">
+    <div id="igModListBox" style="max-height:52vh;overflow-y:auto;padding-top:2px"></div>`,
+    confirmText: 'إغلاق',
+    onConfirm: () => closeModal()
+  });
+  window._igRenderModRows();
+
+  // جلب العدادات الحقيقية من السيرفر لتحديث التبويبات الثلاثة
+  if (IS_LIVE_API) {
+    API.get(`/user/${uid}/follow-stats`).then(st => {
+      if (!st) return;
+      const t1 = document.getElementById('igTabF_'+uid); if (t1) t1.textContent = `متابعون (${st.followers_count||0})`;
+      const t2 = document.getElementById('igTabG_'+uid); if (t2) t2.textContent = `يتابع (${st.following_count||0})`;
+      const t3 = document.getElementById('igTabS_'+uid); if (t3) t3.textContent = `مشتركون (${st.subscribers_count||0})`;
+    }).catch(()=>{});
+    // حفظ قائمة من يتابعوني لإظهار شارة "يتابعك" / "ردّ المتابعة"
+    const myId = getMyUid();
+    if (myId && String(myId) !== String(uid)) {
+      API.get(`/user/${myId}/followers`).then(r => {
+        const arr = Array.isArray(r) ? r : (r?.users || []);
+        window._igMyFollowerIds = new Set(arr.map(x => String(x.id)));
+        window._igRenderModRows();
+      }).catch(()=>{});
+    }
+  }
+
+  let users = [];
+  if (IS_LIVE_API) {
+    try {
+      const r = await API.get(`/user/${uid}/${m}`);
+      users = Array.isArray(r) ? r : (r?.users || []);
+    } catch (_) {}
+  }
+  if (!users.length) {
+    const mo = m === 'subscribers' ? getSubMap() : getFollowMap(), tg = String(uid);
+    let ids = [];
+    if (m === 'following') ids = Array.isArray(mo[tg]) ? mo[tg] : [];
+    else Object.entries(mo).forEach(([k, a]) => { if (Array.isArray(a) && a.includes(tg)) ids.push(k); });
+    const cc = window._adminUsers || [];
+    users = ids.map(id => cc.find(x => String(x.id) === String(id)) || { id, first_name: 'مستخدم #' + id, username: '' });
+  }
+  if (window._igModState && window._igModState.uid === uid && window._igModState.mode === m) {
+    window._igModState.users = users;
+    window._igModState.loading = false;
+    window._igRenderModRows();
+  }
 };
 
 </script>
