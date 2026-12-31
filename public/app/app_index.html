@@ -3634,7 +3634,7 @@ const PAGES = {
               <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(typeof u!=="undefined"?u.id:((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid()))||0},"following",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowingCountLocal(typeof u!=="undefined"?u.id:((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid()))}</span><span class="ig-stat-l">يتابع</span></div>
               ${custom.privacy.streak
                 ? `<div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid())||0},"followers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowersCountLocal((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid(),(typeof prof!=="undefined"?prof?.user?.followers_count:(typeof u!=="undefined"?u?.followers_count:undefined)))}</span><span class="ig-stat-l">متابِع</span></div>`
-                : `<div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${u.id},"following",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowingCountLocal(u.id,u.following_count)}</span><span class="ig-stat-l">يتابع</span></div>`}
+                : `<div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(typeof u!=="undefined"?u.id:(prof.user?.id||getMyUid()))||0},"following",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowingCountLocal((typeof u!=="undefined"?u.id:(prof.user?.id||getMyUid())),(typeof u!=="undefined"?u.following_count:prof.user?.following_count))}</span><span class="ig-stat-l">يتابع</span></div>`}
             </div>` : `<div class="ig-stats"><div class="ig-stat" style="grid-column:span 3;color:var(--t2);font-size:11.5px">الإحصائيات مخفية</div></div>`}
           </div>
 
@@ -3661,7 +3661,7 @@ const PAGES = {
 
           <div class="ig-actions">
             <button class="ig-btn ${showStudio ? 'ig-btn-p' : 'ig-btn-s'}" type="button" onclick="toggleProfStudio()">${icon('edit','ico-sm')} ${showStudio ? 'إغلاق التخصيص' : 'تعديل البروفايل'}</button>
-            <button class="ig-btn ${(u.is_following||isFollowingUser(u.id))?'ig-btn-following':'ig-btn-follow'}" type="button" onclick='toggleFollowUser(${u.id},${JSON.stringify(name)},this)'>${(u.is_following||isFollowingUser(u.id))?'متابَع ✓':'متابعة'}</button>
+            <button class="ig-btn ${(typeof u!=="undefined"?(u.is_following||isFollowingUser(u.id)):false)?'ig-btn-following':'ig-btn-follow'}" type="button" onclick='${typeof u!=="undefined"?`toggleFollowUser(${u.id},${JSON.stringify(name)},this)`:`openFollowListModal(${Number(prof.user?.id||getMyUid())||0},"followers",${JSON.stringify(name)})`}'>${typeof u!=="undefined"?((u.is_following||isFollowingUser(u.id))?'متابَع ✓':'متابعة'):'👥 المتابعون'}</button>
           </div>
 
           <div class="ig-highlights">
