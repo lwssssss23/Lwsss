@@ -3866,7 +3866,7 @@ const PAGES = {
             </div>
             <div class="ig-stats">
               <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${u.id},"subscribers",${JSON.stringify(name)})'><span class="ig-stat-v num" id="pubSubsCnt_${u.id}">${getSubscribersCountLocal(u.id,u.subscribers_count)}</span><span class="ig-stat-l">مشترك</span></div>
-              <div class="ig-stat"><span class="ig-stat-v num">${u.comments_count||0}</span><span class="ig-stat-l">تعليق</span></div>
+              <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${u.id},"following",${JSON.stringify(name)})'><span class="ig-stat-v num" id="pubFollowingCnt_${u.id}">${getFollowingCountLocal(u.id,u.following_count)}</span><span class="ig-stat-l">يتابع</span></div>
               <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid())||0},"followers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowersCountLocal((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid(),(typeof prof!=="undefined"?prof?.user?.followers_count:(typeof u!=="undefined"?u?.followers_count:undefined)))}</span><span class="ig-stat-l">متابِع</span></div>
             </div>
           </div>
@@ -3892,7 +3892,7 @@ const PAGES = {
             ${isSelf
               ? `<button class="ig-btn ig-btn-p" type="button" onclick="NAV.tab('profile')">${icon('edit','ico-sm')} تعديل بروفايلي</button>`
               : `<button class="ig-btn ig-btn-p" type="button" onclick='openContactMember(${JSON.stringify(handle)},${JSON.stringify(name)},${u.id})'>💬 مراسلة العضو</button>`}
-            <button class="ig-btn ig-btn-s" type="button" onclick='copyText(${JSON.stringify((handle ? "@" + handle : name) + " — EduMaster Pro")})'>📤 مشاركة الحساب</button>
+            <button class="ig-btn ${(u.is_following||isFollowingUser(u.id))?'ig-btn-following':'ig-btn-follow'}" id="pubFollowBtn_${u.id}" type="button" onclick='toggleFollowUser(${u.id},${JSON.stringify(name)},this)'>${(u.is_following||isFollowingUser(u.id))?'متابَع ✓':'متابعة'}</button>
           </div>
 
           ${(IS_ADMIN || IS_OWNER) && !isSelf && !u.is_owner && !u.is_admin ? `
@@ -9663,6 +9663,23 @@ async function openFollowListModal(uid,mode,ownerName){
   if(!users.length){const mo=st.mode==='subscribers'?getSubMap():getFollowMap(),tg=String(uid);let ids=[];if(st.mode==='following')ids=Array.isArray(mo[tg])?mo[tg]:[];else Object.entries(mo).forEach(([k,a])=>{if(Array.isArray(a)&&a.includes(tg))ids.push(k);});const cc=window._adminUsers||[];users=ids.map(id=>cc.find(x=>String(x.id)===String(id))||{id,first_name:'مستخدم #'+id,username:''});}
   st.users=users;_igRenderModRows();
 }
+
+
+window._syncFollowStats = async (uid) => {
+  if (!IS_LIVE_API || !uid) return;
+  try {
+    const r = await API.get(`/user/${uid}/follow-stats`);
+    if (!r) return;
+    const f1 = document.getElementById('pubFollowersCnt_' + uid); if (f1) f1.textContent = String(r.followers_count || 0);
+    const f2 = document.getElementById('pubFollowingCnt_' + uid); if (f2) f2.textContent = String(r.following_count || 0);
+    const f3 = document.getElementById('pubSubsCnt_' + uid);      if (f3) f3.textContent = String(r.subscribers_count || 0);
+    const btn = document.getElementById('pubFollowBtn_' + uid);
+    if (btn) {
+      btn.className = 'ig-btn ' + (r.is_following ? 'ig-btn-following' : 'ig-btn-follow');
+      btn.textContent = r.is_following ? 'متابَع ✓' : 'متابعة';
+    }
+  } catch (_) {}
+};
 
 </script>
 </body>

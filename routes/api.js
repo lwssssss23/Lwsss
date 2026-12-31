@@ -976,6 +976,99 @@ router.get('/tg-media', async (req, res) => {
   } catch (e) { res.status(500).send('server error'); }
 });
 
+
+// ══ Instagram Pro: Real Cross-Account Follows & Subscriptions ══
+async function _ensureFollowTables() {
+  await all(`CREATE TABLE IF NOT EXISTS user_follows (
+    follower_id BIGINT NOT NULL,
+    target_id BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (follower_id, target_id)
+  )`);
+  await all(`CREATE TABLE IF NOT EXISTS user_subscriptions (
+    subscriber_id BIGINT NOT NULL,
+    target_id BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (subscriber_id, target_id)
+  )`);
+}
+router.post('/user/:id/follow', auth, async (req, res) => {
+  try {
+    await _ensureFollowTables();
+    const me = Number(req.tgUser.id), tid = Number(req.params.id);
+    if (!tid || me === tid) return res.status(400).json({ error: 'invalid' });
+    const want = req.body?.follow !== false;
+    if (want) await all(`INSERT INTO user_follows(follower_id,target_id) VALUES($1,$2) ON CONFLICT DO NOTHING`, [me, tid]);
+    else await all(`DELETE FROM user_follows WHERE follower_id=$1 AND target_id=$2`, [me, tid]);
+    const c = await all(`SELECT COUNT(*)::int AS c FROM user_follows WHERE target_id=$1`, [tid]);
+    res.json({ ok: true, is_following: want, followers_count: c[0]?.c || 0 });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.post('/user/:id/remove-follower', auth, async (req, res) => {
+  try {
+    await _ensureFollowTables();
+    const me = Number(req.tgUser.id), fid = Number(req.params.id);
+    await all(`DELETE FROM user_follows WHERE follower_id=$1 AND target_id=$2`, [fid, me]);
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.post('/user/:id/subscribe', auth, async (req, res) => {
+  try {
+    await _ensureFollowTables();
+    const me = Number(req.tgUser.id), tid = Number(req.params.id);
+    if (!tid || me === tid) return res.status(400).json({ error: 'invalid' });
+    const want = req.body?.subscribe !== false;
+    if (want) await all(`INSERT INTO user_subscriptions(subscriber_id,target_id) VALUES($1,$2) ON CONFLICT DO NOTHING`, [me, tid]);
+    else await all(`DELETE FROM user_subscriptions WHERE subscriber_id=$1 AND target_id=$2`, [me, tid]);
+    const c = await all(`SELECT COUNT(*)::int AS c FROM user_subscriptions WHERE target_id=$1`, [tid]);
+    res.json({ ok: true, is_subscribed: want, subscribers_count: c[0]?.c || 0 });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.get('/user/:id/followers', auth, async (req, res) => {
+  try {
+    await _ensureFollowTables();
+    const tid = Number(req.params.id);
+    const rows = await all(`SELECT u.id,u.first_name,u.last_name,u.username,u.photo_url,u.is_admin,u.is_owner FROM user_follows f JOIN users u ON u.id=f.follower_id WHERE f.target_id=$1 ORDER BY f.created_at DESC LIMIT 200`, [tid]);
+    res.json({ users: rows });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.get('/user/:id/following', auth, async (req, res) => {
+  try {
+    await _ensureFollowTables();
+    const fid = Number(req.params.id);
+    const rows = await all(`SELECT u.id,u.first_name,u.last_name,u.username,u.photo_url,u.is_admin,u.is_owner FROM user_follows f JOIN users u ON u.id=f.target_id WHERE f.follower_id=$1 ORDER BY f.created_at DESC LIMIT 200`, [fid]);
+    res.json({ users: rows });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.get('/user/:id/subscribers', auth, async (req, res) => {
+  try {
+    await _ensureFollowTables();
+    const tid = Number(req.params.id);
+    const rows = await all(`SELECT u.id,u.first_name,u.last_name,u.username,u.photo_url,u.is_admin,u.is_owner FROM user_subscriptions s JOIN users u ON u.id=s.subscriber_id WHERE s.target_id=$1 ORDER BY s.created_at DESC LIMIT 200`, [tid]);
+    res.json({ users: rows });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.get('/user/:id/follow-stats', auth, async (req, res) => {
+  try {
+    await _ensureFollowTables();
+    const me = Number(req.tgUser.id), tid = Number(req.params.id);
+    const [fl, fg, sb, imF, imS] = await Promise.all([
+      all(`SELECT COUNT(*)::int AS c FROM user_follows WHERE target_id=$1`, [tid]),
+      all(`SELECT COUNT(*)::int AS c FROM user_follows WHERE follower_id=$1`, [tid]),
+      all(`SELECT COUNT(*)::int AS c FROM user_subscriptions WHERE target_id=$1`, [tid]),
+      all(`SELECT 1 FROM user_follows WHERE follower_id=$1 AND target_id=$2 LIMIT 1`, [me, tid]),
+      all(`SELECT 1 FROM user_subscriptions WHERE subscriber_id=$1 AND target_id=$2 LIMIT 1`, [me, tid]),
+    ]);
+    res.json({
+      followers_count: fl[0]?.c || 0,
+      following_count: fg[0]?.c || 0,
+      subscribers_count: sb[0]?.c || 0,
+      is_following: imF.length > 0,
+      is_subscribed: imS.length > 0
+    });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 module.exports = router;
 
 // ── Input length sanitizer (injected fix) ──
