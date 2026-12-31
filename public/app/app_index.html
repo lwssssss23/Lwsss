@@ -3631,9 +3631,9 @@ const PAGES = {
             ${custom.privacy.stats ? `
             <div class="ig-stats">
               <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(prof.user?.id||getMyUid())||0},"subscribers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getSubscribersCountLocal(prof.user?.id||getMyUid(),prof.user?.subscribers_count)}</span><span class="ig-stat-l">مشترك</span></div>
-              <div class="ig-stat"><span class="ig-stat-v num">#${myRank}</span><span class="ig-stat-l">الترتيب</span></div>
+              <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(typeof u!=="undefined"?u.id:(prof.user?.id||getMyUid()))||0},"following",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowingCountLocal(typeof u!=="undefined"?u.id:(prof.user?.id||getMyUid()))}</span><span class="ig-stat-l">يتابع</span></div>
               ${custom.privacy.streak
-                ? `<div class="ig-stat"><span class="ig-stat-v num">${pts.streak_days||0}</span><span class="ig-stat-l">يوم متتالي</span></div>`
+                ? `<div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(prof.user?.id||getMyUid())||0},"followers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowersCountLocal(prof.user?.id||getMyUid(),prof.user?.followers_count)}</span><span class="ig-stat-l">متابِع</span></div>`
                 : `<div class="ig-stat"><span class="ig-stat-v num">${pts.comments_count||0}</span><span class="ig-stat-l">تعليق</span></div>`}
             </div>` : `<div class="ig-stats"><div class="ig-stat" style="grid-column:span 3;color:var(--t2);font-size:11.5px">الإحصائيات مخفية</div></div>`}
           </div>
@@ -3867,7 +3867,7 @@ const PAGES = {
             <div class="ig-stats">
               <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${u.id},"subscribers",${JSON.stringify(name)})'><span class="ig-stat-v num" id="pubSubsCnt_${u.id}">${getSubscribersCountLocal(u.id,u.subscribers_count)}</span><span class="ig-stat-l">مشترك</span></div>
               <div class="ig-stat"><span class="ig-stat-v num">${u.comments_count||0}</span><span class="ig-stat-l">تعليق</span></div>
-              <div class="ig-stat"><span class="ig-stat-v num">${u.streak_days||0}</span><span class="ig-stat-l">يوم متتالي</span></div>
+              <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(prof.user?.id||getMyUid())||0},"followers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowersCountLocal(prof.user?.id||getMyUid(),prof.user?.followers_count)}</span><span class="ig-stat-l">متابِع</span></div>
             </div>
           </div>
 
@@ -9627,6 +9627,22 @@ async function toggleSubscribeUser(tid,nm,btn){
   toast(ns?`أنت الآن مشترك عند ${nm} ⭐`:`تم إلغاء الاشتراك عند ${nm}`,'ok');
 }
 window._igModState={uid:0,mode:'followers',ownerName:'',users:[],q:''};
+
+async function removeFollowerUser(fid,nm){
+  const me=String(getMyUid()),k=String(fid),m=getFollowMap();
+  if(Array.isArray(m[k])){m[k]=m[k].filter(x=>String(x)!==me);STORE.setJSON('em_follows_map',m);}
+  if(IS_LIVE_API){try{await API.post(`/user/${fid}/remove-follower`,{});}catch(_){}}
+  window._igModState.users=window._igModState.users.filter(u=>String(u.id)!==k);
+  _igRenderModRows();toast(`تمت إزالة ${nm} من المتابعين`,'ok');
+}
+async function removeSubscriberUser(sid,nm){
+  const me=String(getMyUid()),k=String(sid),m=getSubMap();
+  if(Array.isArray(m[k])){m[k]=m[k].filter(x=>String(x)!==me);STORE.setJSON('em_subs_map',m);}
+  if(IS_LIVE_API){try{await API.post(`/user/${sid}/remove-subscriber`,{});}catch(_){}}
+  window._igModState.users=window._igModState.users.filter(u=>String(u.id)!==k);
+  _igRenderModRows();toast(`تمت إزالة ${nm} من المشتركين`,'ok');
+}
+
 function _igRenderModRows(){
   const st=window._igModState,box=document.getElementById('igModListBox');if(!box)return;
   const q=(st.q||'').trim().toLowerCase(),me=String(getMyUid());
@@ -9634,7 +9650,7 @@ function _igRenderModRows(){
   box.innerHTML=list.length?list.map(u=>{
     const uid=Number(u.id)||0,ph=/^https:/.test(u.photo_url||'')?u.photo_url:'',nm=`${u.first_name||'مستخدم'} ${u.last_name||''}`.trim();
     const isV=!!(u.is_owner||u.is_admin||isUserVerified(u)),bdg=isV?renderVerifiedBadgeHtml({vbadgeAnim:'shine',vbadgeTier:'blue'},{forceBlue:true,forceShow:true,small:true}):'';
-    const fol=isFollowingUser(uid),bh=String(uid)===me?'':`<button type="button" class="ig-u-btn ${fol?'ig-btn-following':'ig-btn-follow'}" onclick='event.stopPropagation();toggleFollowUser(${uid},${JSON.stringify(nm)},this)'>${fol?'متابَع ✓':'متابعة'}</button>`;
+    const fol=isFollowingUser(uid),myL=String(st.uid)===me,rm=(myL&&st.mode==='followers')?`<button type="button" class="ig-u-btn" style="background:rgba(239,68,68,.16);color:#f87171;margin-inline-end:4px" onclick='event.stopPropagation();removeFollowerUser(${uid},${JSON.stringify(nm)})'>إزالة</button>`:(myL&&st.mode==='subscribers')?`<button type="button" class="ig-u-btn" style="background:rgba(239,68,68,.16);color:#f87171;margin-inline-end:4px" onclick='event.stopPropagation();removeSubscriberUser(${uid},${JSON.stringify(nm)})'>إزالة</button>`:'',bh=String(uid)===me?'':`${rm}<button type="button" class="ig-u-btn ${fol?'ig-btn-following':'ig-btn-follow'}" onclick='event.stopPropagation();toggleFollowUser(${uid},${JSON.stringify(nm)},this)'>${fol?'متابَع ✓':'متابعة'}</button>`;
     return `<div class="ig-u-row" style="cursor:pointer" onclick="closeModal();NAV.go('pubProfile',{userId:${uid}},'ملف العضو')"><div class="av av-sm" style="background:${avColor(uid||1)}">${ph?`<img src="${esc(ph)}" alt="">`:esc((nm||'م')[0])}</div><div class="fcb" style="min-width:0;flex:1"><div class="fct" style="display:flex;align-items:center;gap:3px">${esc(nm)}${bdg}</div><div class="fcm">${u.username?'@'+esc(u.username):'ID: '+esc(uid)}</div></div>${bh}</div>`;
   }).join(''):emptyHtml('👥',st.mode==='followers'?'لا يوجد متابعون بعد':st.mode==='following'?'لا يتابع أي حساب بعد':'لا يوجد مشتركون بعد');
 }
