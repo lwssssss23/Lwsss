@@ -2647,6 +2647,19 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .pool-chip{font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);color:#e2e8f0;cursor:pointer}
 .pool-chip.on{background:#0284c7;border-color:#38bdf8;color:#fff}
 
+
+.ig-btn-follow{background:#0095f6!important;color:#fff!important;border:none!important;font-weight:800}
+.ig-btn-following{background:var(--surface-2)!important;color:var(--t1)!important;border:1px solid var(--ln)!important;font-weight:800}
+.ig-btn-sub{background:linear-gradient(135deg,#7c3aed,#ec4899)!important;color:#fff!important;border:none!important;font-weight:800}
+.ig-btn-subd{background:linear-gradient(135deg,#f59e0b,#d97706)!important;color:#fff!important;border:none!important;font-weight:800}
+.ig-stat-tap{cursor:pointer;border-radius:10px;padding:4px 2px}.ig-stat-tap:active{background:rgba(0,149,246,.12)}
+.ig-mod-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--ln);margin-bottom:8px}
+.ig-mod-tab{background:none;border:none;border-bottom:2.5px solid transparent;padding:8px 4px;font-weight:800;font-size:12px;color:var(--t2);cursor:pointer}
+.ig-mod-tab.on{color:#0095f6;border-bottom-color:#0095f6}
+.ig-mod-search{width:100%;box-sizing:border-box;padding:8px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--surface-2);color:var(--t1);font-size:12.5px;margin-bottom:8px;outline:none}
+.ig-u-row{display:flex;align-items:center;gap:9px;padding:7px 4px;border-bottom:1px solid rgba(148,163,184,.12)}
+.ig-u-btn{padding:5px 11px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;border:none}
+
 </style>
 </head>
 <body>
@@ -3617,7 +3630,7 @@ const PAGES = {
             </div>
             ${custom.privacy.stats ? `
             <div class="ig-stats">
-              <div class="ig-stat"><span class="ig-stat-v num">${pts.downloads_count||0}</span><span class="ig-stat-l">تحميل</span></div>
+              <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(prof.user?.id||getMyUid())||0},"subscribers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getSubscribersCountLocal(prof.user?.id||getMyUid(),prof.user?.subscribers_count)}</span><span class="ig-stat-l">مشترك</span></div>
               <div class="ig-stat"><span class="ig-stat-v num">#${myRank}</span><span class="ig-stat-l">الترتيب</span></div>
               ${custom.privacy.streak
                 ? `<div class="ig-stat"><span class="ig-stat-v num">${pts.streak_days||0}</span><span class="ig-stat-l">يوم متتالي</span></div>`
@@ -3852,7 +3865,7 @@ const PAGES = {
               <div class="av av-lg av-frame-${esc(custom.frame || 'none')}" style="background:${avColor(u.id)}">${/^https:/.test(u.photo_url || (isSelf ? (TG_USER?.photo_url || '') : '')) ? `<img src="${esc(u.photo_url || TG_USER?.photo_url)}" alt="">` : esc(name[0] || 'ط')}</div>
             </div>
             <div class="ig-stats">
-              <div class="ig-stat"><span class="ig-stat-v num">${u.downloads_count||0}</span><span class="ig-stat-l">تحميل</span></div>
+              <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${u.id},"subscribers",${JSON.stringify(name)})'><span class="ig-stat-v num" id="pubSubsCnt_${u.id}">${getSubscribersCountLocal(u.id,u.subscribers_count)}</span><span class="ig-stat-l">مشترك</span></div>
               <div class="ig-stat"><span class="ig-stat-v num">${u.comments_count||0}</span><span class="ig-stat-l">تعليق</span></div>
               <div class="ig-stat"><span class="ig-stat-v num">${u.streak_days||0}</span><span class="ig-stat-l">يوم متتالي</span></div>
             </div>
@@ -9584,6 +9597,57 @@ if(!_ps.mv&&!_ps.go&&!(_ps.mode==='ai'&&_ps.turn===2&&!_ps.st)){const c=gb(0);if
 function loop(ts){if(!_cx||!_ps)return;const dt=_lt?Math.min(34,ts-_lt):16.67;_lt=ts;step(dt/16.6667);draw();_raf=requestAnimationFrame(loop);}
 window.playPool=()=>{stp();init(0);sh();};window.poolNew=()=>{stp();init(1);hud();msg('جولة جديدة 🎱');_lt=performance.now();loop(_lt);};window.poolFire=()=>{if(_ps.mv||_ps.st||_ps.go||_ps.bih)return;_ps.st=1;_ps.sa=0;hud();};window.poolMode=m=>{_ps.mode=m;stp();init(1);sh();};window.poolDiff=d=>{_ps.diff=d;stp();sh();};window.poolTheme=t=>{_ps.theme=t;_tc=null;stp();sh();};window.poolMute=()=>{_ps.mute=!_ps.mute;const b=document.getElementById('poolMuteBtn');if(b)b.textContent=_ps.mute?'🔇 صامت':'🔊 صوت';};window.poolExit=()=>{stp();window.PAGES?.arcade?.();};
 })();
+
+function getFollowMap(){return STORE.getJSON('em_follows_map',{});}
+function getSubMap(){return STORE.getJSON('em_subs_map',{});}
+function getMyFollowingIds(){const a=getFollowMap()[getMyUid()];return Array.isArray(a)?a:[];}
+function getMySubIds(){const a=getSubMap()[getMyUid()];return Array.isArray(a)?a:[];}
+function isFollowingUser(id){return getMyFollowingIds().includes(String(id));}
+function isSubscribedUser(id){return getMySubIds().includes(String(id));}
+function _cntMT(m,id,sv){if(typeof sv==='number')return sv;const t=String(id);let c=0;Object.values(m).forEach(a=>{if(Array.isArray(a)&&a.includes(t))c++;});return c;}
+function getFollowersCountLocal(id,sv){return _cntMT(getFollowMap(),id,sv);}
+function getSubscribersCountLocal(id,sv){return _cntMT(getSubMap(),id,sv);}
+function getFollowingCountLocal(id,sv){if(typeof sv==='number')return sv;const a=getFollowMap()[String(id)];return Array.isArray(a)?a.length:0;}
+async function toggleFollowUser(tid,nm,btn){
+  const me=getMyUid(),tk=String(tid);if(!tid||me===tk)return;
+  const m=getFollowMap();m[me]=Array.isArray(m[me])?m[me]:[];
+  const i=m[me].indexOf(tk),nf=i===-1;if(nf)m[me].push(tk);else m[me].splice(i,1);STORE.setJSON('em_follows_map',m);
+  if(btn){const ir=btn.classList.contains('ig-u-btn');btn.className=(ir?'ig-u-btn ':'ig-btn ')+(nf?'ig-btn-following':'ig-btn-follow');btn.textContent=nf?'متابَع ✓':'متابعة';}
+  const el=document.getElementById('pubFollowersCnt_'+tk);if(el){const c=Math.max(0,parseInt(el.textContent||'0',10)||0);el.textContent=String(nf?c+1:Math.max(0,c-1));}
+  if(IS_LIVE_API){try{const r=await API.post(`/user/${tid}/follow`,{follow:nf});if(r&&typeof r.followers_count==='number'&&el)el.textContent=String(r.followers_count);}catch(_){}}
+  toast(nf?`تتابع الآن ${nm} ✅`:`تم إلغاء متابعة ${nm}`,'ok');
+}
+async function toggleSubscribeUser(tid,nm,btn){
+  const me=getMyUid(),tk=String(tid);if(!tid||me===tk)return;
+  const m=getSubMap();m[me]=Array.isArray(m[me])?m[me]:[];
+  const i=m[me].indexOf(tk),ns=i===-1;if(ns)m[me].push(tk);else m[me].splice(i,1);STORE.setJSON('em_subs_map',m);
+  if(btn){btn.className='ig-btn '+(ns?'ig-btn-subd':'ig-btn-sub');btn.textContent=ns?'مشترَك ⭐':'⭐ اشتراك';}
+  const el=document.getElementById('pubSubsCnt_'+tk);if(el){const c=Math.max(0,parseInt(el.textContent||'0',10)||0);el.textContent=String(ns?c+1:Math.max(0,c-1));}
+  if(IS_LIVE_API){try{const r=await API.post(`/user/${tid}/subscribe`,{subscribe:ns});if(r&&typeof r.subscribers_count==='number'&&el)el.textContent=String(r.subscribers_count);}catch(_){}}
+  toast(ns?`أنت الآن مشترك عند ${nm} ⭐`:`تم إلغاء الاشتراك عند ${nm}`,'ok');
+}
+window._igModState={uid:0,mode:'followers',ownerName:'',users:[],q:''};
+function _igRenderModRows(){
+  const st=window._igModState,box=document.getElementById('igModListBox');if(!box)return;
+  const q=(st.q||'').trim().toLowerCase(),me=String(getMyUid());
+  const list=st.users.filter(u=>!q||`${u.first_name||''} ${u.last_name||''} ${u.username||''} ${u.id||''}`.toLowerCase().includes(q));
+  box.innerHTML=list.length?list.map(u=>{
+    const uid=Number(u.id)||0,ph=/^https:/.test(u.photo_url||'')?u.photo_url:'',nm=`${u.first_name||'مستخدم'} ${u.last_name||''}`.trim();
+    const isV=!!(u.is_owner||u.is_admin||isUserVerified(u)),bdg=isV?renderVerifiedBadgeHtml({vbadgeAnim:'shine',vbadgeTier:'blue'},{forceBlue:true,forceShow:true,small:true}):'';
+    const fol=isFollowingUser(uid),bh=String(uid)===me?'':`<button type="button" class="ig-u-btn ${fol?'ig-btn-following':'ig-btn-follow'}" onclick='event.stopPropagation();toggleFollowUser(${uid},${JSON.stringify(nm)},this)'>${fol?'متابَع ✓':'متابعة'}</button>`;
+    return `<div class="ig-u-row" style="cursor:pointer" onclick="closeModal();NAV.go('pubProfile',{userId:${uid}},'ملف العضو')"><div class="av av-sm" style="background:${avColor(uid||1)}">${ph?`<img src="${esc(ph)}" alt="">`:esc((nm||'م')[0])}</div><div class="fcb" style="min-width:0;flex:1"><div class="fct" style="display:flex;align-items:center;gap:3px">${esc(nm)}${bdg}</div><div class="fcm">${u.username?'@'+esc(u.username):'ID: '+esc(uid)}</div></div>${bh}</div>`;
+  }).join(''):emptyHtml('👥',st.mode==='followers'?'لا يوجد متابعون بعد':st.mode==='following'?'لا يتابع أي حساب بعد':'لا يوجد مشتركون بعد');
+}
+async function openFollowListModal(uid,mode,ownerName){
+  window._igModState={uid,mode:mode||'followers',ownerName:ownerName||'الحساب',users:[],q:''};
+  const st=window._igModState;
+  const fC=getFollowersCountLocal(uid),gC=getFollowingCountLocal(uid),sC=getSubscribersCountLocal(uid);
+  openModal({title:st.ownerName,body:'',extraHtml:`<div class="ig-mod-tabs"><button type="button" class="ig-mod-tab ${st.mode==='followers'?'on':''}" onclick="openFollowListModal(${uid},'followers',${JSON.stringify(st.ownerName)})">متابعون (${fC})</button><button type="button" class="ig-mod-tab ${st.mode==='following'?'on':''}" onclick="openFollowListModal(${uid},'following',${JSON.stringify(st.ownerName)})">يتابع (${gC})</button><button type="button" class="ig-mod-tab ${st.mode==='subscribers'?'on':''}" onclick="openFollowListModal(${uid},'subscribers',${JSON.stringify(st.ownerName)})">مشتركون (${sC})</button></div><input type="text" class="ig-mod-search" placeholder="🔍 ابحث بالاسم أو @اليوزر..." oninput="window._igModState.q=this.value;_igRenderModRows()"><div id="igModListBox" style="max-height:50vh;overflow-y:auto;padding-top:2px"></div>`,confirmText:'إغلاق',onConfirm:()=>closeModal()});
+  let users=[];if(IS_LIVE_API){try{const r=await API.get(`/user/${uid}/${st.mode}`);users=Array.isArray(r)?r:(r?.users||[]);}catch(_){}}
+  if(!users.length){const mo=st.mode==='subscribers'?getSubMap():getFollowMap(),tg=String(uid);let ids=[];if(st.mode==='following')ids=Array.isArray(mo[tg])?mo[tg]:[];else Object.entries(mo).forEach(([k,a])=>{if(Array.isArray(a)&&a.includes(tg))ids.push(k);});const cc=window._adminUsers||[];users=ids.map(id=>cc.find(x=>String(x.id)===String(id))||{id,first_name:'مستخدم #'+id,username:''});}
+  st.users=users;_igRenderModRows();
+}
+
 </script>
 </body>
 </html>
