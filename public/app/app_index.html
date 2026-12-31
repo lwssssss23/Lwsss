@@ -3630,10 +3630,10 @@ const PAGES = {
             </div>
             ${custom.privacy.stats ? `
             <div class="ig-stats">
-              <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(prof.user?.id||getMyUid())||0},"subscribers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getSubscribersCountLocal(prof.user?.id||getMyUid(),prof.user?.subscribers_count)}</span><span class="ig-stat-l">مشترك</span></div>
-              <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(typeof u!=="undefined"?u.id:(prof.user?.id||getMyUid()))||0},"following",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowingCountLocal(typeof u!=="undefined"?u.id:(prof.user?.id||getMyUid()))}</span><span class="ig-stat-l">يتابع</span></div>
+              <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid())||0},"subscribers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getSubscribersCountLocal((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid(),prof.user?.subscribers_count)}</span><span class="ig-stat-l">مشترك</span></div>
+              <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(typeof u!=="undefined"?u.id:((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid()))||0},"following",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowingCountLocal(typeof u!=="undefined"?u.id:((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid()))}</span><span class="ig-stat-l">يتابع</span></div>
               ${custom.privacy.streak
-                ? `<div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(prof.user?.id||getMyUid())||0},"followers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowersCountLocal(prof.user?.id||getMyUid(),prof.user?.followers_count)}</span><span class="ig-stat-l">متابِع</span></div>`
+                ? `<div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid())||0},"followers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowersCountLocal((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid(),(typeof prof!=="undefined"?prof?.user?.followers_count:(typeof u!=="undefined"?u?.followers_count:undefined)))}</span><span class="ig-stat-l">متابِع</span></div>`
                 : `<div class="ig-stat"><span class="ig-stat-v num">${pts.comments_count||0}</span><span class="ig-stat-l">تعليق</span></div>`}
             </div>` : `<div class="ig-stats"><div class="ig-stat" style="grid-column:span 3;color:var(--t2);font-size:11.5px">الإحصائيات مخفية</div></div>`}
           </div>
@@ -3867,7 +3867,7 @@ const PAGES = {
             <div class="ig-stats">
               <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${u.id},"subscribers",${JSON.stringify(name)})'><span class="ig-stat-v num" id="pubSubsCnt_${u.id}">${getSubscribersCountLocal(u.id,u.subscribers_count)}</span><span class="ig-stat-l">مشترك</span></div>
               <div class="ig-stat"><span class="ig-stat-v num">${u.comments_count||0}</span><span class="ig-stat-l">تعليق</span></div>
-              <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number(prof.user?.id||getMyUid())||0},"followers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowersCountLocal(prof.user?.id||getMyUid(),prof.user?.followers_count)}</span><span class="ig-stat-l">متابِع</span></div>
+              <div class="ig-stat ig-stat-tap" onclick='openFollowListModal(${Number((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid())||0},"followers",${JSON.stringify(name)})'><span class="ig-stat-v num">${getFollowersCountLocal((typeof prof!=="undefined"&&prof?.user?.id)||(typeof u!=="undefined"&&u?.id)||getMyUid(),(typeof prof!=="undefined"?prof?.user?.followers_count:(typeof u!=="undefined"?u?.followers_count:undefined)))}</span><span class="ig-stat-l">متابِع</span></div>
             </div>
           </div>
 
