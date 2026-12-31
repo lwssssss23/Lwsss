@@ -9796,6 +9796,57 @@ window.openFollowListModal = async function(uid, mode, ownerName){
   }
 };
 
+
+window._igProfileCache = window._igProfileCache || {};
+window._igHydrateUsers = async function(users, uid, mode){
+  if (!IS_LIVE_API || !Array.isArray(users) || !users.length) return;
+  let changed = false;
+  await Promise.all(users.map(async (u, idx) => {
+    const id = String(u.id || '');
+    if (!id) return;
+    const isStub = !u.first_name || String(u.first_name).startsWith('مستخدم #') || !u.photo_url;
+    if (!isStub) return;
+    if (window._igProfileCache[id]) {
+      users[idx] = Object.assign({}, u, window._igProfileCache[id]);
+      changed = true;
+      return;
+    }
+    try {
+      const r = await API.get(`/user/${id}`);
+      const d = r?.user || r;
+      if (d && d.first_name) {
+        const clean = {
+          id: d.id || u.id,
+          first_name: d.first_name,
+          last_name: d.last_name || '',
+          username: d.username || '',
+          photo_url: d.photo_url || '',
+          is_admin: d.is_admin,
+          is_owner: d.is_owner,
+          is_verified: d.is_verified
+        };
+        window._igProfileCache[id] = clean;
+        users[idx] = Object.assign({}, u, clean);
+        changed = true;
+      }
+    } catch (_) {}
+  }));
+  if (changed && window._igModState && window._igModState.uid === uid && window._igModState.mode === mode) {
+    window._igModState.users = users;
+    window._igRenderModRows();
+  }
+};
+
+// لفّ openFollowListModal ليعمل hydration تلقائياً للأسماء والصور الحقيقية
+const _origOpenFol = window.openFollowListModal;
+window.openFollowListModal = async function(uid, mode, ownerName){
+  if (typeof _origOpenFol === 'function') await _origOpenFol(uid, mode, ownerName);
+  const st = window._igModState;
+  if (st && Array.isArray(st.users) && st.users.length) {
+    window._igHydrateUsers(st.users, st.uid, st.mode);
+  }
+};
+
 </script>
 </body>
 </html>
